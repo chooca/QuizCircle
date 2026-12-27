@@ -71,6 +71,22 @@ export const api = {
     return data as PlayerProfile;
   },
 
+  async updatePlayerEmail(
+    userId: string,
+    recoveryCode: string,
+    email: string | null,
+    emailOptIn: boolean
+  ): Promise<PlayerProfile> {
+    const { data, error } = await getSupabaseClient().rpc('update_player_email', {
+      p_user_id: userId,
+      p_recovery_code: recoveryCode,
+      p_email: email && email.trim() ? email.trim() : null,
+      p_email_opt_in: Boolean(email && email.trim() && emailOptIn),
+    });
+    if (error) handleError(error, 'E-Mail-Adresse konnte nicht aktualisiert werden.');
+    return data as PlayerProfile;
+  },
+
   async listPlayersPublic(): Promise<PublicPlayer[]> {
     const { data, error } = await getSupabaseClient().rpc('list_players_public');
     if (error) handleError(error, 'Spielerliste konnte nicht geladen werden.');
