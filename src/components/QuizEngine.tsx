@@ -316,7 +316,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               {submitPerQuestion &&
                 currentResult &&
                 selected === opt &&
-                !currentResult.is_correct && (
+                !currentResult.is_correct &&
+                opt !== currentResult.correct_option && (
                   <XCircle className="h-5 w-5 shrink-0 text-wrong" />
                 )}
             </button>
@@ -343,7 +344,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                   <>
                     <XCircle className="h-4 w-4 sm:h-5 sm:w-5 text-wrong" />
                     <span className="text-xs sm:text-sm font-bold text-wrong">
-                      {selected === null
+                      {selected === null || selected === currentResult.correct_option
                         ? 'Zeit abgelaufen!'
                         : `Leider falsch (Richtig: ${currentResult.correct_option})`}
                     </span>
