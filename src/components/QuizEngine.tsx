@@ -63,6 +63,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   const progressPct = Math.max(0, Math.min(100, (timeLeftMs / totalTimeMs) * 100));
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     startTimeRef.current = Date.now();
     lockedRef.current = false;
     setTimeLeftMs(totalTimeMs);
