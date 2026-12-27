@@ -1,4 +1,10 @@
-import type { AnswerOption, DifficultyKey, ImportQuestionDraft, OptInUser } from '../types';
+import type {
+  AdminQuestion,
+  AnswerOption,
+  DifficultyKey,
+  ImportQuestionDraft,
+  OptInUser,
+} from '../types';
 
 export interface ParsedImportResult {
   items: ImportQuestionDraft[];
@@ -243,4 +249,66 @@ export function downloadOptInUsersCsv(users: OptInUser[]): void {
     ].join(';')
   );
   triggerUtf8Download('quizcircle-email-opt-in.csv', [header, ...rows].join('\n'));
+}
+
+function getBackupDateStamp(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function downloadQuestionsCsvBackup(questions: AdminQuestion[]): void {
+  const escapeCsv = (value: string) => {
+    const clean = value.replace(/\r?\n/g, ' ').replace(/"/g, '""');
+    return /[;"\n]/.test(clean) ? `"${clean}"` : clean;
+  };
+
+  const header =
+    'thema;frage;antwort_a;antwort_b;antwort_c;antwort_d;richtig;schwierigkeit;erklaerung';
+  const rows = questions.map((q) =>
+    [
+      escapeCsv(q.topic_name),
+      escapeCsv(q.question_text),
+      escapeCsv(q.option_a),
+      escapeCsv(q.option_b),
+      escapeCsv(q.option_c),
+      escapeCsv(q.option_d),
+      q.correct_option,
+      q.difficulty,
+      escapeCsv(q.explanation ?? ''),
+    ].join(';')
+  );
+
+  triggerUtf8Download(
+    `quizcircle-fragen-backup-${getBackupDateStamp()}.csv`,
+    [header, ...rows].join('\n')
+  );
+}
+
+export function downloadQuestionsJsonBackup(questions: AdminQuestion[]): void {
+  const exportData = questions.map((q) => ({
+    topic_name: q.topic_name,
+    question_text: q.question_text,
+    option_a: q.option_a,
+    option_b: q.option_b,
+    option_c: q.option_c,
+    option_d: q.option_d,
+    correct_option: q.correct_option,
+    difficulty: q.difficulty,
+    explanation: q.explanation ?? '',
+  }));
+
+  const blob = new Blob([JSON.stringify(exportData, null, 2)], {
+    type: 'application/json;charset=utf-8;',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `quizcircle-fragen-backup-${getBackupDateStamp()}.json`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }

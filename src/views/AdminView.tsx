@@ -22,6 +22,8 @@ import {
 import { api } from '../lib/api';
 import {
   downloadOptInUsersCsv,
+  downloadQuestionsCsvBackup,
+  downloadQuestionsJsonBackup,
   downloadSampleCsv,
   parseQuestionsCsv,
   parseQuestionsJson,
@@ -769,9 +771,44 @@ export const AdminView: React.FC = () => {
         </div>
       )}
 
-      {/* TAB: BULK IMPORT */}
+      {/* TAB: IMPORT / EXPORT */}
       {tab === 'import' && (
         <div className="space-y-4">
+          <div className="card space-y-3 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-ink">
+                  Fragen sichern (Backup-Export)
+                </h2>
+                <p className="text-xs text-ink-muted">
+                  Exportiert alle <strong>{questions.length} Fragen</strong> inkl. Thema,
+                  Antworten, Lösung, Schwierigkeitsgrad und Erklärung. Beide Formate lassen
+                  sich hier jederzeit wieder importieren.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={questions.length === 0}
+                onClick={() => downloadQuestionsCsvBackup(questions)}
+                className="btn-primary py-2 text-xs"
+              >
+                <Download className="h-4 w-4" />
+                <span>Als CSV sichern (Excel)</span>
+              </button>
+              <button
+                type="button"
+                disabled={questions.length === 0}
+                onClick={() => downloadQuestionsJsonBackup(questions)}
+                className="btn-secondary py-2 text-xs"
+              >
+                <Download className="h-4 w-4" />
+                <span>Als JSON sichern</span>
+              </button>
+            </div>
+          </div>
+
           <div className="card space-y-4 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
