@@ -375,4 +375,13 @@ export const api = {
     });
     if (error) handleError(error, 'Spieler konnte nicht gelöscht werden.');
   },
+
+  async adminUpdatePassword(currentPassword: string, newPassword: string): Promise<boolean> {
+    const { data, error } = await getSupabaseClient().rpc('admin_update_password', {
+      p_admin_password: currentPassword,
+      p_new_password: newPassword,
+    });
+    if (error) handleError(error, 'Admin-Passwort konnte nicht geändert werden.');
+    return Boolean(data);
+  },
 };

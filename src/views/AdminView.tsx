@@ -79,6 +79,9 @@ export const AdminView: React.FC = () => {
 
   // Settings
   const [newGroupCode, setNewGroupCode] = useState('');
+  const [currentPwInput, setCurrentPwInput] = useState('');
+  const [newPwInput, setNewPwInput] = useState('');
+  const [confirmPwInput, setConfirmPwInput] = useState('');
 
   // Player Access Management
   const [userSearch, setUserSearch] = useState('');
@@ -230,6 +233,37 @@ export const AdminView: React.FC = () => {
       await refreshAll(adminPassword);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Änderung fehlgeschlagen.');
+    }
+  };
+
+  const handleUpdateAdminPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+
+    if (newPwInput.trim().length < 8) {
+      setError('Das neue Admin-Passwort muss mindestens 8 Zeichen lang sein.');
+      return;
+    }
+    if (newPwInput !== confirmPwInput) {
+      setError('Die beiden neuen Passwörter stimmen nicht überein.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await api.adminUpdatePassword(currentPwInput, newPwInput);
+      setAdminPassword(newPwInput);
+      setCurrentPwInput('');
+      setNewPwInput('');
+      setConfirmPwInput('');
+      setNotice('Dein Admin-Passwort wurde erfolgreich geändert.');
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Admin-Passwort konnte nicht geändert werden.'
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -854,6 +888,76 @@ export const AdminView: React.FC = () => {
               />
               <button type="submit" className="btn-primary">
                 Code speichern
+              </button>
+            </div>
+          </form>
+
+          <form
+            onSubmit={(e) => void handleUpdateAdminPassword(e)}
+            className="card space-y-4 p-5"
+          >
+            <div>
+              <h2 className="text-base font-bold text-ink">Admin-Passwort ändern</h2>
+              <p className="text-xs text-ink-muted">
+                Das neue Passwort wird verschlüsselt (bcrypt via pgcrypto) in der Datenbank
+                gespeichert.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label htmlFor="admin-pw-current" className="label-text">
+                  Aktuelles Passwort
+                </label>
+                <input
+                  id="admin-pw-current"
+                  type="password"
+                  required
+                  value={currentPwInput}
+                  onChange={(e) => setCurrentPwInput(e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="current-password"
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label htmlFor="admin-pw-new" className="label-text">
+                  Neues Passwort (mind. 8 Zeichen)
+                </label>
+                <input
+                  id="admin-pw-new"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newPwInput}
+                  onChange={(e) => setNewPwInput(e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label htmlFor="admin-pw-confirm" className="label-text">
+                  Neues Passwort bestätigen
+                </label>
+                <input
+                  id="admin-pw-confirm"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={confirmPwInput}
+                  onChange={(e) => setConfirmPwInput(e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                  className="input-field"
+                />
+              </div>
+            </div>
+
+            <div>
+              <button type="submit" disabled={loading} className="btn-primary">
+                <Lock className="h-4 w-4" />
+                <span>{loading ? 'Speichere…' : 'Passwort ändern'}</span>
               </button>
             </div>
           </form>
