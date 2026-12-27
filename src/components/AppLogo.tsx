@@ -12,7 +12,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({ className = 'h-9 w-9' }) => (
     className={`shrink-0 ${className}`}
     aria-hidden="true"
   >
-    <rect width="64" height="64" rx="16" fill="#0F766E" />
+    <rect width="64" height="64" rx="16" fill="#0D9488" />
     <circle cx="31" cy="31" r="16" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
     <path d="M42.5 42.5L48 48" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
     <path

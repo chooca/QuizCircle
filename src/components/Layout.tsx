@@ -36,7 +36,7 @@ export const Layout: React.FC<LayoutProps> = ({
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-borderline bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4 md:h-16">
           <div className="flex items-center gap-2.5">
             <AppLogo className="h-9 w-9" />
@@ -60,15 +60,15 @@ export const Layout: React.FC<LayoutProps> = ({
                 className={({ isActive }) =>
                   `relative inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-brand-soft/70 text-brand-dark'
-                      : 'text-ink-muted hover:bg-slate-100 hover:text-ink'
+                      ? 'bg-surface text-brand-dark'
+                      : 'text-ink-muted hover:bg-surface/60 hover:text-ink'
                   }`
                 }
               >
                 <Icon className="h-4 w-4" strokeWidth={2} />
                 <span>{label}</span>
                 {to === '/duels' && activeDuelTurns > 0 && (
-                  <span className="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white">
+                  <span className="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">
                     {activeDuelTurns}
                   </span>
                 )}
@@ -80,7 +80,7 @@ export const Layout: React.FC<LayoutProps> = ({
           <button
             type="button"
             onClick={onOpenProfile}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-borderline bg-white px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
             title="Profil & Wiederherstellungscode"
           >
             <User className="h-4 w-4 text-ink-muted" strokeWidth={2} />
@@ -96,7 +96,7 @@ export const Layout: React.FC<LayoutProps> = ({
 
       {/* Mobile Bottom Navigation */}
       <nav
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-sm md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-borderline bg-white/95 backdrop-blur-sm md:hidden"
         aria-label="Mobile Navigation"
       >
         <div className="mx-auto grid max-w-md grid-cols-5">
@@ -114,7 +114,7 @@ export const Layout: React.FC<LayoutProps> = ({
               <Icon className="h-5 w-5" strokeWidth={2} />
               <span>{label}</span>
               {to === '/duels' && activeDuelTurns > 0 && (
-                <span className="absolute right-3 top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                <span className="absolute right-3 top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
                   {activeDuelTurns}
                 </span>
               )}

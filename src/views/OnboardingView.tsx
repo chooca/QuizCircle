@@ -198,7 +198,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
             {APP_CONFIG.appName}
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Geschlossenes Quizduell für Familie, Freunde & Kollegen
+            Quiz für Friends&amp;Family
           </p>
         </div>
 
