@@ -458,3 +458,6 @@ GRANT EXECUTE ON FUNCTION public.withdraw_duel(UUID, UUID) TO anon, authenticate
 GRANT EXECUTE ON FUNCTION public.forfeit_duel(UUID, UUID) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.list_user_duels(UUID) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.submit_duel_round(UUID, UUID, INTEGER, JSONB) TO anon, authenticated;
+
+-- Schema-Cache von PostgREST/Supabase sofort neu laden
+NOTIFY pgrst, 'reload schema';
