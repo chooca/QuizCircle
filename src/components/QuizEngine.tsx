@@ -185,7 +185,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
 
   const getButtonStyle = (opt: AnswerOption): string => {
     const base =
-      'w-full flex items-center gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border px-3 py-2.5 sm:p-3.5 text-left text-[13.5px] sm:text-base font-medium transition-colors min-h-[46px] sm:min-h-[56px] active:scale-[0.99]';
+      'w-full flex items-center gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border px-3 py-2.5 sm:p-3.5 text-left text-[13.5px] sm:text-base font-medium transition-colors min-h-[46px] sm:min-h-[56px] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40';
 
     if (!submitPerQuestion) {
       if (selected === opt) {
@@ -194,14 +194,14 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       if (selected !== null) {
         return `${base} border-slate-200 bg-slate-50 text-ink-subtle`;
       }
-      return `${base} border-slate-200 bg-white text-ink hover:border-brand/50 hover:bg-slate-50`;
+      return `${base} border-slate-200 bg-white text-ink [@media(hover:hover)]:hover:border-brand/50 [@media(hover:hover)]:hover:bg-slate-50`;
     }
 
     if (!currentResult) {
       if (selected === opt && submitting) {
         return `${base} border-brand bg-brand-soft/40 text-brand-dark`;
       }
-      return `${base} border-slate-200 bg-white text-ink hover:border-brand/50 hover:bg-slate-50 disabled:cursor-default`;
+      return `${base} border-slate-200 bg-white text-ink [@media(hover:hover)]:hover:border-brand/50 [@media(hover:hover)]:hover:bg-slate-50 disabled:cursor-default`;
     }
 
     if (opt === currentResult.correct_option) {
@@ -297,13 +297,19 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         </h2>
 
         {/* Answer Options */}
-        <div className="mt-3 sm:mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-2.5">
+        <div
+          key={currentQuestion.id}
+          className="mt-3 sm:mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-2.5"
+        >
           {OPTION_KEYS.map((opt) => (
             <button
-              key={opt}
+              key={`${currentQuestion.id}-${opt}`}
               type="button"
               disabled={selected !== null || submitting || finishing}
-              onClick={() => void handleAnswer(opt)}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                void handleAnswer(opt);
+              }}
               className={getButtonStyle(opt)}
             >
               <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-current/20 bg-white/70 text-xs font-bold">
