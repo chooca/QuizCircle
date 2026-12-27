@@ -21,18 +21,18 @@ DECLARE
 BEGIN
   PERFORM public._assert_admin(p_admin_password);
 
-  DELETE FROM public.score_events;
+  DELETE FROM public.score_events WHERE TRUE;
   GET DIAGNOSTICS v_deleted_scores = ROW_COUNT;
 
   IF coalesce(p_delete_active_duels, FALSE) THEN
-    DELETE FROM public.duels;
+    DELETE FROM public.duels WHERE TRUE;
   ELSE
     DELETE FROM public.duels WHERE status IN ('completed', 'aborted');
   END IF;
   GET DIAGNOSTICS v_deleted_duels = ROW_COUNT;
 
   IF coalesce(p_reset_question_history, FALSE) THEN
-    DELETE FROM public.user_question_history;
+    DELETE FROM public.user_question_history WHERE TRUE;
     GET DIAGNOSTICS v_deleted_history = ROW_COUNT;
   END IF;
 
