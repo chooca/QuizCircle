@@ -64,6 +64,7 @@ export const App: React.FC = () => {
           player={player}
           onClose={() => setProfileOpen(false)}
           onLogout={handleLogout}
+          onPlayerUpdated={(updated) => setPlayer(updated)}
         />
       )}
     </HashRouter>

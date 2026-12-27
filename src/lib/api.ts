@@ -57,6 +57,20 @@ export const api = {
     return data as PlayerProfile;
   },
 
+  async updatePlayerName(
+    userId: string,
+    recoveryCode: string,
+    newName: string
+  ): Promise<PlayerProfile> {
+    const { data, error } = await getSupabaseClient().rpc('update_player_name', {
+      p_user_id: userId,
+      p_recovery_code: recoveryCode,
+      p_new_name: newName,
+    });
+    if (error) handleError(error, 'Name konnte nicht geändert werden.');
+    return data as PlayerProfile;
+  },
+
   async listPlayersPublic(): Promise<PublicPlayer[]> {
     const { data, error } = await getSupabaseClient().rpc('list_players_public');
     if (error) handleError(error, 'Spielerliste konnte nicht geladen werden.');
