@@ -89,6 +89,10 @@ export const AdminView: React.FC = () => {
   const [confirmPwInput, setConfirmPwInput] = useState('');
   const [seasonInfo, setSeasonInfo] = useState<SeasonInfo | null>(null);
   const [seasonNameInput, setSeasonNameInput] = useState('');
+  const [resetDeleteActiveDuels, setResetDeleteActiveDuels] = useState(false);
+  const [resetQuestionHistory, setResetQuestionHistory] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
+  const [resetPasswordInput, setResetPasswordInput] = useState('');
 
   // Player Access Management
   const [userSearch, setUserSearch] = useState('');
@@ -318,6 +322,49 @@ export const AdminView: React.FC = () => {
       setNotice('Saison-Filter aufgehoben – es zählen wieder alle Punkte seit Start.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Saison-Filter konnte nicht aufgehoben werden.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleHardReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+
+    if (resetConfirmText.trim().toUpperCase() !== 'RESET') {
+      setError('Bitte tippe zur Bestätigung exakt RESET ein.');
+      return;
+    }
+
+    if (!resetPasswordInput) {
+      setError('Bitte gib dein Admin-Passwort zur Bestätigung ein.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const result = await api.adminHardReset(
+        resetPasswordInput,
+        resetDeleteActiveDuels,
+        resetQuestionHistory
+      );
+      setResetConfirmText('');
+      setResetPasswordInput('');
+      setResetDeleteActiveDuels(false);
+      setResetQuestionHistory(false);
+      setSeasonInfo({ season_started_at: null, season_name: null });
+      await refreshAll(adminPassword);
+      const parts = [
+        `${result.deleted_scores} Punkte-Einträge`,
+        `${result.deleted_duels} Duelle`,
+      ];
+      if (resetQuestionHistory) {
+        parts.push(`${result.deleted_history} Verlaufs-Einträge`);
+      }
+      setNotice(`Harter Punkte-Reset abgeschlossen – gelöscht: ${parts.join(', ')}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Punkte-Reset konnte nicht ausgeführt werden.');
     } finally {
       setLoading(false);
     }
@@ -1110,6 +1157,104 @@ export const AdminView: React.FC = () => {
               <button type="submit" disabled={loading} className="btn-primary">
                 <Calendar className="h-4 w-4" />
                 <span>Neue Saison starten</span>
+              </button>
+            </div>
+          </form>
+
+          <form
+            onSubmit={(e) => void handleHardReset(e)}
+            className="card space-y-4 border-red-200 bg-red-50/30 p-5"
+          >
+            <div>
+              <h2 className="flex items-center gap-2 text-base font-bold text-wrong">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>Harter „Punkte-Reset“ (unwiderruflich)</span>
+              </h2>
+              <p className="mt-1 text-xs text-ink-muted">
+                Löscht <strong>alle Punkte</strong> (<code>score_events</code>) sowie{' '}
+                <strong>alle abgeschlossenen und aufgegebenen Duelle</strong> endgültig. Der
+                Saison-Filter wird dabei ebenfalls entfernt. Spielerprofile und Fragen bleiben
+                erhalten.
+              </p>
+            </div>
+
+            <div className="space-y-2.5 rounded-xl border border-red-100 bg-white/80 p-3.5 text-xs">
+              <label className="flex cursor-pointer items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={resetDeleteActiveDuels}
+                  onChange={(e) => setResetDeleteActiveDuels(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-wrong focus:ring-wrong"
+                />
+                <span>
+                  <strong className="text-ink">Auch laufende Duelle löschen?</strong>
+                  <span className="block text-ink-subtle">
+                    Standard: nein (offene Herausforderungen & aktive Duelle bleiben bestehen).
+                  </span>
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={resetQuestionHistory}
+                  onChange={(e) => setResetQuestionHistory(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-wrong focus:ring-wrong"
+                />
+                <span>
+                  <strong className="text-ink">Auch Fragen-Verlauf zurücksetzen?</strong>
+                  <span className="block text-ink-subtle">
+                    Anti-Wiederholung – Standard: nein, damit Bestandsspieler nicht sofort
+                    dieselben Fragen bekommen.
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="hard-reset-pw" className="label-text">
+                  Admin-Passwort zur Bestätigung
+                </label>
+                <input
+                  id="hard-reset-pw"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={resetPasswordInput}
+                  onChange={(e) => setResetPasswordInput(e.target.value)}
+                  placeholder="••••••••"
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label htmlFor="hard-reset-confirm" className="label-text">
+                  Zur Bestätigung exakt <span className="font-mono font-bold text-wrong">RESET</span> eintippen
+                </label>
+                <input
+                  id="hard-reset-confirm"
+                  type="text"
+                  required
+                  value={resetConfirmText}
+                  onChange={(e) => setResetConfirmText(e.target.value)}
+                  placeholder="RESET"
+                  className="input-field font-mono uppercase tracking-wider"
+                />
+              </div>
+            </div>
+
+            <div>
+              <button
+                type="submit"
+                disabled={
+                  loading ||
+                  resetConfirmText.trim().toUpperCase() !== 'RESET' ||
+                  !resetPasswordInput
+                }
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-wrong px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>{loading ? 'Setze zurück…' : 'Unwiderruflich zurücksetzen'}</span>
               </button>
             </div>
           </form>

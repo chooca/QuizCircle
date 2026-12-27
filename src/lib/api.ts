@@ -226,6 +226,20 @@ export const api = {
     if (error) handleError(error, 'Saison-Filter konnte nicht aufgehoben werden.');
   },
 
+  async adminHardReset(
+    adminPassword: string,
+    deleteActiveDuels = false,
+    resetQuestionHistory = false
+  ): Promise<{ deleted_scores: number; deleted_duels: number; deleted_history: number }> {
+    const { data, error } = await getSupabaseClient().rpc('admin_hard_reset', {
+      p_admin_password: adminPassword,
+      p_delete_active_duels: deleteActiveDuels,
+      p_reset_question_history: resetQuestionHistory,
+    });
+    if (error) handleError(error, 'Punkte-Reset konnte nicht durchgeführt werden.');
+    return data as { deleted_scores: number; deleted_duels: number; deleted_history: number };
+  },
+
   // --- Duelle (1 vs. 1) ---
   async createDuel(
     challengerId: string,
