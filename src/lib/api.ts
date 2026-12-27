@@ -6,6 +6,7 @@ import type {
   AnswerOption,
   AnswerSubmissionResult,
   Duel,
+  DuelModeKey,
   DuelRoundAnswer,
   DuelRoundStartPayload,
   ImportQuestionDraft,
@@ -188,10 +189,19 @@ export const api = {
   },
 
   // --- Duelle (1 vs. 1) ---
-  async createDuel(challengerId: string, opponentId: string): Promise<void> {
+  async createDuel(
+    challengerId: string,
+    opponentId: string,
+    duelMode: DuelModeKey = 'custom',
+    totalRounds = 3,
+    questionsPerRound = 5
+  ): Promise<void> {
     const { error } = await getSupabaseClient().rpc('create_duel', {
       p_challenger_id: challengerId,
       p_opponent_id: opponentId,
+      p_duel_mode: duelMode,
+      p_total_rounds: totalRounds,
+      p_questions_per_round: questionsPerRound,
     });
     if (error) handleError(error, 'Duell konnte nicht gestartet werden.');
   },

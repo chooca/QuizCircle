@@ -93,6 +93,8 @@ export interface DuelRound {
   opponent_points: number;
 }
 
+export type DuelModeKey = 'classic' | 'custom' | 'random' | 'blitz';
+
 export interface Duel {
   id: string;
   challenger_id: string;
@@ -100,6 +102,9 @@ export interface Duel {
   opponent_id: string;
   opponent_name: string;
   status: 'pending' | 'active' | 'completed' | 'aborted';
+  duel_mode?: DuelModeKey;
+  total_rounds?: number;
+  questions_per_round?: number;
   current_round: number;
   current_turn_user_id: string | null;
   challenger_score: number;

@@ -148,7 +148,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
             <h2 className="text-lg font-bold text-ink">Quizduell (1 vs. 1)</h2>
             <p className="mt-1 text-sm text-ink-muted">
-              4 Runden à 3 Fragen ohne Wartezeit durchspielen. +25 Bonuspunkte für den Sieg.
+              Individuell (3×5), Rundreise (3×5 Zufall) oder Blitz-Duell (1×8). +25 Bonus für den Sieg.
             </p>
           </div>
           <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-ink">

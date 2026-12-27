@@ -18,6 +18,9 @@ import {
   BellRing,
   ArrowRight,
   MessageCircle,
+  SlidersHorizontal,
+  Shuffle,
+  Zap,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
@@ -26,6 +29,7 @@ import { TopicPicker } from '../components/TopicPicker';
 import { QuizEngine } from '../components/QuizEngine';
 import type {
   Duel,
+  DuelModeKey,
   DuelRoundAnswer,
   DuelRoundStartPayload,
   PlayerProfile,
@@ -41,13 +45,68 @@ interface DuelsViewProps {
 
 type DuelViewMode = 'list' | 'new' | 'pick_topic' | 'playing' | 'round_summary';
 
-function getPlayerNextRound(duel: Duel, userId: string): number | null {
-  if (duel.my_next_round !== undefined && userId === duel.challenger_id) {
-    // Only trust server-computed my_next_round when called for current user
+const DUEL_MODES: {
+  key: Exclude<DuelModeKey, 'classic'>;
+  label: string;
+  shortDesc: string;
+  detail: string;
+  rounds: number;
+  questionsPerRound: number;
+  badge?: string;
+}[] = [
+  {
+    key: 'custom',
+    label: 'Individuell',
+    shortDesc: '3 Runden à 5 Fragen',
+    detail: 'Mehrere Themen frei wählbar',
+    rounds: 3,
+    questionsPerRound: 5,
+  },
+  {
+    key: 'random',
+    label: 'Rundreise',
+    shortDesc: '3 Runden à 5 Fragen',
+    detail: 'Zufallsthemen – alles ist möglich',
+    rounds: 3,
+    questionsPerRound: 5,
+    badge: '1.5× Punkte',
+  },
+  {
+    key: 'blitz',
+    label: 'Blitz-Duell',
+    shortDesc: '1 Runde à 8 Fragen',
+    detail: '1 Thema auswählen & sofort entscheiden',
+    rounds: 1,
+    questionsPerRound: 8,
+  },
+];
+
+function getDuelModeLabel(mode?: DuelModeKey): string {
+  switch (mode) {
+    case 'custom':
+      return 'Individuell';
+    case 'random':
+      return 'Rundreise';
+    case 'blitz':
+      return 'Blitz-Duell';
+    default:
+      return 'Klassik';
   }
+}
+
+function getDuelTotalRounds(duel: Duel): number {
+  return duel.total_rounds ?? 4;
+}
+
+function getDuelQuestionsPerRound(duel: Duel): number {
+  return duel.questions_per_round ?? 3;
+}
+
+function getPlayerNextRound(duel: Duel, userId: string): number | null {
+  const total = getDuelTotalRounds(duel);
   const isChallenger = userId === duel.challenger_id;
   const rounds = duel.rounds_json ?? [];
-  for (let r = 1; r <= 4; r++) {
+  for (let r = 1; r <= total; r++) {
     const found = rounds.find((x) => x.round_number === r);
     if (!found) return r;
     const ans = isChallenger ? found.challenger_answers : found.opponent_answers;
@@ -74,6 +133,7 @@ function formatRemainingDuration(isoDeadline?: string | null): string {
 
 export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) => {
   const [mode, setMode] = useState<DuelViewMode>('list');
+  const [selectedDuelMode, setSelectedDuelMode] = useState<Exclude<DuelModeKey, 'classic'>>('custom');
   const [duels, setDuels] = useState<Duel[]>([]);
   const [players, setPlayers] = useState<PublicPlayer[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -134,9 +194,18 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     setBusy(true);
     setError(null);
     setNotice(null);
+    const cfg = DUEL_MODES.find((m) => m.key === selectedDuelMode) ?? DUEL_MODES[0];
     try {
-      await api.createDuel(player.id, opponentId);
-      setNotice('Duell-Aufforderung gesendet! Sobald dein Gegner annimmt, könnt ihr beide sofort alle 4 Runden spielen.');
+      await api.createDuel(
+        player.id,
+        opponentId,
+        cfg.key,
+        cfg.rounds,
+        cfg.questionsPerRound
+      );
+      setNotice(
+        `Duell-Aufforderung (${cfg.label} • ${cfg.shortDesc}) gesendet! Sobald dein Gegner annimmt, könnt ihr beide sofort loslegen.`
+      );
       await loadData();
       setMode('list');
     } catch (err) {
@@ -152,7 +221,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     setNotice(null);
     try {
       await api.acceptDuel(duelId, player.id);
-      setNotice('Duell angenommen! Beide Spieler können nun unabhängig alle 4 Runden durchspielen.');
+      setNotice('Duell angenommen! Beide Spieler können nun unabhängig voneinander alle Runden durchspielen.');
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Duell konnte nicht angenommen werden.');
@@ -243,11 +312,15 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       (r) => r.round_number === nextRoundNum
     );
 
-    if (existingRound) {
-      // Opponent already created this round: play the exact same 3 questions immediately
+    if (existingRound || duel.duel_mode === 'random') {
+      // Opponent already created this round OR Rundreise (random): start immediately!
       setBusy(true);
       try {
-        const payload = await api.startDuelRound(duel.id, player.id, existingRound.topic_id);
+        const payload = await api.startDuelRound(
+          duel.id,
+          player.id,
+          existingRound ? existingRound.topic_id : null
+        );
         setRoundPayload(payload);
         setMode('playing');
       } catch (err) {
@@ -335,13 +408,14 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
   };
 
   if (mode === 'playing' && roundPayload) {
+    const totalR = activeDuel ? getDuelTotalRounds(activeDuel) : 4;
     return (
       <QuizEngine
         userId={player.id}
         questions={roundPayload.questions}
         mode={roundPayload.mode}
         topicId={roundPayload.topic_id}
-        topicLabel={`Runde ${roundPayload.round_number}/4 • ${roundPayload.topic_name}`}
+        topicLabel={`Runde ${roundPayload.round_number}/${totalR} • ${roundPayload.topic_name}`}
         poolReset={roundPayload.pool_reset}
         submitPerQuestion={false}
         onComplete={handleRoundComplete}
@@ -354,6 +428,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
   }
 
   if (mode === 'round_summary' && lastRoundResult && activeDuel && roundPayload) {
+    const totalR = getDuelTotalRounds(activeDuel);
     const isCompleted = lastRoundResult.status === 'completed';
     const isWinner = lastRoundResult.winnerId === player.id;
     const isDraw = isCompleted && lastRoundResult.winnerId === null;
@@ -379,8 +454,10 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 ? 'Unentschieden!'
                 : 'Duell beendet'
               : canContinue
-              ? `Runde ${roundPayload.round_number} von 4 gespielt!`
-              : 'Du hast alle 4 Runden abgeschlossen!'}
+              ? `Runde ${roundPayload.round_number} von ${totalR} gespielt!`
+              : totalR === 1
+              ? 'Deine Blitz-Runde ist abgeschlossen!'
+              : `Du hast alle ${totalR} Runden abgeschlossen!`}
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
             Du hast in dieser Runde{' '}
@@ -455,7 +532,9 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 }
                 className="btn-primary w-full"
               >
-                <span>Nächste Runde ({lastRoundResult.nextRound}/4) sofort spielen</span>
+                <span>
+                  Nächste Runde ({lastRoundResult.nextRound}/{totalR}) sofort spielen
+                </span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             )}
@@ -477,8 +556,11 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
   }
 
   if (mode === 'pick_topic' && activeDuel) {
+    const totalR = getDuelTotalRounds(activeDuel);
+    const qPerRound = getDuelQuestionsPerRound(activeDuel);
     const nextRoundNum =
       activeDuel.my_next_round ?? getPlayerNextRound(activeDuel, player.id) ?? 1;
+    const isBlitz = activeDuel.duel_mode === 'blitz';
     return (
       <div className="space-y-4 animate-fade-in">
         <button
@@ -498,9 +580,17 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
 
         <TopicPicker
           topics={topics}
-          minQuestions={APP_CONFIG.duelQuestionsPerRound}
-          title={`Thema für Runde ${nextRoundNum} von 4 wählen`}
-          subtitle="Du kannst alle 4 Runden sofort am Stück spielen. Dein Gegner erhält exakt dieselben 3 Fragen."
+          minQuestions={qPerRound}
+          title={
+            isBlitz
+              ? `Thema für dein Blitz-Duell (${qPerRound} Fragen) wählen`
+              : `Thema für Runde ${nextRoundNum} von ${totalR} wählen`
+          }
+          subtitle={
+            isBlitz
+              ? `Dein Gegner erhält exakt dieselben ${qPerRound} Fragen.`
+              : `Du kannst alle ${totalR} Runden sofort am Stück spielen. Dein Gegner erhält exakt dieselben ${qPerRound} Fragen pro Runde.`
+          }
           disabled={busy}
           onSelect={(topicId) => void handleTopicChosen(topicId)}
         />
@@ -509,8 +599,19 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
   }
 
   if (mode === 'new') {
+    const getModeIcon = (key: Exclude<DuelModeKey, 'classic'>) => {
+      switch (key) {
+        case 'custom':
+          return SlidersHorizontal;
+        case 'random':
+          return Shuffle;
+        case 'blitz':
+          return Zap;
+      }
+    };
+
     return (
-      <div className="space-y-4 animate-fade-in">
+      <div className="space-y-5 animate-fade-in">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -522,7 +623,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
           <div>
             <h1 className="text-xl font-extrabold text-ink">Neues Duell starten</h1>
             <p className="text-xs text-ink-muted">
-              Beide spielen alle 4 Runden unabhängig voneinander – keine Wartezeit pro Runde!
+              1. Modus wählen → 2. Gegner herausfordern
             </p>
           </div>
         </div>
@@ -533,30 +634,83 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
           </div>
         )}
 
-        {players.length === 0 ? (
-          <div className="card p-8 text-center text-sm text-ink-muted">
-            Es sind bisher noch keine weiteren Spieler in der Gruppe registriert. Lade
-            Familie oder Freunde ein!
+        {/* Mode Selector */}
+        <section className="space-y-2">
+          <div className="text-xs font-bold uppercase tracking-wide text-ink-subtle">
+            1. Modus auswählen
           </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {players.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                disabled={busy}
-                onClick={() => void handleCreateDuel(p.id)}
-                className="card flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-brand hover:bg-brand-soft/15 disabled:opacity-50"
-              >
-                <span className="font-semibold text-ink">{p.name}</span>
-                <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-ink">
-                  <Swords className="h-3.5 w-3.5" />
-                  Herausfordern
-                </span>
-              </button>
-            ))}
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {DUEL_MODES.map((m) => {
+              const Icon = getModeIcon(m.key);
+              const active = selectedDuelMode === m.key;
+              return (
+                <button
+                  key={m.key}
+                  type="button"
+                  onClick={() => setSelectedDuelMode(m.key)}
+                  className={`card flex flex-col items-start gap-2 p-4 text-left transition-colors ${
+                    active
+                      ? 'border-brand bg-brand-soft/35 ring-1 ring-brand/30'
+                      : 'hover:border-slate-300 hover:bg-slate-50/70'
+                  }`}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <div
+                      className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                        active ? 'bg-brand text-white' : 'bg-slate-100 text-ink-muted'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    {m.badge && (
+                      <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white">
+                        {m.badge}
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <div className="text-sm font-bold text-ink">{m.label}</div>
+                    <div className="mt-0.5 text-xs font-semibold text-ink-muted">
+                      {m.shortDesc}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-ink-subtle">{m.detail}</div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
-        )}
+        </section>
+
+        {/* Opponent Picker */}
+        <section className="space-y-2">
+          <div className="text-xs font-bold uppercase tracking-wide text-ink-subtle">
+            2. Gegner auswählen
+          </div>
+          {players.length === 0 ? (
+            <div className="card p-8 text-center text-sm text-ink-muted">
+              Es sind bisher noch keine weiteren Spieler in der Gruppe registriert. Lade
+              Familie oder Freunde ein!
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {players.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleCreateDuel(p.id)}
+                  className="card flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-brand hover:bg-brand-soft/15 disabled:opacity-50"
+                >
+                  <span className="font-semibold text-ink">{p.name}</span>
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-ink">
+                    <Swords className="h-3.5 w-3.5" />
+                    Herausfordern
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     );
   }
@@ -596,7 +750,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
         <div>
           <h1 className="text-xl font-extrabold text-ink">Quizduell (1 vs. 1)</h1>
           <p className="text-xs text-ink-muted">
-            4 Runden à 3 Fragen • Beide spielen unabhängig • 48h Frist (+24h Nachfrist) • +25 Bonus
+            Individuell, Rundreise oder Blitz-Duell • Beide spielen unabhängig • 48h Frist (+24h Nachfrist) • +25 Bonus
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -726,13 +880,16 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 const myScore = isChallenger ? duel.challenger_score : duel.opponent_score;
                 const oppScore = isChallenger ? duel.opponent_score : duel.challenger_score;
 
+                const totalR = getDuelTotalRounds(duel);
+                const qPerR = getDuelQuestionsPerRound(duel);
+                const modeLabel = getDuelModeLabel(duel.duel_mode);
                 const myNext = duel.my_next_round ?? getPlayerNextRound(duel, player.id);
                 const oppNext =
                   duel.opponent_next_round ??
                   getPlayerNextRound(duel, isChallenger ? duel.opponent_id : duel.challenger_id);
 
-                const myPlayedCount = myNext === null ? 4 : myNext - 1;
-                const oppPlayedCount = oppNext === null ? 4 : oppNext - 1;
+                const myPlayedCount = myNext === null ? totalR : myNext - 1;
+                const oppPlayedCount = oppNext === null ? totalR : oppNext - 1;
                 const iAmAhead = oppNext !== null && (myNext === null || myNext > oppNext);
 
                 const hoursInactive = getHoursElapsed(duel.last_activity_at ?? duel.updated_at);
@@ -801,6 +958,9 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-bold text-ink">vs. {opponentName}</span>
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
+                            {modeLabel} ({totalR}×{qPerR})
+                          </span>
                           <span
                             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                               myNext !== null
@@ -809,12 +969,14 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                             }`}
                           >
                             {myNext !== null
-                              ? `Du: ${myPlayedCount}/4 Runden`
-                              : 'Du bist fertig (4/4)'}
+                              ? `Du: ${myPlayedCount}/${totalR} ${totalR === 1 ? 'Runde' : 'Runden'}`
+                              : `Du bist fertig (${totalR}/${totalR})`}
                           </span>
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-ink-muted">
-                          <span>Gegner: {oppPlayedCount}/4 Runden</span>
+                          <span>
+                            Gegner: {oppPlayedCount}/{totalR} {totalR === 1 ? 'Runde' : 'Runden'}
+                          </span>
                           <span>•</span>
                           <span className="font-bold tabular-nums text-ink">
                             Stand {myScore} : {oppScore}
