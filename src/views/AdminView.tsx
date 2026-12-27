@@ -13,6 +13,11 @@ import {
   Check,
   X,
   LogOut,
+  Users,
+  KeyRound,
+  Copy,
+  Send,
+  AlertTriangle,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import {
@@ -21,14 +26,14 @@ import {
   parseQuestionsCsv,
   parseQuestionsJson,
 } from '../lib/csv';
-import { DIFFICULTY_META, formatGermanDate } from '../lib/scoring';
+import { DIFFICULTY_META, formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import type {
   AdminQuestion,
   AdminSettings,
+  AdminUser,
   AnswerOption,
   DifficultyKey,
   ImportQuestionDraft,
-  OptInUser,
 } from '../types';
 
 type AdminTab = 'questions' | 'import' | 'settings' | 'users';
@@ -55,7 +60,7 @@ export const AdminView: React.FC = () => {
   const [tab, setTab] = useState<AdminTab>('questions');
   const [settings, setSettings] = useState<AdminSettings | null>(null);
   const [questions, setQuestions] = useState<AdminQuestion[]>([]);
-  const [users, setUsers] = useState<OptInUser[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
 
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -75,11 +80,23 @@ export const AdminView: React.FC = () => {
   // Settings
   const [newGroupCode, setNewGroupCode] = useState('');
 
+  // Player Access Management
+  const [userSearch, setUserSearch] = useState('');
+  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
+  const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
+  const [editUserForm, setEditUserForm] = useState({ name: '', email: '', email_opt_in: false });
+  const [deletingUser, setDeletingUser] = useState<AdminUser | null>(null);
+  const [emailTarget, setEmailTarget] = useState<AdminUser | null>(null);
+  const [emailSubject, setEmailSubject] = useState('');
+  const [emailBody, setEmailBody] = useState('');
+  const [emailCopied, setEmailCopied] = useState(false);
+  const [recentResetUser, setRecentResetUser] = useState<AdminUser | null>(null);
+
   const refreshAll = useCallback(async (pw: string) => {
     const [s, q, u] = await Promise.all([
       api.adminGetSettings(pw),
       api.adminListQuestions(pw),
-      api.adminListOptInUsers(pw),
+      api.adminListUsers(pw),
     ]);
     setSettings(s);
     setNewGroupCode(s.group_access_code);
@@ -225,6 +242,144 @@ export const AdminView: React.FC = () => {
     }
   };
 
+  const getAppUrl = () => {
+    const { origin, pathname } = window.location;
+    return `${origin}${pathname}`;
+  };
+
+  const openEmailComposer = (
+    user: AdminUser,
+    template: 'recovery' | 'reminder' | 'empty' = 'recovery'
+  ) => {
+    setEmailTarget(user);
+    setEmailCopied(false);
+    const appUrl = getAppUrl();
+
+    if (template === 'recovery') {
+      setEmailSubject('Dein Quizrunde-Zugang / Wiederherstellungscode');
+      setEmailBody(
+        `Hallo ${user.name},\n\nhier ist dein persönlicher Wiederherstellungscode für unser Gruppen-Quiz:\n\n` +
+          `Wiederherstellungscode: ${user.recovery_code}\n\n` +
+          `Du kannst deinen Spielstand damit jederzeit auf jedem Gerät wiederherstellen:\n${appUrl}\n\n` +
+          `Viele Grüße`
+      );
+    } else if (template === 'reminder') {
+      setEmailSubject('Neue Fragen & Duelle in Quizrunde');
+      setEmailBody(
+        `Hallo ${user.name},\n\nes gibt neue Fragen in unserem Gruppen-Quiz!\n\n` +
+          `Schau mal vorbei: ${appUrl}\n\n` +
+          `Viele Grüße`
+      );
+    } else {
+      setEmailSubject('');
+      setEmailBody(`Hallo ${user.name},\n\n`);
+    }
+  };
+
+  const handleCopyRecoveryCode = async (user: AdminUser) => {
+    try {
+      await navigator.clipboard.writeText(user.recovery_code);
+      setCopiedCodeId(user.id);
+      setTimeout(() => setCopiedCodeId(null), 1800);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  const handleRegenerateCode = async (user: AdminUser) => {
+    if (
+      !window.confirm(
+        `Neuen Wiederherstellungscode für „${user.name}“ generieren? Der bisherige Code (${user.recovery_code}) wird dadurch ungültig.`
+      )
+    ) {
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const updated = await api.adminRegenerateRecoveryCode(adminPassword, user.id);
+      const merged: AdminUser = {
+        ...user,
+        recovery_code: updated.recovery_code,
+      };
+      setRecentResetUser(merged);
+      setNotice(
+        `Neuer Wiederherstellungscode für ${user.name} erstellt: ${updated.recovery_code}`
+      );
+      await refreshAll(adminPassword);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Wiederherstellungscode konnte nicht neu erzeugt werden.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openEditUser = (user: AdminUser) => {
+    setEditingUser(user);
+    setEditUserForm({
+      name: user.name,
+      email: user.email ?? '',
+      email_opt_in: Boolean(user.email_opt_in && user.email),
+    });
+  };
+
+  const handleSaveUserAccess = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    setLoading(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await api.adminUpdateUserAccess(adminPassword, editingUser.id, {
+        name: editUserForm.name,
+        email: editUserForm.email,
+        email_opt_in: editUserForm.email_opt_in && Boolean(editUserForm.email.trim()),
+      });
+      setNotice(`Spielerzugang für „${editUserForm.name.trim()}“ gespeichert.`);
+      setEditingUser(null);
+      await refreshAll(adminPassword);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Spielerzugang konnte nicht gespeichert werden.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleConfirmDeleteUser = async () => {
+    if (!deletingUser) return;
+    setLoading(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await api.adminDeleteUser(adminPassword, deletingUser.id);
+      setNotice(`Spieler „${deletingUser.name}“ wurde dauerhaft gelöscht.`);
+      setDeletingUser(null);
+      await refreshAll(adminPassword);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Spieler konnte nicht gelöscht werden.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCopyEmailText = async () => {
+    const content = `Betreff: ${emailSubject}\n\n${emailBody}`;
+    try {
+      await navigator.clipboard.writeText(content);
+      setEmailCopied(true);
+      setTimeout(() => setEmailCopied(false), 1800);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
   if (!authenticated) {
     return (
       <div className="mx-auto max-w-md pt-6 animate-fade-in">
@@ -312,7 +467,7 @@ export const AdminView: React.FC = () => {
           { id: 'questions', label: 'Fragen', icon: Plus },
           { id: 'import', label: 'CSV / JSON-Import', icon: Upload },
           { id: 'settings', label: 'Zugangscode & Themen', icon: Settings },
-          { id: 'users', label: `E-Mail-Opt-in (${optInUsers.length})`, icon: Mail },
+          { id: 'users', label: `Spieler & Zugänge (${users.length})`, icon: Users },
         ].map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -730,58 +885,447 @@ export const AdminView: React.FC = () => {
         </div>
       )}
 
-      {/* TAB: OPT-IN USERS */}
+      {/* TAB: SPIELER & ZUGÄNGE */}
       {tab === 'users' && (
-        <div className="card space-y-4 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-bold text-ink">Spieler mit E-Mail-Opt-in</h2>
-              <p className="text-xs text-ink-muted">
-                {optInUsers.length} von {users.length} Spielern haben Updates per E-Mail erlaubt.
-              </p>
+        <div className="space-y-4">
+          <div className="card space-y-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-ink">Spieler & Zugänge verwalten</h2>
+                <p className="text-xs text-ink-muted">
+                  {users.length} registrierte Spieler • {optInUsers.length} mit E-Mail-Opt-in
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={optInUsers.length === 0}
+                onClick={() => downloadOptInUsersCsv(users)}
+                className="btn-secondary py-2 text-xs"
+              >
+                <Download className="h-4 w-4" />
+                <span>Opt-in CSV exportieren</span>
+              </button>
             </div>
-            <button
-              type="button"
-              disabled={optInUsers.length === 0}
-              onClick={() => downloadOptInUsersCsv(users)}
-              className="btn-primary py-2 text-xs"
-            >
-              <Download className="h-4 w-4" />
-              <span>Opt-in CSV exportieren</span>
-            </button>
-          </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="w-full min-w-[440px] text-left text-xs">
-              <thead className="bg-slate-50 font-semibold uppercase tracking-wide text-ink-subtle">
-                <tr>
-                  <th className="px-4 py-2.5">Spielername</th>
-                  <th className="px-4 py-2.5">E-Mail</th>
-                  <th className="px-4 py-2.5">Opt-in</th>
-                  <th className="px-4 py-2.5">Registriert</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {users.map((u) => (
-                  <tr key={u.id}>
-                    <td className="px-4 py-2.5 font-semibold text-ink">{u.name}</td>
-                    <td className="px-4 py-2.5 text-ink-muted">{u.email ?? '–'}</td>
-                    <td className="px-4 py-2.5">
-                      {u.email_opt_in && u.email ? (
-                        <span className="rounded-full bg-correct-soft px-2 py-0.5 font-semibold text-correct">
-                          Ja
-                        </span>
-                      ) : (
-                        <span className="text-ink-subtle">Nein</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 text-ink-subtle">
-                      {formatGermanDate(u.created_at)}
-                    </td>
-                  </tr>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-ink-subtle" />
+              <input
+                type="text"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="Spielername oder E-Mail suchen…"
+                className="input-field py-2 pl-9 text-xs"
+              />
+            </div>
+
+            {recentResetUser && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand/30 bg-brand-soft/40 p-3.5 text-xs">
+                <div>
+                  <div className="font-bold text-brand-dark">
+                    Neuer Wiederherstellungscode für {recentResetUser.name}:{' '}
+                    <code className="rounded bg-white px-2 py-0.5 font-mono text-sm tracking-wider text-ink">
+                      {recentResetUser.recovery_code}
+                    </code>
+                  </div>
+                  <p className="mt-0.5 text-ink-muted">
+                    Der vorherige Code ist ab sofort ungültig.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {recentResetUser.email && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        openEmailComposer(recentResetUser, 'recovery');
+                        setRecentResetUser(null);
+                      }}
+                      className="btn-primary px-3 py-1.5 text-xs"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      <span>Per E-Mail senden</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setRecentResetUser(null)}
+                    className="rounded-lg p-1 text-ink-subtle hover:bg-white/60"
+                    aria-label="Hinweis schließen"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2.5">
+              {users
+                .filter((u) => {
+                  const q = userSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    u.name.toLowerCase().includes(q) ||
+                    (u.email ?? '').toLowerCase().includes(q)
+                  );
+                })
+                .map((u) => (
+                  <div
+                    key={u.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-ink">{u.name}</span>
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
+                            {formatGermanNumber(u.total_points)} P.
+                          </span>
+                          <span className="text-[11px] text-ink-subtle tabular-nums">
+                            {formatGermanNumber(u.answered_count)} Fragen
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+                          <span className="inline-flex items-center gap-1">
+                            <Mail className="h-3.5 w-3.5 text-ink-subtle" />
+                            {u.email ? (
+                              <>
+                                <span>{u.email}</span>
+                                {u.email_opt_in && (
+                                  <span className="ml-1 rounded-full bg-correct-soft px-1.5 py-0.5 text-[10px] font-semibold text-correct">
+                                    Opt-in
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <span className="text-ink-subtle">Keine E-Mail hinterlegt</span>
+                            )}
+                          </span>
+                          <span className="text-slate-300">•</span>
+                          <span className="text-[11px] text-ink-subtle">
+                            Seit {formatGermanDate(u.created_at)}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs">
+                            <KeyRound className="h-3.5 w-3.5 text-ink-subtle" />
+                            <code className="font-mono font-bold tracking-wider text-ink">
+                              {u.recovery_code}
+                            </code>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyRecoveryCode(u)}
+                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-ink-muted hover:bg-slate-100 hover:text-ink"
+                          >
+                            {copiedCodeId === u.id ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-correct" />
+                                <span className="text-correct">Kopiert</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                <span>Kopieren</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={loading}
+                          onClick={() => void handleRegenerateCode(u)}
+                          className="btn-secondary px-2.5 py-2 text-xs"
+                          title="Neuen Wiederherstellungscode generieren"
+                        >
+                          <KeyRound className="h-3.5 w-3.5" />
+                          <span>Neuer Code</span>
+                        </button>
+
+                        {u.email && (
+                          <button
+                            type="button"
+                            onClick={() => openEmailComposer(u, 'recovery')}
+                            className="btn-secondary px-2.5 py-2 text-xs"
+                            title="Individuelle E-Mail senden"
+                          >
+                            <Mail className="h-3.5 w-3.5" />
+                            <span>E-Mail</span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => openEditUser(u)}
+                          className="rounded-lg border border-slate-200 p-2 text-ink-muted hover:bg-slate-50 hover:text-ink"
+                          aria-label="Spieler bearbeiten"
+                          title="Zugangsdaten bearbeiten"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setDeletingUser(u)}
+                          className="rounded-lg border border-red-200 p-2 text-wrong hover:bg-red-50"
+                          aria-label="Spieler löschen"
+                          title="Spieler löschen"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 ))}
-              </tbody>
-            </table>
+
+              {users.length === 0 && (
+                <p className="py-6 text-center text-sm text-ink-muted">
+                  Noch keine Spieler registriert.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: EDIT USER ACCESS */}
+      {editingUser && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={(e) => void handleSaveUserAccess(e)}
+            className="card w-full max-w-md space-y-4 p-6 shadow-xl animate-fade-in"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-ink">Spielerzugang bearbeiten</h2>
+                <p className="text-xs text-ink-muted">
+                  Code: <code className="font-mono font-semibold">{editingUser.recovery_code}</code>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="rounded-lg p-1 text-ink-subtle hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div>
+              <label className="label-text">Spielername *</label>
+              <input
+                type="text"
+                required
+                minLength={2}
+                maxLength={28}
+                value={editUserForm.name}
+                onChange={(e) => setEditUserForm({ ...editUserForm, name: e.target.value })}
+                className="input-field"
+              />
+            </div>
+
+            <div>
+              <label className="label-text">E-Mail (optional)</label>
+              <input
+                type="email"
+                value={editUserForm.email}
+                onChange={(e) => setEditUserForm({ ...editUserForm, email: e.target.value })}
+                placeholder="name@beispiel.de"
+                className="input-field"
+              />
+              <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-ink-muted">
+                <input
+                  type="checkbox"
+                  checked={editUserForm.email_opt_in}
+                  onChange={(e) =>
+                    setEditUserForm({ ...editUserForm, email_opt_in: e.target.checked })
+                  }
+                  className="h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand/30"
+                />
+                <span>E-Mail-Opt-in aktiv</span>
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="btn-secondary"
+              >
+                Abbrechen
+              </button>
+              <button type="submit" disabled={loading} className="btn-primary">
+                Speichern
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL: DELETE USER CONFIRM */}
+      {deletingUser && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="card w-full max-w-md p-6 shadow-xl animate-fade-in">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-wrong-soft text-wrong">
+              <AlertTriangle className="h-6 w-6" />
+            </div>
+            <h2 className="text-lg font-bold text-ink">Spieler wirklich löschen?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              Der Zugang von <strong className="text-ink">{deletingUser.name}</strong> wird
+              unwiderruflich gelöscht. Alle Punkte (
+              <strong className="text-ink">
+                {formatGermanNumber(deletingUser.total_points)} P.
+              </strong>
+              ), beantworteten Fragen und Duelle dieses Spielers werden dabei entfernt.
+            </p>
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => setDeletingUser(null)}
+                className="btn-secondary"
+              >
+                Abbrechen
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void handleConfirmDeleteUser()}
+                className="btn-danger px-4 py-2.5"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>{loading ? 'Wird gelöscht…' : 'Dauerhaft löschen'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: INDIVIDUAL EMAIL COMPOSER */}
+      {emailTarget && emailTarget.email && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="card w-full max-w-lg space-y-4 p-6 shadow-xl animate-fade-in">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-ink">Individuelle E-Mail senden</h2>
+                <p className="text-xs text-ink-muted">
+                  An: <strong className="text-ink">{emailTarget.name}</strong> (
+                  {emailTarget.email})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEmailTarget(null)}
+                className="rounded-lg p-1 text-ink-subtle hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => openEmailComposer(emailTarget, 'recovery')}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-ink-muted hover:bg-slate-100 hover:text-ink"
+              >
+                Vorlage: Wiederherstellungscode
+              </button>
+              <button
+                type="button"
+                onClick={() => openEmailComposer(emailTarget, 'reminder')}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-ink-muted hover:bg-slate-100 hover:text-ink"
+              >
+                Vorlage: Neue Fragen
+              </button>
+              <button
+                type="button"
+                onClick={() => openEmailComposer(emailTarget, 'empty')}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-ink-muted hover:bg-slate-100 hover:text-ink"
+              >
+                Leer
+              </button>
+            </div>
+
+            <div>
+              <label className="label-text">Betreff</label>
+              <input
+                type="text"
+                value={emailSubject}
+                onChange={(e) => setEmailSubject(e.target.value)}
+                className="input-field"
+              />
+            </div>
+
+            <div>
+              <label className="label-text">Nachricht</label>
+              <textarea
+                rows={7}
+                value={emailBody}
+                onChange={(e) => setEmailBody(e.target.value)}
+                className="input-field text-xs leading-relaxed"
+              />
+            </div>
+
+            <p className="text-[11px] text-ink-subtle">
+              Die E-Mail wird sicher in deinem eigenen E-Mail-Programm (z. B. Apple Mail,
+              Outlook, Gmail) vorgefüllt geöffnet – du behältst vor dem Absenden die volle
+              Kontrolle.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => void handleCopyEmailText()}
+                className="btn-secondary px-3 py-2 text-xs"
+              >
+                {emailCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-correct" />
+                    <span>Text kopiert</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>Text kopieren</span>
+                  </>
+                )}
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEmailTarget(null)}
+                  className="btn-secondary px-3 py-2 text-xs"
+                >
+                  Schließen
+                </button>
+                <a
+                  href={`mailto:${encodeURIComponent(emailTarget.email)}?subject=${encodeURIComponent(
+                    emailSubject
+                  )}&body=${encodeURIComponent(emailBody)}`}
+                  className="btn-primary px-4 py-2 text-xs"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>Im E-Mail-Programm öffnen</span>
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       )}

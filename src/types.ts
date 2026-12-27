@@ -137,6 +137,12 @@ export interface OptInUser {
   created_at: string;
 }
 
+export interface AdminUser extends OptInUser {
+  recovery_code: string;
+  total_points: number;
+  answered_count: number;
+}
+
 export interface ImportQuestionDraft {
   topic_name: string;
   question_text: string;

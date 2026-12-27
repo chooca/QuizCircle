@@ -2,6 +2,7 @@ import { getSupabaseClient } from './supabase';
 import type {
   AdminQuestion,
   AdminSettings,
+  AdminUser,
   AnswerOption,
   AnswerSubmissionResult,
   Duel,
@@ -314,5 +315,50 @@ export const api = {
     });
     if (error) handleError(error, 'Spielerliste konnte nicht geladen werden.');
     return (data ?? []) as OptInUser[];
+  },
+
+  async adminListUsers(password: string): Promise<AdminUser[]> {
+    const { data, error } = await getSupabaseClient().rpc('admin_list_users', {
+      p_admin_password: password,
+    });
+    if (error) handleError(error, 'Spielerzugänge konnten nicht geladen werden.');
+    return ((data ?? []) as AdminUser[]).map((u) => ({
+      ...u,
+      total_points: Number(u.total_points ?? 0),
+      answered_count: Number(u.answered_count ?? 0),
+    }));
+  },
+
+  async adminRegenerateRecoveryCode(password: string, userId: string): Promise<AdminUser> {
+    const { data, error } = await getSupabaseClient().rpc('admin_regenerate_recovery_code', {
+      p_admin_password: password,
+      p_user_id: userId,
+    });
+    if (error) handleError(error, 'Wiederherstellungscode konnte nicht neu erzeugt werden.');
+    return data as AdminUser;
+  },
+
+  async adminUpdateUserAccess(
+    password: string,
+    userId: string,
+    payload: { name: string; email?: string; email_opt_in: boolean }
+  ): Promise<AdminUser> {
+    const { data, error } = await getSupabaseClient().rpc('admin_update_user_access', {
+      p_admin_password: password,
+      p_user_id: userId,
+      p_name: payload.name,
+      p_email: payload.email?.trim() || null,
+      p_email_opt_in: payload.email_opt_in,
+    });
+    if (error) handleError(error, 'Spielerzugang konnte nicht aktualisiert werden.');
+    return data as AdminUser;
+  },
+
+  async adminDeleteUser(password: string, userId: string): Promise<void> {
+    const { error } = await getSupabaseClient().rpc('admin_delete_user', {
+      p_admin_password: password,
+      p_user_id: userId,
+    });
+    if (error) handleError(error, 'Spieler konnte nicht gelöscht werden.');
   },
 };
