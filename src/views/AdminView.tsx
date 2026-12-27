@@ -18,6 +18,8 @@ import {
   Copy,
   Send,
   AlertTriangle,
+  Calendar,
+  History,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import {
@@ -36,6 +38,7 @@ import type {
   AnswerOption,
   DifficultyKey,
   ImportQuestionDraft,
+  SeasonInfo,
 } from '../types';
 
 type AdminTab = 'questions' | 'import' | 'settings' | 'users';
@@ -84,6 +87,8 @@ export const AdminView: React.FC = () => {
   const [currentPwInput, setCurrentPwInput] = useState('');
   const [newPwInput, setNewPwInput] = useState('');
   const [confirmPwInput, setConfirmPwInput] = useState('');
+  const [seasonInfo, setSeasonInfo] = useState<SeasonInfo | null>(null);
+  const [seasonNameInput, setSeasonNameInput] = useState('');
 
   // Player Access Management
   const [userSearch, setUserSearch] = useState('');
@@ -98,15 +103,17 @@ export const AdminView: React.FC = () => {
   const [recentResetUser, setRecentResetUser] = useState<AdminUser | null>(null);
 
   const refreshAll = useCallback(async (pw: string) => {
-    const [s, q, u] = await Promise.all([
+    const [s, q, u, season] = await Promise.all([
       api.adminGetSettings(pw),
       api.adminListQuestions(pw),
       api.adminListUsers(pw),
+      api.getSeasonInfo().catch(() => null),
     ]);
     setSettings(s);
     setNewGroupCode(s.group_access_code);
     setQuestions(q);
     setUsers(u);
+    if (season) setSeasonInfo(season);
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -264,6 +271,53 @@ export const AdminView: React.FC = () => {
       setError(
         err instanceof Error ? err.message : 'Admin-Passwort konnte nicht geändert werden.'
       );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleStartNewSeason = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    const label = seasonNameInput.trim() || `Saison ab ${new Date().toLocaleDateString('de-DE')}`;
+    const ok = window.confirm(
+      `Möchtest du wirklich „${label}“ jetzt starten?\n\n` +
+        `Alle Ranglisten (Tag, Woche, Monat, Jahr, Gesamt) zählen ab diesem Moment wieder bei 0.\n` +
+        `Es gehen KEINE Daten verloren – alte Punkte bleiben in der „Ewigen Bestenliste“ erhalten.`
+    );
+    if (!ok) return;
+
+    setLoading(true);
+    try {
+      const updated = await api.adminStartNewSeason(adminPassword, seasonNameInput.trim() || undefined);
+      setSeasonInfo(updated);
+      setSeasonNameInput('');
+      setNotice(
+        `Neue Saison „${updated.season_name}“ gestartet! Alte Punkte bleiben in der Ewigen Bestenliste erhalten.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Neue Saison konnte nicht gestartet werden.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetSeasonFilter = async () => {
+    setError(null);
+    setNotice(null);
+    const ok = window.confirm(
+      'Saison-Filter aufheben?\n\nDie normale Rangliste zählt dann wieder alle Punkte seit Beginn der App.'
+    );
+    if (!ok) return;
+
+    setLoading(true);
+    try {
+      await api.adminResetSeasonFilter(adminPassword);
+      setSeasonInfo({ season_started_at: null, season_name: null });
+      setNotice('Saison-Filter aufgehoben – es zählen wieder alle Punkte seit Start.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Saison-Filter konnte nicht aufgehoben werden.');
     } finally {
       setLoading(false);
     }
@@ -995,6 +1049,67 @@ export const AdminView: React.FC = () => {
               <button type="submit" disabled={loading} className="btn-primary">
                 <Lock className="h-4 w-4" />
                 <span>{loading ? 'Speichere…' : 'Passwort ändern'}</span>
+              </button>
+            </div>
+          </form>
+
+          <form
+            onSubmit={(e) => void handleStartNewSeason(e)}
+            className="card space-y-4 p-5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-bold text-ink">
+                  <Calendar className="h-4 w-4 text-brand" />
+                  <span>Neue Saison starten (Soft-Reset)</span>
+                </h2>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Ideal, wenn viele neue Spieler dazukommen: Alle Ranglisten starten wieder fair bei
+                  0 Punkten. Es werden <strong>keine Daten gelöscht</strong> – bisherige Punkte und
+                  abgeschlossene Duelle bleiben erhalten und sind über die{' '}
+                  <strong>„Ewige Bestenliste“</strong> abrufbar.
+                </p>
+              </div>
+              {seasonInfo?.season_started_at && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-semibold text-brand-dark">
+                  Aktiv: {seasonInfo.season_name || 'Aktuelle Saison'}
+                </span>
+              )}
+            </div>
+
+            {seasonInfo?.season_started_at && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-ink-muted">
+                <span>
+                  Laufende Saison gestartet am{' '}
+                  <strong className="text-ink">
+                    {formatGermanDate(seasonInfo.season_started_at)}
+                  </strong>
+                  .
+                </span>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void handleResetSeasonFilter()}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink transition-colors hover:bg-slate-100"
+                >
+                  <History className="h-3.5 w-3.5" />
+                  <span>Saison-Filter aufheben</span>
+                </button>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="text"
+                maxLength={50}
+                value={seasonNameInput}
+                onChange={(e) => setSeasonNameInput(e.target.value)}
+                placeholder="Saison-Name (optional, z. B. Saison 2027)"
+                className="input-field sm:max-w-xs"
+              />
+              <button type="submit" disabled={loading} className="btn-primary">
+                <Calendar className="h-4 w-4" />
+                <span>Neue Saison starten</span>
               </button>
             </div>
           </form>

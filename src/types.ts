@@ -71,6 +71,11 @@ export interface LeaderboardEntry {
   accuracy: number;
 }
 
+export interface SeasonInfo {
+  season_started_at: string | null;
+  season_name: string | null;
+}
+
 export interface DuelRoundAnswer {
   question_id: string;
   selected_option: AnswerOption | null;

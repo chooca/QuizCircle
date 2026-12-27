@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Trophy, RefreshCw } from 'lucide-react';
+import { Trophy, RefreshCw, Calendar, History } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatGermanNumber } from '../lib/scoring';
-import type { LeaderboardEntry, LeaderboardPeriod, PlayerProfile } from '../types';
+import type { LeaderboardEntry, LeaderboardPeriod, PlayerProfile, SeasonInfo } from '../types';
 
 interface LeaderboardViewProps {
   player: PlayerProfile;
@@ -13,21 +13,27 @@ const PERIOD_TABS: { id: LeaderboardPeriod; label: string; hint: string }[] = [
   { id: 'weekly', label: 'Woche', hint: 'Aktuelle Kalenderwoche (Mo 00:00 – So 23:59)' },
   { id: 'monthly', label: 'Monat', hint: 'Aktueller Kalendermonat' },
   { id: 'yearly', label: 'Jahr', hint: 'Aktuelles Kalenderjahr' },
-  { id: 'all_time', label: 'Gesamt', hint: 'Gesamter Zeitraum seit Start' },
+  { id: 'all_time', label: 'Gesamt', hint: 'Gesamter Zeitraum' },
 ];
 
 export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
-  const [period, setPeriod] = useState<LeaderboardPeriod>('daily');
+  const [period, setPeriod] = useState<LeaderboardPeriod>('monthly');
+  const [allSeasons, setAllSeasons] = useState(false);
+  const [seasonInfo, setSeasonInfo] = useState<SeasonInfo | null>(null);
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadBoard = async (targetPeriod: LeaderboardPeriod) => {
+  const loadBoard = async (targetPeriod: LeaderboardPeriod, includeAllSeasons: boolean) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await api.getLeaderboard(targetPeriod);
+      const [data, season] = await Promise.all([
+        api.getLeaderboard(targetPeriod, includeAllSeasons),
+        api.getSeasonInfo().catch(() => null),
+      ]);
       setEntries(data);
+      if (season) setSeasonInfo(season);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Highscores konnten nicht geladen werden.');
     } finally {
@@ -36,21 +42,35 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
   };
 
   useEffect(() => {
-    void loadBoard(period);
-  }, [period]);
+    void loadBoard(period, allSeasons);
+  }, [period, allSeasons]);
 
   const activeTab = PERIOD_TABS.find((t) => t.id === period)!;
+  const hasActiveSeason = Boolean(seasonInfo?.season_started_at);
+  const seasonStartFormatted = seasonInfo?.season_started_at
+    ? new Date(seasonInfo.season_started_at).toLocaleDateString('de-DE', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      })
+    : null;
 
   return (
     <div className="space-y-4 animate-fade-in">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl font-extrabold text-ink">Highscores</h1>
-          <p className="truncate text-xs text-ink-muted">{activeTab.hint}</p>
+          <p className="truncate text-xs text-ink-muted">
+            {allSeasons
+              ? `Ewige Bestenliste • ${activeTab.hint}`
+              : hasActiveSeason
+              ? `${seasonInfo?.season_name || 'Aktuelle Saison'} • ${activeTab.hint}`
+              : activeTab.hint}
+          </p>
         </div>
         <button
           type="button"
-          onClick={() => void loadBoard(period)}
+          onClick={() => void loadBoard(period, allSeasons)}
           className="btn-secondary shrink-0 px-3 py-2 text-xs"
           disabled={loading}
           aria-label="Aktualisieren"
@@ -77,6 +97,38 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
           </button>
         ))}
       </div>
+
+      {/* Season Info Banner & Hall-of-Fame Toggle */}
+      {hasActiveSeason && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+          <div className="flex items-center gap-2 text-ink-muted">
+            {allSeasons ? (
+              <History className="h-4 w-4 shrink-0 text-amber-600" />
+            ) : (
+              <Calendar className="h-4 w-4 shrink-0 text-brand" />
+            )}
+            <span>
+              {allSeasons ? (
+                <>
+                  Ansicht: <strong className="text-ink">Ewige Bestenliste</strong> (alle Punkte)
+                </>
+              ) : (
+                <>
+                  <strong className="text-ink">{seasonInfo?.season_name || 'Aktuelle Saison'}</strong>
+                  {seasonStartFormatted ? ` seit ${seasonStartFormatted}` : ''}
+                </>
+              )}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setAllSeasons((prev) => !prev)}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-ink transition-colors hover:bg-slate-100"
+          >
+            {allSeasons ? 'Zur aktuellen Saison' : 'Ewige Bestenliste'}
+          </button>
+        </div>
+      )}
 
       {error && (
         <div className="rounded-xl border border-red-200 bg-wrong-soft px-4 py-3 text-sm text-wrong">

@@ -180,10 +180,21 @@ export const api = {
     return data as AnswerSubmissionResult;
   },
 
-  // --- Highscores ---
-  async getLeaderboard(period: LeaderboardPeriod): Promise<LeaderboardEntry[]> {
+  // --- Highscores & Saisons ---
+  async getSeasonInfo(): Promise<{ season_started_at: string | null; season_name: string | null }> {
+    const { data, error } = await getSupabaseClient().rpc('get_season_info');
+    if (error) handleError(error, 'Saison-Informationen konnten nicht geladen werden.');
+    const payload = (data ?? {}) as { season_started_at?: string | null; season_name?: string | null };
+    return {
+      season_started_at: payload.season_started_at ?? null,
+      season_name: payload.season_name ?? null,
+    };
+  },
+
+  async getLeaderboard(period: LeaderboardPeriod, allSeasons = false): Promise<LeaderboardEntry[]> {
     const { data, error } = await getSupabaseClient().rpc('get_leaderboard', {
       p_period: period,
+      p_all_seasons: allSeasons,
     });
     if (error) handleError(error, 'Highscore-Liste konnte nicht geladen werden.');
     return ((data ?? []) as LeaderboardEntry[]).map((row) => ({
@@ -194,6 +205,25 @@ export const api = {
       correct_count: Number(row.correct_count),
       accuracy: Number(row.accuracy),
     }));
+  },
+
+  async adminStartNewSeason(
+    adminPassword: string,
+    seasonName?: string
+  ): Promise<{ season_started_at: string; season_name: string }> {
+    const { data, error } = await getSupabaseClient().rpc('admin_start_new_season', {
+      p_admin_password: adminPassword,
+      p_season_name: seasonName?.trim() || null,
+    });
+    if (error) handleError(error, 'Neue Saison konnte nicht gestartet werden.');
+    return data as { season_started_at: string; season_name: string };
+  },
+
+  async adminResetSeasonFilter(adminPassword: string): Promise<void> {
+    const { error } = await getSupabaseClient().rpc('admin_reset_season_filter', {
+      p_admin_password: adminPassword,
+    });
+    if (error) handleError(error, 'Saison-Filter konnte nicht aufgehoben werden.');
   },
 
   // --- Duelle (1 vs. 1) ---
