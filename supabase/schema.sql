@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS public.score_events (
   points INTEGER NOT NULL,
   mode TEXT NOT NULL CHECK (mode IN ('single', 'mixed', 'duel_bonus')),
   topic_id UUID REFERENCES public.topics(id) ON DELETE SET NULL,
+  duel_id UUID,
   earned_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -73,11 +74,12 @@ CREATE TABLE IF NOT EXISTS public.duels (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   challenger_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
   opponent_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'completed')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'completed', 'aborted')),
   current_round INTEGER NOT NULL DEFAULT 1,
   current_turn_user_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
   challenger_score INTEGER NOT NULL DEFAULT 0,
   opponent_score INTEGER NOT NULL DEFAULT 0,
+  forfeited_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
   rounds_json JSONB NOT NULL DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -92,6 +94,7 @@ CREATE INDEX IF NOT EXISTS idx_questions_difficulty ON public.questions(difficul
 CREATE INDEX IF NOT EXISTS idx_history_user_answered ON public.user_question_history(user_id, answered_at DESC);
 CREATE INDEX IF NOT EXISTS idx_score_events_user_earned ON public.score_events(user_id, earned_at DESC);
 CREATE INDEX IF NOT EXISTS idx_score_events_earned ON public.score_events(earned_at DESC);
+CREATE INDEX IF NOT EXISTS idx_score_events_duel_user ON public.score_events(duel_id, user_id);
 CREATE INDEX IF NOT EXISTS idx_duels_challenger ON public.duels(challenger_id, status);
 CREATE INDEX IF NOT EXISTS idx_duels_opponent ON public.duels(opponent_id, status);
 CREATE INDEX IF NOT EXISTS idx_duels_turn ON public.duels(current_turn_user_id, status);
@@ -442,7 +445,8 @@ CREATE OR REPLACE FUNCTION public.submit_answer(
   p_selected_option TEXT,
   p_elapsed_ms INTEGER,
   p_mode TEXT,
-  p_topic_id UUID DEFAULT NULL
+  p_topic_id UUID DEFAULT NULL,
+  p_duel_id UUID DEFAULT NULL
 )
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -480,8 +484,8 @@ BEGIN
   ON CONFLICT (user_id, question_id)
   DO UPDATE SET is_correct = EXCLUDED.is_correct, answered_at = NOW();
 
-  INSERT INTO public.score_events (user_id, points, mode, topic_id, earned_at)
-  VALUES (p_user_id, v_points_earned, v_safe_mode, coalesce(p_topic_id, v_q.topic_id), NOW());
+  INSERT INTO public.score_events (user_id, points, mode, topic_id, duel_id, earned_at)
+  VALUES (p_user_id, v_points_earned, v_safe_mode, coalesce(p_topic_id, v_q.topic_id), p_duel_id, NOW());
 
   RETURN jsonb_build_object(
     'is_correct', v_is_correct,
@@ -612,7 +616,7 @@ BEGIN
   VALUES (
     p_challenger_id,
     p_opponent_id,
-    'active',
+    'pending',
     1,
     p_challenger_id,
     0,
@@ -625,13 +629,136 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.accept_duel(
+  p_duel_id UUID,
+  p_user_id UUID
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_duel public.duels%ROWTYPE;
+BEGIN
+  SELECT * INTO v_duel FROM public.duels WHERE id = p_duel_id FOR UPDATE;
+  IF v_duel.id IS NULL THEN
+    RAISE EXCEPTION 'Duell nicht gefunden.';
+  END IF;
+  IF v_duel.status <> 'pending' THEN
+    RAISE EXCEPTION 'Diese Duell-Aufforderung kann nicht mehr angenommen werden.';
+  END IF;
+  IF v_duel.opponent_id <> p_user_id THEN
+    RAISE EXCEPTION 'Nur der herausgeforderte Spieler kann das Duell annehmen.';
+  END IF;
+
+  UPDATE public.duels
+  SET status = 'active',
+      current_turn_user_id = v_duel.challenger_id,
+      updated_at = NOW()
+  WHERE id = v_duel.id
+  RETURNING * INTO v_duel;
+
+  RETURN to_jsonb(v_duel);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.withdraw_duel(
+  p_duel_id UUID,
+  p_user_id UUID
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_duel public.duels%ROWTYPE;
+BEGIN
+  SELECT * INTO v_duel FROM public.duels WHERE id = p_duel_id FOR UPDATE;
+  IF v_duel.id IS NULL THEN
+    RAISE EXCEPTION 'Duell nicht gefunden.';
+  END IF;
+  IF v_duel.status <> 'pending' THEN
+    RAISE EXCEPTION 'Das Duell wurde bereits angenommen und kann nicht mehr zurückgezogen werden.';
+  END IF;
+  IF v_duel.challenger_id <> p_user_id AND v_duel.opponent_id <> p_user_id THEN
+    RAISE EXCEPTION 'Du bist kein Teilnehmer dieses Duells.';
+  END IF;
+
+  DELETE FROM public.duels WHERE id = v_duel.id;
+  RETURN TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.forfeit_duel(
+  p_duel_id UUID,
+  p_user_id UUID
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_duel public.duels%ROWTYPE;
+  v_is_challenger BOOLEAN;
+  v_lost_points INTEGER := 0;
+  v_deleted_points INTEGER := 0;
+BEGIN
+  SELECT * INTO v_duel FROM public.duels WHERE id = p_duel_id FOR UPDATE;
+  IF v_duel.id IS NULL THEN
+    RAISE EXCEPTION 'Duell nicht gefunden.';
+  END IF;
+  IF v_duel.status <> 'active' THEN
+    RAISE EXCEPTION 'Nur laufende Duelle können aufgegeben werden.';
+  END IF;
+
+  v_is_challenger := (p_user_id = v_duel.challenger_id);
+  IF NOT v_is_challenger AND p_user_id <> v_duel.opponent_id THEN
+    RAISE EXCEPTION 'Du bist kein Teilnehmer dieses Duells.';
+  END IF;
+
+  v_lost_points := CASE WHEN v_is_challenger THEN v_duel.challenger_score ELSE v_duel.opponent_score END;
+
+  SELECT COALESCE(SUM(points), 0)::int INTO v_deleted_points
+  FROM public.score_events
+  WHERE duel_id = p_duel_id AND user_id = p_user_id;
+
+  DELETE FROM public.score_events
+  WHERE duel_id = p_duel_id AND user_id = p_user_id;
+
+  IF v_deleted_points = 0 AND v_lost_points > 0 THEN
+    INSERT INTO public.score_events (user_id, points, mode, topic_id, duel_id, earned_at)
+    VALUES (p_user_id, -v_lost_points, 'duel_bonus', NULL, p_duel_id, NOW());
+  END IF;
+
+  UPDATE public.duels
+  SET status = 'aborted',
+      forfeited_by = p_user_id,
+      current_turn_user_id = NULL,
+      challenger_score = CASE WHEN v_is_challenger THEN 0 ELSE challenger_score END,
+      opponent_score = CASE WHEN v_is_challenger THEN opponent_score ELSE 0 END,
+      updated_at = NOW()
+  WHERE id = v_duel.id
+  RETURNING * INTO v_duel;
+
+  RETURN jsonb_build_object(
+    'duel_id', v_duel.id,
+    'status', v_duel.status,
+    'forfeited_by', v_duel.forfeited_by,
+    'lost_points', v_lost_points
+  );
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION public.list_user_duels(p_user_id UUID)
 RETURNS JSONB
 LANGUAGE sql
 SECURITY DEFINER
 SET search_path = public, extensions
 AS $$
-  SELECT coalesce(jsonb_agg(row_to_json(sub) ORDER BY sub.updated_at DESC), '[]'::jsonb)
+  SELECT coalesce(jsonb_agg(row_to_json(sub) ORDER BY sub.sort_order ASC, sub.updated_at DESC), '[]'::jsonb)
   FROM (
     SELECT
       d.id,
@@ -644,16 +771,24 @@ AS $$
       d.current_turn_user_id,
       d.challenger_score,
       d.opponent_score,
+      d.forfeited_by,
+      uf.name AS forfeited_by_name,
       d.rounds_json,
       d.created_at,
-      d.updated_at
+      d.updated_at,
+      CASE
+        WHEN d.status = 'active' AND d.current_turn_user_id = p_user_id THEN 0
+        WHEN d.status = 'pending' AND d.opponent_id = p_user_id THEN 1
+        WHEN d.status = 'active' THEN 2
+        WHEN d.status = 'pending' THEN 3
+        ELSE 4
+      END AS sort_order
     FROM public.duels d
     JOIN public.users uc ON uc.id = d.challenger_id
     JOIN public.users uo ON uo.id = d.opponent_id
+    LEFT JOIN public.users uf ON uf.id = d.forfeited_by
     WHERE d.challenger_id = p_user_id OR d.opponent_id = p_user_id
-    ORDER BY
-      CASE WHEN d.status = 'active' THEN 0 ELSE 1 END ASC,
-      d.updated_at DESC
+    ORDER BY sort_order ASC, d.updated_at DESC
     LIMIT 40
   ) sub;
 $$;
@@ -856,7 +991,8 @@ BEGIN
       v_ans ->> 'selected_option',
       coalesce((v_ans ->> 'elapsed_ms')::int, 20000),
       v_mode,
-      v_topic_id
+      v_topic_id,
+      p_duel_id
     );
     v_total_points := v_total_points + coalesce((v_res ->> 'points_earned')::int, 0);
     v_results := v_results || jsonb_build_array(
@@ -902,8 +1038,8 @@ BEGIN
 
       -- +25 Bonuspunkte für den Gesamtsieger
       IF v_winner_id IS NOT NULL THEN
-        INSERT INTO public.score_events (user_id, points, mode, topic_id, earned_at)
-        VALUES (v_winner_id, 25, 'duel_bonus', NULL, NOW());
+        INSERT INTO public.score_events (user_id, points, mode, topic_id, duel_id, earned_at)
+        VALUES (v_winner_id, 25, 'duel_bonus', NULL, p_duel_id, NOW());
       END IF;
     ELSE
       -- Nächste Runde beginnt: Der Spieler, der diese Runde als Zweiter beendet hat, wählt das neue Thema!
@@ -1315,9 +1451,12 @@ GRANT EXECUTE ON FUNCTION public.recover_player(TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.list_players_public() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_topics() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_unplayed_questions(UUID, UUID, INTEGER) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.submit_answer(UUID, UUID, TEXT, INTEGER, TEXT, UUID) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.submit_answer(UUID, UUID, TEXT, INTEGER, TEXT, UUID, UUID) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_leaderboard(TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_duel(UUID, UUID) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.accept_duel(UUID, UUID) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.withdraw_duel(UUID, UUID) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.forfeit_duel(UUID, UUID) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.list_user_duels(UUID) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.start_duel_round(UUID, UUID, UUID) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.submit_duel_round(UUID, UUID, INTEGER, JSONB) TO anon, authenticated;

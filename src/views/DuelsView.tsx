@@ -10,6 +10,11 @@ import {
   Clock,
   ArrowLeft,
   Info,
+  Flag,
+  AlertTriangle,
+  Undo2,
+  Check,
+  X,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
@@ -41,8 +46,10 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const [activeDuel, setActiveDuel] = useState<Duel | null>(null);
+  const [forfeitTarget, setForfeitTarget] = useState<Duel | null>(null);
   const [roundPayload, setRoundPayload] = useState<DuelRoundStartPayload | null>(null);
   const [lastRoundResult, setLastRoundResult] = useState<{
     roundPoints: number;
@@ -65,10 +72,12 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       setDuels(duelList);
       setPlayers(playerList.filter((p) => p.id !== player.id));
       setTopics(topicList);
-      const turns = duelList.filter(
-        (d) => d.status === 'active' && d.current_turn_user_id === player.id
+      const badgeCount = duelList.filter(
+        (d) =>
+          (d.status === 'active' && d.current_turn_user_id === player.id) ||
+          (d.status === 'pending' && d.opponent_id === player.id)
       ).length;
-      onDuelsChanged?.(turns);
+      onDuelsChanged?.(badgeCount);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Duelle konnten nicht geladen werden.');
     } finally {
@@ -83,8 +92,10 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
   const handleCreateDuel = async (opponentId: string) => {
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       await api.createDuel(player.id, opponentId);
+      setNotice('Duell-Aufforderung gesendet! Sobald dein Gegner annimmt, kannst du loslegen.');
       await loadData();
       setMode('list');
     } catch (err) {
@@ -94,15 +105,74 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     }
   };
 
+  const handleAcceptDuel = async (duelId: string) => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await api.acceptDuel(duelId, player.id);
+      setNotice('Duell angenommen! Dein Gegner startet nun die erste Runde.');
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Duell konnte nicht angenommen werden.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleWithdrawDuel = async (duel: Duel, isDecline: boolean) => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await api.withdrawDuel(duel.id, player.id);
+      setNotice(
+        isDecline
+          ? 'Duell-Aufforderung abgelehnt.'
+          : 'Duell-Aufforderung wurde zurückgezogen.'
+      );
+      await loadData();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Aufforderung konnte nicht zurückgezogen werden.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmForfeit = async () => {
+    if (!forfeitTarget) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await api.forfeitDuel(forfeitTarget.id, player.id);
+      setForfeitTarget(null);
+      setNotice(
+        res.lost_points > 0
+          ? `Duell aufgegeben. Deine ${formatGermanNumber(res.lost_points)} Punkte aus diesem Duell wurden abgezogen.`
+          : 'Duell aufgegeben.'
+      );
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Duell konnte nicht aufgegeben werden.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handlePlayTurn = async (duel: Duel) => {
     setError(null);
+    setNotice(null);
     setActiveDuel(duel);
     const existingRound = (duel.rounds_json ?? []).find(
       (r) => r.round_number === duel.current_round
     );
 
     if (existingRound) {
-      // Topic already chosen by opponent: start with the exact same 3 questions
       setBusy(true);
       try {
         const payload = await api.startDuelRound(duel.id, player.id, existingRound.topic_id);
@@ -114,7 +184,6 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
         setBusy(false);
       }
     } else {
-      // Need to pick topic for the new round
       setMode('pick_topic');
     }
   };
@@ -359,8 +428,28 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     );
   }
 
+  const pendingDuels = duels.filter((d) => d.status === 'pending');
   const activeDuels = duels.filter((d) => d.status === 'active');
-  const finishedDuels = duels.filter((d) => d.status === 'completed');
+  const finishedDuels = duels.filter(
+    (d) => d.status === 'completed' || d.status === 'aborted'
+  );
+
+  const forfeitIsChallenger = forfeitTarget?.challenger_id === player.id;
+  const forfeitOpponentName = forfeitTarget
+    ? forfeitIsChallenger
+      ? forfeitTarget.opponent_name
+      : forfeitTarget.challenger_name
+    : '';
+  const forfeitMyScore = forfeitTarget
+    ? forfeitIsChallenger
+      ? forfeitTarget.challenger_score
+      : forfeitTarget.opponent_score
+    : 0;
+  const forfeitOppScore = forfeitTarget
+    ? forfeitIsChallenger
+      ? forfeitTarget.opponent_score
+      : forfeitTarget.challenger_score
+    : 0;
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -396,6 +485,12 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
           {error}
         </div>
       )}
+      {notice && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-correct-soft px-4 py-3 text-sm font-medium text-correct">
+          <Check className="h-4 w-4 shrink-0" />
+          <span>{notice}</span>
+        </div>
+      )}
 
       {loading ? (
         <div className="card p-8 text-center text-sm text-ink-subtle">Lade Duelle…</div>
@@ -408,6 +503,78 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
         </div>
       ) : (
         <div className="space-y-6">
+          {/* Pending Challenges */}
+          {pendingDuels.length > 0 && (
+            <section className="space-y-2.5">
+              <h2 className="text-xs font-bold uppercase tracking-wide text-ink-subtle">
+                Offene Duell-Aufforderungen ({pendingDuels.length})
+              </h2>
+              {pendingDuels.map((duel) => {
+                const isChallenger = duel.challenger_id === player.id;
+                const opponentName = isChallenger ? duel.opponent_name : duel.challenger_name;
+
+                return (
+                  <div key={duel.id} className="card border-amber-200/80 bg-amber-50/30 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-ink">
+                            {isChallenger
+                              ? `Herausforderung an ${opponentName}`
+                              : `Herausforderung von ${opponentName}`}
+                          </span>
+                          <span className="rounded-full bg-amberwarm-soft px-2 py-0.5 text-[11px] font-semibold text-amberwarm">
+                            {isChallenger ? 'Wartet auf Annahme' : 'Neu'}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-ink-muted">
+                          {isChallenger
+                            ? 'Du kannst die Aufforderung zurückziehen, solange sie noch nicht angenommen wurde.'
+                            : 'Nimm das Duell an, damit die erste Runde starten kann.'}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isChallenger ? (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleWithdrawDuel(duel, false)}
+                            className="btn-danger px-3 py-2 text-xs"
+                          >
+                            <Undo2 className="h-3.5 w-3.5" />
+                            <span>Zurückziehen</span>
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleWithdrawDuel(duel, true)}
+                              className="btn-secondary px-3 py-2 text-xs"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                              <span>Ablehnen</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleAcceptDuel(duel.id)}
+                              className="btn-primary px-3.5 py-2 text-xs"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                              <span>Annehmen</span>
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+
           {/* Active Duels */}
           {activeDuels.length > 0 && (
             <section className="space-y-2.5">
@@ -446,22 +613,35 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                         </div>
                       </div>
 
-                      {isMyTurn ? (
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => void handlePlayTurn(duel)}
-                          className="btn-primary px-4 py-2 text-xs"
+                          onClick={() => setForfeitTarget(duel)}
+                          className="btn-ghost px-2.5 py-2 text-xs text-wrong hover:bg-red-50 hover:text-wrong"
+                          title="Duell aufgeben"
                         >
-                          <Play className="h-3.5 w-3.5" />
-                          <span>Runde spielen</span>
+                          <Flag className="h-3.5 w-3.5" />
+                          <span>Aufgeben</span>
                         </button>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-subtle">
-                          <Clock className="h-4 w-4" />
-                          {opponentName} ist am Zug
-                        </span>
-                      )}
+
+                        {isMyTurn ? (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handlePlayTurn(duel)}
+                            className="btn-primary px-4 py-2 text-xs"
+                          >
+                            <Play className="h-3.5 w-3.5" />
+                            <span>Runde spielen</span>
+                          </button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-subtle">
+                            <Clock className="h-4 w-4" />
+                            {opponentName} ist am Zug
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     {/* Round Status Dots */}
@@ -501,47 +681,127 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
             </section>
           )}
 
-          {/* Completed Duels */}
+          {/* Completed & Aborted Duels */}
           {finishedDuels.length > 0 && (
             <section className="space-y-2.5">
               <h2 className="text-xs font-bold uppercase tracking-wide text-ink-subtle">
-                Abgeschlossene Duelle ({finishedDuels.length})
+                Abgeschlossene & aufgegebene Duelle ({finishedDuels.length})
               </h2>
               {finishedDuels.map((duel) => {
                 const isChallenger = duel.challenger_id === player.id;
                 const opponentName = isChallenger ? duel.opponent_name : duel.challenger_name;
                 const myScore = isChallenger ? duel.challenger_score : duel.opponent_score;
                 const oppScore = isChallenger ? duel.opponent_score : duel.challenger_score;
-                const won = myScore > oppScore;
-                const draw = myScore === oppScore;
+                const isAborted = duel.status === 'aborted';
+                const iForfeited = isAborted && duel.forfeited_by === player.id;
+                const won = !isAborted && myScore > oppScore;
+                const draw = !isAborted && myScore === oppScore;
 
                 return (
                   <div
                     key={duel.id}
-                    className="card flex items-center justify-between gap-3 p-4 opacity-90"
+                    className="card flex flex-wrap items-center justify-between gap-3 p-4 opacity-90"
                   >
                     <div>
                       <div className="font-semibold text-ink">vs. {opponentName}</div>
                       <div className="mt-0.5 text-xs text-ink-muted">
-                        Endstand: <strong className="tabular-nums text-ink">{myScore} : {oppScore}</strong>
+                        Endstand:{' '}
+                        <strong className="tabular-nums text-ink">
+                          {myScore} : {oppScore}
+                        </strong>
+                        {isAborted && (
+                          <span className="ml-2 text-ink-subtle">
+                            {iForfeited
+                              ? '• Deine Duell-Punkte wurden abgezogen'
+                              : `• ${duel.forfeited_by_name ?? opponentName} hat aufgegeben (deine Punkte bleiben)`}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <span
                       className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                        won
+                        isAborted
+                          ? iForfeited
+                            ? 'bg-wrong-soft text-wrong'
+                            : 'bg-slate-100 text-ink-muted'
+                          : won
                           ? 'bg-correct-soft text-correct'
                           : draw
                           ? 'bg-slate-100 text-ink-muted'
                           : 'bg-wrong-soft text-wrong'
                       }`}
                     >
-                      {won ? 'Gewonnen' : draw ? 'Unentschieden' : 'Verloren'}
+                      {isAborted
+                        ? iForfeited
+                          ? 'Aufgegeben'
+                          : 'Vom Gegner abgebrochen'
+                        : won
+                        ? 'Gewonnen'
+                        : draw
+                        ? 'Unentschieden'
+                        : 'Verloren'}
                     </span>
                   </div>
                 );
               })}
             </section>
           )}
+        </div>
+      )}
+
+      {/* Forfeit Warning Modal */}
+      {forfeitTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="forfeit-modal-title"
+        >
+          <div className="card w-full max-w-md p-6 shadow-xl animate-fade-in">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-wrong-soft text-wrong">
+              <AlertTriangle className="h-6 w-6" />
+            </div>
+            <h2 id="forfeit-modal-title" className="text-lg font-bold text-ink">
+              Duell wirklich aufgeben?
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              Achtung: Wenn du das Duell gegen{' '}
+              <strong className="text-ink">{forfeitOpponentName}</strong> abbrichst bzw.
+              aufgibst, gehen alle deine in diesem Duell bisher gesammelten Punkte (
+              <strong className="text-wrong">
+                {formatGermanNumber(forfeitMyScore)} Punkte
+              </strong>
+              ) unwiderruflich verloren und werden aus allen Highscore-Listen entfernt.
+            </p>
+            <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-ink-muted">
+              Dein Gegenspieler <strong className="text-ink">{forfeitOpponentName}</strong>{' '}
+              behält seine bisher gesammelten Punkte (
+              <strong className="text-ink">
+                {formatGermanNumber(forfeitOppScore)} Punkte
+              </strong>
+              ).
+            </div>
+
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setForfeitTarget(null)}
+                className="btn-secondary"
+              >
+                Weiterspielen
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleConfirmForfeit()}
+                className="btn-danger px-4 py-2.5"
+              >
+                <Flag className="h-4 w-4" />
+                <span>{busy ? 'Wird aufgegeben…' : 'Ja, Duell aufgeben'}</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

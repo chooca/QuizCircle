@@ -99,11 +99,13 @@ export interface Duel {
   challenger_name: string;
   opponent_id: string;
   opponent_name: string;
-  status: 'active' | 'completed';
+  status: 'pending' | 'active' | 'completed' | 'aborted';
   current_round: number;
   current_turn_user_id: string | null;
   challenger_score: number;
   opponent_score: number;
+  forfeited_by?: string | null;
+  forfeited_by_name?: string | null;
   rounds_json: DuelRound[];
   created_at: string;
   updated_at: string;

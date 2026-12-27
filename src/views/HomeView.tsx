@@ -27,7 +27,9 @@ export const HomeView: React.FC<HomeViewProps> = ({ player, onDuelsChanged }) =>
         setDuels(duelList);
         setDailyTop(board.slice(0, 3));
         const turns = duelList.filter(
-          (d) => d.status === 'active' && d.current_turn_user_id === player.id
+          (d) =>
+            (d.status === 'active' && d.current_turn_user_id === player.id) ||
+            (d.status === 'pending' && d.opponent_id === player.id)
         ).length;
         onDuelsChanged?.(turns);
       } catch {

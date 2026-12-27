@@ -135,6 +135,34 @@ export const api = {
     if (error) handleError(error, 'Duell konnte nicht gestartet werden.');
   },
 
+  async acceptDuel(duelId: string, userId: string): Promise<void> {
+    const { error } = await getSupabaseClient().rpc('accept_duel', {
+      p_duel_id: duelId,
+      p_user_id: userId,
+    });
+    if (error) handleError(error, 'Duell konnte nicht angenommen werden.');
+  },
+
+  async withdrawDuel(duelId: string, userId: string): Promise<void> {
+    const { error } = await getSupabaseClient().rpc('withdraw_duel', {
+      p_duel_id: duelId,
+      p_user_id: userId,
+    });
+    if (error) handleError(error, 'Herausforderung konnte nicht zurückgezogen werden.');
+  },
+
+  async forfeitDuel(
+    duelId: string,
+    userId: string
+  ): Promise<{ duel_id: string; status: string; forfeited_by: string; lost_points: number }> {
+    const { data, error } = await getSupabaseClient().rpc('forfeit_duel', {
+      p_duel_id: duelId,
+      p_user_id: userId,
+    });
+    if (error) handleError(error, 'Duell konnte nicht aufgegeben werden.');
+    return data as { duel_id: string; status: string; forfeited_by: string; lost_points: number };
+  },
+
   async listUserDuels(userId: string): Promise<Duel[]> {
     const { data, error } = await getSupabaseClient().rpc('list_user_duels', {
       p_user_id: userId,
