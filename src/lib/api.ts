@@ -80,6 +80,14 @@ export const api = {
     return (data ?? []) as ReferralPlayer[];
   },
 
+  async touchPlayerActivity(userId: string): Promise<string | null> {
+    const { data, error } = await getSupabaseClient().rpc('touch_player_activity', {
+      p_user_id: userId,
+    });
+    if (error || !data) return null;
+    return String(data);
+  },
+
   async recoverPlayer(recoveryCode: string): Promise<PlayerProfile> {
     const { data, error } = await getSupabaseClient().rpc('recover_player', {
       p_recovery_code: recoveryCode,

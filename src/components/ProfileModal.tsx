@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
+import { formatGermanDate } from '../lib/scoring';
 import type { PlayerProfile } from '../types';
 
 interface ProfileModalProps {
@@ -153,6 +154,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </h2>
 
             {!editingName ? (
+              <>
               <div className="mt-1 flex items-center gap-2">
                 <span className="truncate text-sm font-medium text-ink-muted">
                   {player.name}
@@ -171,6 +173,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <span>Name ändern</span>
                 </button>
               </div>
+              {player.last_active_at && (
+                <div className="mt-1 text-[11px] text-ink-subtle">
+                  Zuletzt aktiv: {formatGermanDate(player.last_active_at)}
+                </div>
+              )}
+              </>
             ) : (
               <form onSubmit={(e) => void handleSaveName(e)} className="mt-2.5 space-y-2">
                 <div className="flex gap-2">

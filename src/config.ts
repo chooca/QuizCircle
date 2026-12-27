@@ -5,7 +5,7 @@ const rawUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim()
 const rawAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
 
 export const APP_CONFIG = {
-  appName: 'Quizrunde',
+  appName: 'QuizCircle',
   appTagline: 'Das Gruppen-Quizduell',
   supabaseUrl: rawUrl,
   supabaseAnonKey: rawAnonKey,

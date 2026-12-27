@@ -1108,6 +1108,14 @@ export const AdminView: React.FC = () => {
                           <span className="text-[11px] text-ink-subtle">
                             Seit {formatGermanDate(u.created_at)}
                           </span>
+                          {u.last_active_at && (
+                            <>
+                              <span className="text-slate-300">•</span>
+                              <span className="text-[11px] text-ink-muted">
+                                Zuletzt aktiv: {formatGermanDate(u.last_active_at)}
+                              </span>
+                            </>
+                          )}
                           {u.invited_by_name && (
                             <>
                               <span className="text-slate-300">•</span>

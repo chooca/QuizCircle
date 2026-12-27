@@ -9,6 +9,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
+import { AppLogo } from './AppLogo';
 import type { PlayerProfile } from '../types';
 
 interface LayoutProps {
@@ -38,9 +39,7 @@ export const Layout: React.FC<LayoutProps> = ({
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white">
-              <Zap className="h-5 w-5" strokeWidth={2.2} />
-            </div>
+            <AppLogo className="h-9 w-9" />
             <div className="leading-tight">
               <div className="text-base font-bold tracking-tight text-ink">
                 {APP_CONFIG.appName}

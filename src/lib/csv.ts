@@ -242,5 +242,5 @@ export function downloadOptInUsersCsv(users: OptInUser[]): void {
       escapeCsv(new Date(u.created_at).toLocaleString('de-DE')),
     ].join(';')
   );
-  triggerUtf8Download('quizrunde-email-opt-in.csv', [header, ...rows].join('\n'));
+  triggerUtf8Download('quizcircle-email-opt-in.csv', [header, ...rows].join('\n'));
 }

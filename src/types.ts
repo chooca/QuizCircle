@@ -10,6 +10,7 @@ export interface PlayerProfile {
   email_opt_in?: boolean;
   recovery_code: string;
   created_at?: string;
+  last_active_at?: string | null;
 }
 
 export interface PublicPlayer {
@@ -155,6 +156,7 @@ export interface AdminUser extends OptInUser {
   recovery_code: string;
   total_points: number;
   answered_count: number;
+  last_active_at?: string | null;
   invited_by?: string | null;
   invited_by_name?: string | null;
   invited_count?: number;

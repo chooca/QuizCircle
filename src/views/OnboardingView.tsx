@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, UserPlus, KeyRound, ArrowRight, Zap, Check, Copy } from 'lucide-react';
+import { Lock, UserPlus, KeyRound, ArrowRight, Check, Copy } from 'lucide-react';
 import { APP_CONFIG } from '../config';
+import { AppLogo } from '../components/AppLogo';
 import { api } from '../lib/api';
 import {
   clearPendingRef,
@@ -192,9 +193,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
       <div className="w-full max-w-md animate-fade-in">
         {/* Brand Header */}
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-white">
-            <Zap className="h-6 w-6" strokeWidth={2.2} />
-          </div>
+          <AppLogo className="mx-auto mb-3 h-14 w-14" />
           <h1 className="text-2xl font-extrabold tracking-tight text-ink">
             {APP_CONFIG.appName}
           </h1>
@@ -271,6 +270,10 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
                 </div>
                 <p className="mt-1.5 text-xs text-ink-subtle">
                   Überträgt deinen bisherigen Spielstand und alle Duelle auf dieses Gerät.
+                </p>
+                <p className="mt-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-ink-muted">
+                  <strong>Code vergessen?</strong> Melde dich bitte beim Gruppen-Admin – er
+                  kann dir jederzeit einen neuen Wiederherstellungscode erstellen.
                 </p>
               </div>
               <button type="submit" disabled={loading} className="btn-primary w-full">
@@ -366,6 +369,23 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
             </form>
           )}
         </div>
+
+        {/* Recovery Hint below Card */}
+        <p className="mt-4 text-center text-xs leading-relaxed text-ink-muted">
+          Du hast bereits ein Spielerprofil? Mit deinem{' '}
+          <button
+            type="button"
+            onClick={() => {
+              setTab('recover');
+              setError(null);
+            }}
+            className="font-semibold text-brand hover:underline"
+          >
+            Wiederherstellungscode
+          </button>{' '}
+          kommst du jederzeit zurück in dein Profil. Code vergessen? Bitte melde dich beim
+          Admin.
+        </p>
       </div>
     </div>
   );

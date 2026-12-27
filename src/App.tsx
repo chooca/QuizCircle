@@ -1,7 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { APP_CONFIG } from './config';
-import { clearStoredPlayer, loadStoredPlayer, savePendingRef } from './lib/storage';
+import { api } from './lib/api';
+import {
+  clearStoredPlayer,
+  loadStoredPlayer,
+  savePendingRef,
+  saveStoredPlayer,
+} from './lib/storage';
 import { SetupNotice } from './components/SetupNotice';
 import { Layout } from './components/Layout';
 import { ProfileModal } from './components/ProfileModal';
@@ -44,6 +50,27 @@ export const App: React.FC = () => {
       savePendingRef(ref);
     }
   }, []);
+
+  useEffect(() => {
+    if (!player || !APP_CONFIG.isConfigured) return;
+    let active = true;
+    const touch = async () => {
+      const ts = await api.touchPlayerActivity(player.id);
+      if (active && ts) {
+        setPlayer((prev) => {
+          if (!prev || prev.id !== player.id) return prev;
+          const updated = { ...prev, last_active_at: ts };
+          saveStoredPlayer(updated);
+          return updated;
+        });
+      }
+    };
+    void touch();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player?.id]);
 
   const handleDuelsChanged = useCallback((count: number) => {
     setActiveDuelTurns(count);
