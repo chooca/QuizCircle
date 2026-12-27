@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Zap, Swords, Trophy, ArrowRight, Clock, UserPlus } from 'lucide-react';
+import { Zap, Swords, Trophy, ArrowRight, Clock, UserPlus, BellRing } from 'lucide-react';
 import { api } from '../lib/api';
-import { formatGermanNumber } from '../lib/scoring';
+import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import type { Duel, LeaderboardEntry, PlayerProfile } from '../types';
 
 interface HomeViewProps {
@@ -31,11 +31,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
         if (!active) return;
         setDuels(duelList);
         setDailyTop(board.slice(0, 3));
-        const turns = duelList.filter(
-          (d) =>
-            (d.status === 'active' && d.current_turn_user_id === player.id) ||
-            (d.status === 'pending' && d.opponent_id === player.id)
-        ).length;
+        const turns = duelList.filter((d) => {
+          if (d.status === 'pending' && d.opponent_id === player.id) return true;
+          if (d.status === 'active') {
+            if (d.my_next_round !== null && d.my_next_round !== undefined) return true;
+            if (d.close_deadline_at && d.close_announced_by !== player.id) return true;
+          }
+          return false;
+        }).length;
         onDuelsChanged?.(turns);
       } catch {
         // Silent dashboard fallback
@@ -49,8 +52,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
     };
   }, [player.id, onDuelsChanged]);
 
+  const urgentWarnings = duels.filter(
+    (d) => d.status === 'active' && d.close_deadline_at && d.close_announced_by !== player.id
+  );
   const myTurns = duels.filter(
-    (d) => d.status === 'active' && d.current_turn_user_id === player.id
+    (d) => d.status === 'active' && d.my_next_round !== null && d.my_next_round !== undefined
   );
 
   return (
@@ -76,6 +82,33 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </button>
         )}
       </div>
+
+      {/* Urgent 24h Duel Close Warnings */}
+      {urgentWarnings.map((duel) => {
+        const oppName =
+          duel.close_announced_by_name ??
+          (duel.challenger_id === player.id ? duel.opponent_name : duel.challenger_name);
+        return (
+          <Link
+            key={duel.id}
+            to="/duels"
+            className="flex items-start gap-3 rounded-2xl border border-red-300 bg-wrong-soft p-4 text-xs text-wrong transition-colors hover:bg-red-100/80"
+          >
+            <BellRing className="mt-0.5 h-5 w-5 shrink-0" />
+            <div className="flex-1">
+              <div className="text-sm font-bold">
+                {oppName} hat den Abschluss eines Duells angekündigt!
+              </div>
+              <p className="mt-0.5 leading-relaxed">
+                Du hast bis <strong>{formatGermanDate(duel.close_deadline_at)}</strong> Zeit,
+                deine Runden abzuschließen – sonst wird das Duell beendet und du verlierst
+                deine in diesem Duell erspielten Punkte.
+              </p>
+            </div>
+            <ArrowRight className="mt-1 h-4 w-4 shrink-0" />
+          </Link>
+        );
+      })}
 
       {/* Primary Mode Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -115,7 +148,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
             <h2 className="text-lg font-bold text-ink">Quizduell (1 vs. 1)</h2>
             <p className="mt-1 text-sm text-ink-muted">
-              4 Runden à 3 Fragen gegen Freunde. Der Gesamtsieger kassiert +25 Bonuspunkte.
+              4 Runden à 3 Fragen ohne Wartezeit durchspielen. +25 Bonuspunkte für den Sieg.
             </p>
           </div>
           <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-ink">

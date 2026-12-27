@@ -15,10 +15,13 @@ import {
   Undo2,
   Check,
   X,
+  BellRing,
+  ArrowRight,
+  MessageCircle,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
-import { formatGermanNumber } from '../lib/scoring';
+import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { TopicPicker } from '../components/TopicPicker';
 import { QuizEngine } from '../components/QuizEngine';
 import type {
@@ -38,6 +41,37 @@ interface DuelsViewProps {
 
 type DuelViewMode = 'list' | 'new' | 'pick_topic' | 'playing' | 'round_summary';
 
+function getPlayerNextRound(duel: Duel, userId: string): number | null {
+  if (duel.my_next_round !== undefined && userId === duel.challenger_id) {
+    // Only trust server-computed my_next_round when called for current user
+  }
+  const isChallenger = userId === duel.challenger_id;
+  const rounds = duel.rounds_json ?? [];
+  for (let r = 1; r <= 4; r++) {
+    const found = rounds.find((x) => x.round_number === r);
+    if (!found) return r;
+    const ans = isChallenger ? found.challenger_answers : found.opponent_answers;
+    if (!Array.isArray(ans)) return r;
+  }
+  return null;
+}
+
+function getHoursElapsed(iso?: string | null): number {
+  if (!iso) return 0;
+  return (Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60);
+}
+
+function formatRemainingDuration(isoDeadline?: string | null): string {
+  if (!isoDeadline) return '';
+  const diffMs = new Date(isoDeadline).getTime() - Date.now();
+  if (diffMs <= 0) return 'abgelaufen';
+  const totalMinutes = Math.ceil(diffMs / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  if (hours > 0) return `${hours} Std. ${mins} Min.`;
+  return `${mins} Min.`;
+}
+
 export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) => {
   const [mode, setMode] = useState<DuelViewMode>('list');
   const [duels, setDuels] = useState<Duel[]>([]);
@@ -50,6 +84,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
 
   const [activeDuel, setActiveDuel] = useState<Duel | null>(null);
   const [forfeitTarget, setForfeitTarget] = useState<Duel | null>(null);
+  const [announceTarget, setAnnounceTarget] = useState<Duel | null>(null);
   const [roundPayload, setRoundPayload] = useState<DuelRoundStartPayload | null>(null);
   const [lastRoundResult, setLastRoundResult] = useState<{
     roundPoints: number;
@@ -58,6 +93,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     winnerId: string | null;
     challengerScore: number;
     opponentScore: number;
+    nextRound: number | null;
+    opponentDone: boolean;
   } | null>(null);
 
   const loadData = useCallback(async () => {
@@ -72,11 +109,15 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       setDuels(duelList);
       setPlayers(playerList.filter((p) => p.id !== player.id));
       setTopics(topicList);
-      const badgeCount = duelList.filter(
-        (d) =>
-          (d.status === 'active' && d.current_turn_user_id === player.id) ||
-          (d.status === 'pending' && d.opponent_id === player.id)
-      ).length;
+      const badgeCount = duelList.filter((d) => {
+        if (d.status === 'pending' && d.opponent_id === player.id) return true;
+        if (d.status === 'active') {
+          const myNext = d.my_next_round ?? getPlayerNextRound(d, player.id);
+          if (myNext !== null) return true;
+          if (d.close_deadline_at && d.close_announced_by !== player.id) return true;
+        }
+        return false;
+      }).length;
       onDuelsChanged?.(badgeCount);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Duelle konnten nicht geladen werden.');
@@ -95,7 +136,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     setNotice(null);
     try {
       await api.createDuel(player.id, opponentId);
-      setNotice('Duell-Aufforderung gesendet! Sobald dein Gegner annimmt, kannst du loslegen.');
+      setNotice('Duell-Aufforderung gesendet! Sobald dein Gegner annimmt, könnt ihr beide sofort alle 4 Runden spielen.');
       await loadData();
       setMode('list');
     } catch (err) {
@@ -111,7 +152,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     setNotice(null);
     try {
       await api.acceptDuel(duelId, player.id);
-      setNotice('Duell angenommen! Dein Gegner startet nun die erste Runde.');
+      setNotice('Duell angenommen! Beide Spieler können nun unabhängig alle 4 Runden durchspielen.');
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Duell konnte nicht angenommen werden.');
@@ -164,15 +205,46 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     }
   };
 
-  const handlePlayTurn = async (duel: Duel) => {
+  const handleConfirmAnnounceClose = async () => {
+    if (!announceTarget) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await api.announceDuelClose(announceTarget.id, player.id);
+      setAnnounceTarget(null);
+      setNotice(
+        `Abschluss angekündigt! Dein Gegner hat nun bis ${formatGermanDate(
+          res.close_deadline_at
+        )} (24 Std.) Zeit, das Duell abzuschließen.`
+      );
+      await loadData();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Abschluss konnte nicht angekündigt werden.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePlayNextRound = async (duel: Duel, overrideNextRound?: number | null) => {
     setError(null);
     setNotice(null);
     setActiveDuel(duel);
+    const nextRoundNum =
+      overrideNextRound ?? duel.my_next_round ?? getPlayerNextRound(duel, player.id);
+    if (nextRoundNum === null) {
+      setMode('list');
+      return;
+    }
+
     const existingRound = (duel.rounds_json ?? []).find(
-      (r) => r.round_number === duel.current_round
+      (r) => r.round_number === nextRoundNum
     );
 
     if (existingRound) {
+      // Opponent already created this round: play the exact same 3 questions immediately
       setBusy(true);
       try {
         const payload = await api.startDuelRound(duel.id, player.id, existingRound.topic_id);
@@ -184,6 +256,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
         setBusy(false);
       }
     } else {
+      // Pick topic for this round
       setMode('pick_topic');
     }
   };
@@ -223,9 +296,42 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       winnerId: res.winner_id,
       challengerScore: res.challenger_score,
       opponentScore: res.opponent_score,
+      nextRound: res.next_round,
+      opponentDone: res.opponent_done,
     });
     setMode('round_summary');
-    void loadData();
+
+    // Refresh duels list silently and keep activeDuel updated for instant next round!
+    try {
+      const refreshed = await api.listUserDuels(player.id);
+      setDuels(refreshed);
+      const updated = refreshed.find((d) => d.id === activeDuel.id);
+      if (updated) setActiveDuel(updated);
+      const badgeCount = refreshed.filter((d) => {
+        if (d.status === 'pending' && d.opponent_id === player.id) return true;
+        if (d.status === 'active') {
+          const myNext = d.my_next_round ?? getPlayerNextRound(d, player.id);
+          if (myNext !== null) return true;
+          if (d.close_deadline_at && d.close_announced_by !== player.id) return true;
+        }
+        return false;
+      }).length;
+      onDuelsChanged?.(badgeCount);
+    } catch {
+      // Non-fatal
+    }
+  };
+
+  const buildDeadlineWhatsAppUrl = (duel: Duel, opponentName: string) => {
+    const appUrl = `${window.location.origin}${window.location.pathname}#/duels`;
+    const deadlineText = duel.close_deadline_at
+      ? formatGermanDate(duel.close_deadline_at)
+      : 'in 24 Stunden';
+    const msg =
+      `Hallo ${opponentName}, ich habe bei unserem ${APP_CONFIG.appName}-Duell den Abschluss angekündigt. ` +
+      `Du hast noch bis ${deadlineText} Zeit, deine Runden abzuschließen – sonst wird das Duell abgeschlossen und deine Duell-Punkte gehen verloren.\n\n` +
+      `Hier geht's direkt zum Duell:\n${appUrl}`;
+    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
   };
 
   if (mode === 'playing' && roundPayload) {
@@ -251,6 +357,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     const isCompleted = lastRoundResult.status === 'completed';
     const isWinner = lastRoundResult.winnerId === player.id;
     const isDraw = isCompleted && lastRoundResult.winnerId === null;
+    const canContinue = !isCompleted && lastRoundResult.nextRound !== null;
 
     return (
       <div className="mx-auto max-w-lg space-y-4 animate-fade-in">
@@ -271,11 +378,18 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 : isDraw
                 ? 'Unentschieden!'
                 : 'Duell beendet'
-              : `Runde ${roundPayload.round_number} gespielt!`}
+              : canContinue
+              ? `Runde ${roundPayload.round_number} von 4 gespielt!`
+              : 'Du hast alle 4 Runden abgeschlossen!'}
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
             Du hast in dieser Runde{' '}
             <strong className="text-ink">+{lastRoundResult.roundPoints} Punkte</strong> geholt.
+            {!isCompleted && !canContinue && (
+              <span className="mt-1 block text-xs">
+                Dein Gegner hat 48 Stunden Zeit, seine Runden abzuschließen.
+              </span>
+            )}
           </p>
 
           <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -331,23 +445,40 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setRoundPayload(null);
-              setLastRoundResult(null);
-              setMode('list');
-            }}
-            className="btn-primary mt-6 w-full"
-          >
-            Zurück zu den Duellen
-          </button>
+          <div className="mt-6 flex flex-col gap-2">
+            {canContinue && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void handlePlayNextRound(activeDuel, lastRoundResult.nextRound)
+                }
+                className="btn-primary w-full"
+              >
+                <span>Nächste Runde ({lastRoundResult.nextRound}/4) sofort spielen</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setRoundPayload(null);
+                setLastRoundResult(null);
+                setMode('list');
+              }}
+              className={canContinue ? 'btn-secondary w-full' : 'btn-primary w-full'}
+            >
+              Zurück zu den Duellen
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
   if (mode === 'pick_topic' && activeDuel) {
+    const nextRoundNum =
+      activeDuel.my_next_round ?? getPlayerNextRound(activeDuel, player.id) ?? 1;
     return (
       <div className="space-y-4 animate-fade-in">
         <button
@@ -368,8 +499,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
         <TopicPicker
           topics={topics}
           minQuestions={APP_CONFIG.duelQuestionsPerRound}
-          title={`Thema für Runde ${activeDuel.current_round} wählen`}
-          subtitle="Dein Gegner erhält im Anschluss exakt dieselben 3 Fragen."
+          title={`Thema für Runde ${nextRoundNum} von 4 wählen`}
+          subtitle="Du kannst alle 4 Runden sofort am Stück spielen. Dein Gegner erhält exakt dieselben 3 Fragen."
           disabled={busy}
           onSelect={(topicId) => void handleTopicChosen(topicId)}
         />
@@ -390,7 +521,9 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
           </button>
           <div>
             <h1 className="text-xl font-extrabold text-ink">Neues Duell starten</h1>
-            <p className="text-xs text-ink-muted">Wähle einen Mitspieler aus deiner Gruppe.</p>
+            <p className="text-xs text-ink-muted">
+              Beide spielen alle 4 Runden unabhängig voneinander – keine Wartezeit pro Runde!
+            </p>
           </div>
         </div>
 
@@ -403,7 +536,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
         {players.length === 0 ? (
           <div className="card p-8 text-center text-sm text-ink-muted">
             Es sind bisher noch keine weiteren Spieler in der Gruppe registriert. Lade
-            Familie oder Freunde mit dem Gruppen-Zugangscode ein!
+            Familie oder Freunde ein!
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -451,13 +584,19 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       : forfeitTarget.challenger_score
     : 0;
 
+  const announceOpponentName = announceTarget
+    ? announceTarget.challenger_id === player.id
+      ? announceTarget.opponent_name
+      : announceTarget.challenger_name
+    : '';
+
   return (
     <div className="space-y-5 animate-fade-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-extrabold text-ink">Quizduell (1 vs. 1)</h1>
           <p className="text-xs text-ink-muted">
-            4 Runden à 3 Fragen • +25 Bonuspunkte für den Gesamtsieg
+            4 Runden à 3 Fragen • Beide spielen unabhängig • 48h Frist (+24h Nachfrist) • +25 Bonus
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -530,7 +669,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                         <p className="mt-1 text-xs text-ink-muted">
                           {isChallenger
                             ? 'Du kannst die Aufforderung zurückziehen, solange sie noch nicht angenommen wurde.'
-                            : 'Nimm das Duell an, damit die erste Runde starten kann.'}
+                            : 'Nimm das Duell an – danach könnt ihr beide alle 4 Runden sofort durchspielen.'}
                         </p>
                       </div>
 
@@ -586,30 +725,108 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 const opponentName = isChallenger ? duel.opponent_name : duel.challenger_name;
                 const myScore = isChallenger ? duel.challenger_score : duel.opponent_score;
                 const oppScore = isChallenger ? duel.opponent_score : duel.challenger_score;
-                const isMyTurn = duel.current_turn_user_id === player.id;
+
+                const myNext = duel.my_next_round ?? getPlayerNextRound(duel, player.id);
+                const oppNext =
+                  duel.opponent_next_round ??
+                  getPlayerNextRound(duel, isChallenger ? duel.opponent_id : duel.challenger_id);
+
+                const myPlayedCount = myNext === null ? 4 : myNext - 1;
+                const oppPlayedCount = oppNext === null ? 4 : oppNext - 1;
+                const iAmAhead = oppNext !== null && (myNext === null || myNext > oppNext);
+
+                const hoursInactive = getHoursElapsed(duel.last_activity_at ?? duel.updated_at);
+                const canAnnounceClose =
+                  !duel.close_announced_at && iAmAhead && hoursInactive >= 48;
+                const hoursUntilAnnounce = Math.max(1, Math.ceil(48 - hoursInactive));
+
+                const closeWarningForMe =
+                  Boolean(duel.close_deadline_at) && duel.close_announced_by !== player.id;
+                const closeAnnouncedByMe =
+                  Boolean(duel.close_deadline_at) && duel.close_announced_by === player.id;
 
                 return (
-                  <div key={duel.id} className="card p-4">
+                  <div
+                    key={duel.id}
+                    className={`card p-4 ${
+                      closeWarningForMe ? 'border-red-300 bg-red-50/30' : ''
+                    }`}
+                  >
+                    {/* Urgent 24h Warning for the inactive player */}
+                    {closeWarningForMe && (
+                      <div className="mb-3 flex items-start gap-2.5 rounded-xl border border-red-200 bg-wrong-soft px-3.5 py-2.5 text-xs text-wrong">
+                        <BellRing className="mt-0.5 h-4 w-4 shrink-0" />
+                        <div>
+                          <div className="font-bold">
+                            {duel.close_announced_by_name ?? opponentName} hat den Abschluss
+                            dieses Duells angekündigt!
+                          </div>
+                          <p className="mt-0.5">
+                            Du hast noch{' '}
+                            <strong>{formatRemainingDuration(duel.close_deadline_at)}</strong>{' '}
+                            (bis {formatGermanDate(duel.close_deadline_at)}), um deine Runden
+                            abzuschließen – sonst wird das Duell abgeschlossen und du verlierst
+                            deine in diesem Duell erspielten Punkte (
+                            {formatGermanNumber(myScore)} P.).
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Info banner for the announcer */}
+                    {closeAnnouncedByMe && (
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amberwarm-soft px-3.5 py-2.5 text-xs text-amberwarm">
+                        <div className="flex items-start gap-2">
+                          <Clock className="mt-0.5 h-4 w-4 shrink-0" />
+                          <span>
+                            Abschluss angekündigt: <strong>{opponentName}</strong> hat noch{' '}
+                            <strong>{formatRemainingDuration(duel.close_deadline_at)}</strong>{' '}
+                            (bis {formatGermanDate(duel.close_deadline_at)}). Danach verliert{' '}
+                            {opponentName} seine Duell-Punkte automatisch.
+                          </span>
+                        </div>
+                        <a
+                          href={buildDeadlineWhatsAppUrl(duel, opponentName)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          <span>WhatsApp</span>
+                        </a>
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-bold text-ink">vs. {opponentName}</span>
                           <span
                             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                              isMyTurn
+                              myNext !== null
                                 ? 'bg-brand-soft text-brand-dark'
                                 : 'bg-slate-100 text-ink-subtle'
                             }`}
                           >
-                            {isMyTurn ? 'Du bist dran' : 'Wartet auf Gegner'}
+                            {myNext !== null
+                              ? `Du: ${myPlayedCount}/4 Runden`
+                              : 'Du bist fertig (4/4)'}
                           </span>
                         </div>
-                        <div className="mt-1 flex items-center gap-3 text-xs text-ink-muted">
-                          <span>Runde {duel.current_round} von 4</span>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-ink-muted">
+                          <span>Gegner: {oppPlayedCount}/4 Runden</span>
                           <span>•</span>
                           <span className="font-bold tabular-nums text-ink">
-                            {myScore} : {oppScore}
+                            Stand {myScore} : {oppScore}
                           </span>
+                          {!duel.close_announced_at && iAmAhead && hoursInactive < 48 && (
+                            <>
+                              <span>•</span>
+                              <span className="text-[11px] text-ink-subtle">
+                                Abschluss ankündbar in {hoursUntilAnnounce} Std.
+                              </span>
+                            </>
+                          )}
                         </div>
                       </div>
 
@@ -625,21 +842,35 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                           <span>Aufgeben</span>
                         </button>
 
-                        {isMyTurn ? (
+                        {canAnnounceClose && (
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={() => void handlePlayTurn(duel)}
+                            onClick={() => setAnnounceTarget(duel)}
+                            className="btn-secondary border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amberwarm hover:bg-amber-100"
+                          >
+                            <BellRing className="h-3.5 w-3.5" />
+                            <span>Abschluss ankündigen</span>
+                          </button>
+                        )}
+
+                        {myNext !== null ? (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handlePlayNextRound(duel, myNext)}
                             className="btn-primary px-4 py-2 text-xs"
                           >
                             <Play className="h-3.5 w-3.5" />
-                            <span>Runde spielen</span>
+                            <span>Runde {myNext} spielen</span>
                           </button>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-subtle">
-                            <Clock className="h-4 w-4" />
-                            {opponentName} ist am Zug
-                          </span>
+                          !closeAnnouncedByMe && (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-subtle">
+                              <Clock className="h-4 w-4" />
+                              Wartet auf {opponentName}
+                            </span>
+                          )
                         )}
                       </div>
                     </div>
@@ -647,32 +878,37 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                     {/* Round Status Dots */}
                     {(duel.rounds_json ?? []).length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-                        {duel.rounds_json.map((r) => {
-                          const myAns = isChallenger ? r.challenger_answers : r.opponent_answers;
-                          return (
-                            <div
-                              key={r.round_number}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-[11px]"
-                            >
-                              <span className="font-semibold text-ink-subtle">R{r.round_number}:</span>
-                              <span className="max-w-[90px] truncate text-ink-muted">
-                                {r.topic_name}
-                              </span>
-                              {myAns ? (
-                                <span className="flex items-center gap-0.5 pl-1">
-                                  {myAns.map((a, idx) => (
-                                    <span
-                                      key={idx}
-                                      className={`h-2 w-2 rounded-full ${
-                                        a.is_correct ? 'bg-correct' : 'bg-wrong'
-                                      }`}
-                                    />
-                                  ))}
+                        {duel.rounds_json
+                          .slice()
+                          .sort((a, b) => a.round_number - b.round_number)
+                          .map((r) => {
+                            const myAns = isChallenger ? r.challenger_answers : r.opponent_answers;
+                            return (
+                              <div
+                                key={r.round_number}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-[11px]"
+                              >
+                                <span className="font-semibold text-ink-subtle">
+                                  R{r.round_number}:
                                 </span>
-                              ) : null}
-                            </div>
-                          );
-                        })}
+                                <span className="max-w-[95px] truncate text-ink-muted">
+                                  {r.topic_name}
+                                </span>
+                                {myAns ? (
+                                  <span className="flex items-center gap-0.5 pl-1">
+                                    {myAns.map((a, idx) => (
+                                      <span
+                                        key={idx}
+                                        className={`h-2 w-2 rounded-full ${
+                                          a.is_correct ? 'bg-correct' : 'bg-wrong'
+                                        }`}
+                                      />
+                                    ))}
+                                  </span>
+                                ) : null}
+                              </div>
+                            );
+                          })}
                       </div>
                     )}
                   </div>
@@ -713,7 +949,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                           <span className="ml-2 text-ink-subtle">
                             {iForfeited
                               ? '• Deine Duell-Punkte wurden abgezogen'
-                              : `• ${duel.forfeited_by_name ?? opponentName} hat aufgegeben (deine Punkte bleiben)`}
+                              : `• ${duel.forfeited_by_name ?? opponentName} hat aufgegeben / Frist abgelaufen (deine Punkte bleiben)`}
                           </span>
                         )}
                       </div>
@@ -733,8 +969,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                     >
                       {isAborted
                         ? iForfeited
-                          ? 'Aufgegeben'
-                          : 'Vom Gegner abgebrochen'
+                          ? 'Abgebrochen / Verloren'
+                          : 'Gegner abgebrochen'
                         : won
                         ? 'Gewonnen'
                         : draw
@@ -799,6 +1035,63 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
               >
                 <Flag className="h-4 w-4" />
                 <span>{busy ? 'Wird aufgegeben…' : 'Ja, Duell aufgeben'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Announce Close Modal (after 48h inactivity) */}
+      {announceTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="announce-modal-title"
+        >
+          <div className="card w-full max-w-md p-6 shadow-xl animate-fade-in">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-amberwarm-soft text-amberwarm">
+              <BellRing className="h-6 w-6" />
+            </div>
+            <h2 id="announce-modal-title" className="text-lg font-bold text-ink">
+              Abschluss des Duells ankündigen?
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              <strong className="text-ink">{announceOpponentName}</strong> war seit über 48
+              Stunden inaktiv. Wenn du den Abschluss jetzt ankündigst:
+            </p>
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-ink-muted">
+              <li>
+                <strong>{announceOpponentName}</strong> erhält eine gut sichtbare Nachricht in
+                der App und hat <strong>24 Stunden Zeit</strong>, die Runden abzuschließen.
+              </li>
+              <li>
+                Schafft er/sie es nicht rechtzeitig, wird das Duell abgeschlossen und{' '}
+                <strong>{announceOpponentName} verliert die im Duell erspielten Punkte</strong>.
+              </li>
+              <li>
+                Deine eigenen Punkte aus diesem Duell bleiben in jedem Fall vollständig
+                erhalten.
+              </li>
+            </ul>
+
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setAnnounceTarget(null)}
+                className="btn-secondary"
+              >
+                Abbrechen
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleConfirmAnnounceClose()}
+                className="btn-primary px-4 py-2.5"
+              >
+                <BellRing className="h-4 w-4" />
+                <span>{busy ? 'Sende…' : 'Jetzt ankündigen (24h)'}</span>
               </button>
             </div>
           </div>

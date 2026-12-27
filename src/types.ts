@@ -104,8 +104,17 @@ export interface Duel {
   current_turn_user_id: string | null;
   challenger_score: number;
   opponent_score: number;
+  challenger_completed_at?: string | null;
+  opponent_completed_at?: string | null;
+  last_activity_at?: string | null;
+  close_announced_at?: string | null;
+  close_announced_by?: string | null;
+  close_announced_by_name?: string | null;
+  close_deadline_at?: string | null;
   forfeited_by?: string | null;
   forfeited_by_name?: string | null;
+  my_next_round?: number | null;
+  opponent_next_round?: number | null;
   rounds_json: DuelRound[];
   created_at: string;
   updated_at: string;

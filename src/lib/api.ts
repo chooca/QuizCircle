@@ -224,6 +224,35 @@ export const api = {
     return data as { duel_id: string; status: string; forfeited_by: string; lost_points: number };
   },
 
+  async announceDuelClose(
+    duelId: string,
+    userId: string
+  ): Promise<{
+    duel_id: string;
+    close_announced_at: string;
+    close_announced_by: string;
+    close_deadline_at: string;
+  }> {
+    const { data, error } = await getSupabaseClient().rpc('announce_duel_close', {
+      p_duel_id: duelId,
+      p_user_id: userId,
+    });
+    if (error) handleError(error, 'Abschluss konnte nicht angekündigt werden.');
+    return data as {
+      duel_id: string;
+      close_announced_at: string;
+      close_announced_by: string;
+      close_deadline_at: string;
+    };
+  },
+
+  async finalizeExpiredDuel(duelId: string): Promise<void> {
+    const { error } = await getSupabaseClient().rpc('finalize_expired_duel', {
+      p_duel_id: duelId,
+    });
+    if (error) handleError(error, 'Duell konnte nicht abgeschlossen werden.');
+  },
+
   async listUserDuels(userId: string): Promise<Duel[]> {
     const { data, error } = await getSupabaseClient().rpc('list_user_duels', {
       p_user_id: userId,
@@ -258,6 +287,8 @@ export const api = {
     winner_id: string | null;
     challenger_score: number;
     opponent_score: number;
+    next_round: number | null;
+    opponent_done: boolean;
   }> {
     const { data, error } = await getSupabaseClient().rpc('submit_duel_round', {
       p_duel_id: duelId,
@@ -273,6 +304,8 @@ export const api = {
       winner_id: string | null;
       challenger_score: number;
       opponent_score: number;
+      next_round: number | null;
+      opponent_done: boolean;
     };
   },
 
