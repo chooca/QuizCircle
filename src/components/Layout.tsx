@@ -37,7 +37,7 @@ export const Layout: React.FC<LayoutProps> = ({
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4">
+        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4 md:h-16">
           <div className="flex items-center gap-2.5">
             <AppLogo className="h-9 w-9" />
             <div className="leading-tight">
@@ -90,7 +90,7 @@ export const Layout: React.FC<LayoutProps> = ({
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-24 pt-5 md:pb-10">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-20 pt-3 sm:pt-5 md:pb-10">
         {children}
       </main>
 

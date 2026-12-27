@@ -18,7 +18,7 @@ Das Frontend ist eine **100 % statische Single-Page-Application (Vite + React + 
   - Einzelthema (`1.0×` Punkte) oder **Gemischte Fragen (`1.5×` Punkte)**.
   - **Anti-Wiederholungs-Filter:** Fragen kommen erst wieder dran, wenn der gesamte Pool eines Themas durchgespielt wurde (mit Hinweis).
 - **Wertung & Timer**
-  - 20 Sekunden pro Frage mit visuellem Countdown-Balken.
+  - 45 Sekunden pro Frage mit visuellem Countdown-Balken.
   - Leicht = 10 P., Mittel = 20 P., Schwer = 30 P.
   - Speed-Bonus (bis zu **+5 Punkte** bei richtiger Antwort unter 5 Sekunden).
 - **Highscores (`Europe/Berlin`)**

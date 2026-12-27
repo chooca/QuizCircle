@@ -185,7 +185,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
 
   const getButtonStyle = (opt: AnswerOption): string => {
     const base =
-      'w-full flex items-center gap-3.5 rounded-2xl border p-4 text-left text-sm sm:text-base font-medium transition-colors min-h-[60px] active:scale-[0.99]';
+      'w-full flex items-center gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border px-3 py-2.5 sm:p-3.5 text-left text-[13.5px] sm:text-base font-medium transition-colors min-h-[46px] sm:min-h-[56px] active:scale-[0.99]';
 
     if (!submitPerQuestion) {
       if (selected === opt) {
@@ -214,35 +214,34 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   };
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="space-y-2.5 sm:space-y-3 animate-fade-in">
       {poolReset && index === 0 && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amberwarm-soft px-4 py-3 text-xs text-amberwarm">
-          <RotateCcw className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amberwarm-soft px-3 py-2 text-xs text-amberwarm">
+          <RotateCcw className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
-            Du hast bereits alle Fragen in diesem Pool beantwortet. Der Fragen-Pool wurde
-            frisch zurückgesetzt, damit du weiterspielen kannst!
+            Alle Fragen in diesem Pool wurden beantwortet – der Pool wurde frisch zurückgesetzt!
           </span>
         </div>
       )}
 
       {/* Top Meta Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <span>
-            Frage {index + 1} von {questions.length}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs sm:text-sm font-semibold text-ink">
+          <span className="shrink-0">
+            Frage {index + 1}/{questions.length}
           </span>
           <span className="text-slate-300">•</span>
-          <span className="text-ink-muted">{topicLabel}</span>
+          <span className="truncate text-ink-muted">{topicLabel}</span>
           {mode === 'mixed' && (
-            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-bold text-brand-dark">
+            <span className="shrink-0 rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-dark sm:text-[11px]">
               1.5×
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <span
-            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${diffMeta.badgeClass}`}
+            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold sm:px-2.5 sm:text-xs ${diffMeta.badgeClass}`}
           >
             {diffMeta.label} ({diffMeta.basePoints} P.)
           </span>
@@ -258,23 +257,23 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         </div>
       </div>
 
-      {/* Countdown Bar */}
-      <div className="card p-4 sm:p-6">
-        <div className="mb-4 flex items-center gap-3">
+      {/* Countdown Bar + Question + Answers */}
+      <div className="card p-3 sm:p-5">
+        <div className="mb-2.5 sm:mb-3.5 flex items-center gap-2.5">
           <div
-            className={`flex items-center gap-1.5 text-xs font-bold tabular-nums ${
-              secondsLeft <= 5 ? 'text-wrong' : 'text-ink-muted'
+            className={`flex items-center gap-1 text-xs font-bold tabular-nums ${
+              secondsLeft <= 8 ? 'text-wrong' : 'text-ink-muted'
             }`}
           >
-            <Clock className="h-4 w-4" />
+            <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             <span>{secondsLeft}s</span>
           </div>
-          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
             <div
               className={`h-full rounded-full transition-all duration-100 ${
-                secondsLeft <= 5
+                secondsLeft <= 8
                   ? 'bg-wrong'
-                  : secondsLeft <= 10
+                  : secondsLeft <= 15
                   ? 'bg-amber-500'
                   : 'bg-brand'
               }`}
@@ -290,15 +289,15 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         </div>
 
         {/* Question */}
-        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+        <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
           {currentQuestion.topic_name}
         </p>
-        <h2 className="text-lg font-bold leading-snug text-ink sm:text-xl">
+        <h2 className="text-[15px] font-bold leading-snug text-ink sm:text-lg">
           {currentQuestion.question_text}
         </h2>
 
         {/* Answer Options */}
-        <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="mt-3 sm:mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-2.5">
           {OPTION_KEYS.map((opt) => (
             <button
               key={opt}
@@ -307,7 +306,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               onClick={() => void handleAnswer(opt)}
               className={getButtonStyle(opt)}
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-current/20 bg-white/70 text-xs font-bold">
+              <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-current/20 bg-white/70 text-xs font-bold">
                 {opt}
               </span>
               <span className="flex-1 leading-snug">{getOptionText(opt)}</span>
@@ -325,25 +324,25 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-wrong-soft px-4 py-3 text-sm text-wrong">
+          <div className="mt-3 rounded-xl border border-red-200 bg-wrong-soft px-3 py-2 text-xs sm:text-sm text-wrong">
             {errorMsg}
           </div>
         )}
 
         {/* Solo Immediate Feedback */}
         {submitPerQuestion && currentResult && (
-          <div className="mt-5 space-y-3 border-t border-slate-100 pt-4 animate-fade-in">
+          <div className="mt-3 space-y-2.5 border-t border-slate-100 pt-3 animate-fade-in">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 {currentResult.is_correct ? (
                   <>
-                    <CheckCircle2 className="h-5 w-5 text-correct" />
-                    <span className="text-sm font-bold text-correct">Richtig beantwortet!</span>
+                    <CheckCircle2 className="h-4 w-4 sm:h-5 sm:w-5 text-correct" />
+                    <span className="text-xs sm:text-sm font-bold text-correct">Richtig beantwortet!</span>
                   </>
                 ) : (
                   <>
-                    <XCircle className="h-5 w-5 text-wrong" />
-                    <span className="text-sm font-bold text-wrong">
+                    <XCircle className="h-4 w-4 sm:h-5 sm:w-5 text-wrong" />
+                    <span className="text-xs sm:text-sm font-bold text-wrong">
                       {selected === null
                         ? 'Zeit abgelaufen!'
                         : `Leider falsch (Richtig: ${currentResult.correct_option})`}
@@ -352,21 +351,21 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 {currentResult.speed_bonus > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
                     <Zap className="h-3 w-3" />+{currentResult.speed_bonus} Speed
                   </span>
                 )}
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-ink">
-                  +{currentResult.points_earned} Punkte
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-ink">
+                  +{currentResult.points_earned} P.
                 </span>
               </div>
             </div>
 
             {currentResult.explanation && (
-              <div className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-ink-muted">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" />
+              <div className="flex items-start gap-2 rounded-xl bg-slate-50 p-2.5 text-xs leading-relaxed text-ink-muted">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-subtle" />
                 <span>{currentResult.explanation}</span>
               </div>
             )}
@@ -375,7 +374,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               type="button"
               disabled={finishing}
               onClick={() => void handleNext()}
-              className="btn-primary w-full"
+              className="btn-primary w-full py-2.5 sm:py-3"
             >
               <span>
                 {index + 1 >= questions.length
