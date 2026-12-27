@@ -1,0 +1,396 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Clock,
+  CheckCircle2,
+  XCircle,
+  Zap,
+  ArrowRight,
+  Info,
+  RotateCcw,
+} from 'lucide-react';
+import { APP_CONFIG } from '../config';
+import { DIFFICULTY_META } from '../lib/scoring';
+import { api } from '../lib/api';
+import type {
+  AnswerOption,
+  AnswerSubmissionResult,
+  QuizMode,
+  QuizQuestion,
+  RecordedAnswer,
+} from '../types';
+
+interface QuizEngineProps {
+  userId: string;
+  questions: QuizQuestion[];
+  mode: QuizMode;
+  topicId: string | null;
+  topicLabel: string;
+  poolReset?: boolean;
+  /** If true, submits each answer immediately via RPC (Solo mode). If false, validates locally at end via duel RPC. */
+  submitPerQuestion?: boolean;
+  onComplete: (answers: RecordedAnswer[], results?: AnswerSubmissionResult[]) => Promise<void> | void;
+  onCancel?: () => void;
+}
+
+const OPTION_KEYS: AnswerOption[] = ['A', 'B', 'C', 'D'];
+
+export const QuizEngine: React.FC<QuizEngineProps> = ({
+  userId,
+  questions,
+  mode,
+  topicId,
+  topicLabel,
+  poolReset = false,
+  submitPerQuestion = true,
+  onComplete,
+  onCancel,
+}) => {
+  const [index, setIndex] = useState(0);
+  const [timeLeftMs, setTimeLeftMs] = useState(APP_CONFIG.questionTimeLimitSec * 1000);
+  const [selected, setSelected] = useState<AnswerOption | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [currentResult, setCurrentResult] = useState<AnswerSubmissionResult | null>(null);
+  const [recordedAnswers, setRecordedAnswers] = useState<RecordedAnswer[]>([]);
+  const [finishing, setFinishing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const startTimeRef = useRef<number>(Date.now());
+  const lockedRef = useRef<boolean>(false);
+
+  const currentQuestion = questions[index];
+  const totalTimeMs = APP_CONFIG.questionTimeLimitSec * 1000;
+  const secondsLeft = Math.ceil(timeLeftMs / 1000);
+  const progressPct = Math.max(0, Math.min(100, (timeLeftMs / totalTimeMs) * 100));
+
+  useEffect(() => {
+    startTimeRef.current = Date.now();
+    lockedRef.current = false;
+    setTimeLeftMs(totalTimeMs);
+    setSelected(null);
+    setCurrentResult(null);
+    setErrorMsg(null);
+
+    const interval = window.setInterval(() => {
+      if (lockedRef.current) return;
+      const elapsed = Date.now() - startTimeRef.current;
+      const remaining = Math.max(0, totalTimeMs - elapsed);
+      setTimeLeftMs(remaining);
+      if (remaining <= 0) {
+        window.clearInterval(interval);
+        void handleAnswer(null);
+      }
+    }, 80);
+
+    return () => window.clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, currentQuestion?.id]);
+
+  const handleAnswer = async (option: AnswerOption | null) => {
+    if (lockedRef.current || !currentQuestion) return;
+    lockedRef.current = true;
+    const elapsedMs = Math.min(totalTimeMs, Math.max(0, Date.now() - startTimeRef.current));
+    setSelected(option);
+
+    if (!submitPerQuestion) {
+      // Duel mode: record answer and move forward after a brief visual confirmation
+      const entry: RecordedAnswer = {
+        question_id: currentQuestion.id,
+        selected_option: option,
+        elapsed_ms: elapsedMs,
+      };
+      const nextRecorded = [...recordedAnswers, entry];
+      setRecordedAnswers(nextRecorded);
+
+      window.setTimeout(async () => {
+        if (index + 1 >= questions.length) {
+          setFinishing(true);
+          try {
+            await onComplete(nextRecorded);
+          } catch (err) {
+            setErrorMsg(err instanceof Error ? err.message : 'Fehler beim Speichern.');
+            setFinishing(false);
+          }
+        } else {
+          setIndex((prev) => prev + 1);
+        }
+      }, 450);
+      return;
+    }
+
+    // Solo mode: immediately verify & score on server
+    setSubmitting(true);
+    try {
+      const result = await api.submitAnswer(
+        userId,
+        currentQuestion.id,
+        option,
+        elapsedMs,
+        mode,
+        topicId
+      );
+      setCurrentResult(result);
+      setRecordedAnswers((prev) => [
+        ...prev,
+        {
+          question_id: currentQuestion.id,
+          selected_option: option,
+          elapsed_ms: elapsedMs,
+          result,
+        },
+      ]);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Antwort konnte nicht geprüft werden.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleNext = async () => {
+    if (index + 1 >= questions.length) {
+      setFinishing(true);
+      const results = recordedAnswers
+        .map((a) => a.result)
+        .filter((r): r is AnswerSubmissionResult => Boolean(r));
+      await onComplete(recordedAnswers, results);
+      setFinishing(false);
+    } else {
+      setIndex((prev) => prev + 1);
+    }
+  };
+
+  if (!currentQuestion) {
+    return (
+      <div className="card p-6 text-center">
+        <p className="text-sm text-ink-muted">Keine Fragen verfügbar.</p>
+      </div>
+    );
+  }
+
+  const diffMeta = DIFFICULTY_META[currentQuestion.difficulty];
+
+  const getOptionText = (opt: AnswerOption): string => {
+    switch (opt) {
+      case 'A':
+        return currentQuestion.option_a;
+      case 'B':
+        return currentQuestion.option_b;
+      case 'C':
+        return currentQuestion.option_c;
+      case 'D':
+        return currentQuestion.option_d;
+    }
+  };
+
+  const getButtonStyle = (opt: AnswerOption): string => {
+    const base =
+      'w-full flex items-center gap-3.5 rounded-2xl border p-4 text-left text-sm sm:text-base font-medium transition-colors min-h-[60px] active:scale-[0.99]';
+
+    if (!submitPerQuestion) {
+      if (selected === opt) {
+        return `${base} border-brand bg-brand-soft/60 text-brand-dark`;
+      }
+      if (selected !== null) {
+        return `${base} border-slate-200 bg-slate-50 text-ink-subtle`;
+      }
+      return `${base} border-slate-200 bg-white text-ink hover:border-brand/50 hover:bg-slate-50`;
+    }
+
+    if (!currentResult) {
+      if (selected === opt && submitting) {
+        return `${base} border-brand bg-brand-soft/40 text-brand-dark`;
+      }
+      return `${base} border-slate-200 bg-white text-ink hover:border-brand/50 hover:bg-slate-50 disabled:cursor-default`;
+    }
+
+    if (opt === currentResult.correct_option) {
+      return `${base} border-correct bg-correct-soft text-correct`;
+    }
+    if (selected === opt && !currentResult.is_correct) {
+      return `${base} border-wrong bg-wrong-soft text-wrong`;
+    }
+    return `${base} border-slate-200 bg-slate-50 text-ink-subtle opacity-75`;
+  };
+
+  return (
+    <div className="space-y-4 animate-fade-in">
+      {poolReset && index === 0 && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amberwarm-soft px-4 py-3 text-xs text-amberwarm">
+          <RotateCcw className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            Du hast bereits alle Fragen in diesem Pool beantwortet. Der Fragen-Pool wurde
+            frisch zurückgesetzt, damit du weiterspielen kannst!
+          </span>
+        </div>
+      )}
+
+      {/* Top Meta Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <span>
+            Frage {index + 1} von {questions.length}
+          </span>
+          <span className="text-slate-300">•</span>
+          <span className="text-ink-muted">{topicLabel}</span>
+          {mode === 'mixed' && (
+            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-bold text-brand-dark">
+              1.5×
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${diffMeta.badgeClass}`}
+          >
+            {diffMeta.label} ({diffMeta.basePoints} P.)
+          </span>
+          {onCancel && !finishing && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="text-xs font-medium text-ink-subtle hover:text-ink"
+            >
+              Abbrechen
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Countdown Bar */}
+      <div className="card p-4 sm:p-6">
+        <div className="mb-4 flex items-center gap-3">
+          <div
+            className={`flex items-center gap-1.5 text-xs font-bold tabular-nums ${
+              secondsLeft <= 5 ? 'text-wrong' : 'text-ink-muted'
+            }`}
+          >
+            <Clock className="h-4 w-4" />
+            <span>{secondsLeft}s</span>
+          </div>
+          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+            <div
+              className={`h-full rounded-full transition-all duration-100 ${
+                secondsLeft <= 5
+                  ? 'bg-wrong'
+                  : secondsLeft <= 10
+                  ? 'bg-amber-500'
+                  : 'bg-brand'
+              }`}
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+          {secondsLeft > APP_CONFIG.questionTimeLimitSec - APP_CONFIG.speedBonusThresholdSec && (
+            <span className="hidden items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 sm:inline-flex">
+              <Zap className="h-3 w-3" />
+              Speed-Bonus
+            </span>
+          )}
+        </div>
+
+        {/* Question */}
+        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+          {currentQuestion.topic_name}
+        </p>
+        <h2 className="text-lg font-bold leading-snug text-ink sm:text-xl">
+          {currentQuestion.question_text}
+        </h2>
+
+        {/* Answer Options */}
+        <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {OPTION_KEYS.map((opt) => (
+            <button
+              key={opt}
+              type="button"
+              disabled={selected !== null || submitting || finishing}
+              onClick={() => void handleAnswer(opt)}
+              className={getButtonStyle(opt)}
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-current/20 bg-white/70 text-xs font-bold">
+                {opt}
+              </span>
+              <span className="flex-1 leading-snug">{getOptionText(opt)}</span>
+              {submitPerQuestion && currentResult && opt === currentResult.correct_option && (
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-correct" />
+              )}
+              {submitPerQuestion &&
+                currentResult &&
+                selected === opt &&
+                !currentResult.is_correct && (
+                  <XCircle className="h-5 w-5 shrink-0 text-wrong" />
+                )}
+            </button>
+          ))}
+        </div>
+
+        {errorMsg && (
+          <div className="mt-4 rounded-xl border border-red-200 bg-wrong-soft px-4 py-3 text-sm text-wrong">
+            {errorMsg}
+          </div>
+        )}
+
+        {/* Solo Immediate Feedback */}
+        {submitPerQuestion && currentResult && (
+          <div className="mt-5 space-y-3 border-t border-slate-100 pt-4 animate-fade-in">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {currentResult.is_correct ? (
+                  <>
+                    <CheckCircle2 className="h-5 w-5 text-correct" />
+                    <span className="text-sm font-bold text-correct">Richtig beantwortet!</span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="h-5 w-5 text-wrong" />
+                    <span className="text-sm font-bold text-wrong">
+                      {selected === null
+                        ? 'Zeit abgelaufen!'
+                        : `Leider falsch (Richtig: ${currentResult.correct_option})`}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {currentResult.speed_bonus > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+                    <Zap className="h-3 w-3" />+{currentResult.speed_bonus} Speed
+                  </span>
+                )}
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-ink">
+                  +{currentResult.points_earned} Punkte
+                </span>
+              </div>
+            </div>
+
+            {currentResult.explanation && (
+              <div className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-ink-muted">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" />
+                <span>{currentResult.explanation}</span>
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={finishing}
+              onClick={() => void handleNext()}
+              className="btn-primary w-full"
+            >
+              <span>
+                {index + 1 >= questions.length
+                  ? 'Ergebnis anzeigen'
+                  : 'Nächste Frage'}
+              </span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
+        {!submitPerQuestion && finishing && (
+          <div className="mt-5 text-center text-sm font-medium text-ink-muted">
+            Duellrunde wird ausgewertet…
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

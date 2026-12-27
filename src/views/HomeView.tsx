@@ -1,0 +1,210 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Zap, Swords, Trophy, ArrowRight, Clock } from 'lucide-react';
+import { api } from '../lib/api';
+import { formatGermanNumber } from '../lib/scoring';
+import type { Duel, LeaderboardEntry, PlayerProfile } from '../types';
+
+interface HomeViewProps {
+  player: PlayerProfile;
+  onDuelsChanged?: (turnCount: number) => void;
+}
+
+export const HomeView: React.FC<HomeViewProps> = ({ player, onDuelsChanged }) => {
+  const [duels, setDuels] = useState<Duel[]>([]);
+  const [dailyTop, setDailyTop] = useState<LeaderboardEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const [duelList, board] = await Promise.all([
+          api.listUserDuels(player.id),
+          api.getLeaderboard('daily'),
+        ]);
+        if (!active) return;
+        setDuels(duelList);
+        setDailyTop(board.slice(0, 3));
+        const turns = duelList.filter(
+          (d) => d.status === 'active' && d.current_turn_user_id === player.id
+        ).length;
+        onDuelsChanged?.(turns);
+      } catch {
+        // Silent dashboard fallback
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [player.id, onDuelsChanged]);
+
+  const myTurns = duels.filter(
+    (d) => d.status === 'active' && d.current_turn_user_id === player.id
+  );
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      {/* Greeting */}
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+          Hallo {player.name}
+        </h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Bereit für eine schnelle Solo-Runde oder ein neues 1-vs.-1-Duell?
+        </p>
+      </div>
+
+      {/* Primary Mode Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Link
+          to="/solo"
+          className="card group flex flex-col justify-between border-brand/25 bg-white p-5 transition-colors hover:border-brand hover:bg-brand-soft/15"
+        >
+          <div>
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white">
+              <Zap className="h-5 w-5" strokeWidth={2.2} />
+            </div>
+            <h2 className="text-lg font-bold text-ink">Schnellrunde (Solo)</h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              6 Fragen sofort ohne Wartezeit spielen. Gemischte Themen bringen 1.5× Punkte!
+            </p>
+          </div>
+          <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
+            <span>Jetzt spielen</span>
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </div>
+        </Link>
+
+        <Link
+          to="/duels"
+          className="card group flex flex-col justify-between p-5 transition-colors hover:border-slate-300 hover:bg-slate-50/70"
+        >
+          <div>
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white">
+                <Swords className="h-5 w-5" strokeWidth={2.1} />
+              </div>
+              {myTurns.length > 0 && (
+                <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-white">
+                  {myTurns.length} offen
+                </span>
+              )}
+            </div>
+            <h2 className="text-lg font-bold text-ink">Quizduell (1 vs. 1)</h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              4 Runden à 3 Fragen gegen Freunde. Der Gesamtsieger kassiert +25 Bonuspunkte.
+            </p>
+          </div>
+          <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
+            <span>Zu den Duellen</span>
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </div>
+        </Link>
+      </div>
+
+      {/* Pending Duel Turns */}
+      {myTurns.length > 0 && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold uppercase tracking-wide text-ink-subtle">
+              Du bist am Zug
+            </h3>
+            <Link to="/duels" className="text-xs font-semibold text-brand hover:underline">
+              Alle ansehen
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5">
+            {myTurns.slice(0, 3).map((duel) => {
+              const isChallenger = duel.challenger_id === player.id;
+              const opponentName = isChallenger ? duel.opponent_name : duel.challenger_name;
+              const myScore = isChallenger ? duel.challenger_score : duel.opponent_score;
+              const oppScore = isChallenger ? duel.opponent_score : duel.challenger_score;
+
+              return (
+                <Link
+                  key={duel.id}
+                  to="/duels"
+                  className="card flex items-center justify-between gap-3 p-4 transition-colors hover:border-brand/40"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
+                      <Clock className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-ink">
+                        gegen {opponentName}
+                      </div>
+                      <div className="text-xs text-ink-muted">
+                        Runde {duel.current_round} von 4 • Stand {myScore} : {oppScore}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="btn-primary px-3 py-1.5 text-xs">Spielen</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Daily Leaderboard Preview */}
+      <section className="card p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Trophy className="h-5 w-5 text-ink-muted" />
+            <h3 className="text-base font-bold text-ink">Tagessieger heute</h3>
+          </div>
+          <Link to="/highscores" className="text-xs font-semibold text-brand hover:underline">
+            Gesamtliste
+          </Link>
+        </div>
+
+        {loading ? (
+          <p className="py-4 text-center text-sm text-ink-subtle">Lade Highscores…</p>
+        ) : dailyTop.length === 0 ? (
+          <p className="py-4 text-center text-sm text-ink-muted">
+            Heute wurden noch keine Punkte gesammelt. Starte die erste Runde!
+          </p>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {dailyTop.map((entry) => (
+              <div
+                key={entry.user_id}
+                className="flex items-center justify-between gap-3 py-2.5 text-sm"
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold ${
+                      entry.rank === 1
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-slate-100 text-ink-muted'
+                    }`}
+                  >
+                    {entry.rank}
+                  </span>
+                  <span
+                    className={`font-semibold ${
+                      entry.user_id === player.id ? 'text-brand-dark' : 'text-ink'
+                    }`}
+                  >
+                    {entry.player_name}
+                    {entry.user_id === player.id && (
+                      <span className="ml-1.5 text-xs font-normal text-ink-subtle">(Du)</span>
+                    )}
+                  </span>
+                </div>
+                <span className="font-bold tabular-nums text-ink">
+                  {formatGermanNumber(entry.total_points)} P.
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+};

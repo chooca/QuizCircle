@@ -1,0 +1,148 @@
+export type DifficultyKey = 'easy' | 'medium' | 'hard';
+export type AnswerOption = 'A' | 'B' | 'C' | 'D';
+export type QuizMode = 'single' | 'mixed';
+export type LeaderboardPeriod = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'all_time';
+
+export interface PlayerProfile {
+  id: string;
+  name: string;
+  email?: string | null;
+  email_opt_in?: boolean;
+  recovery_code: string;
+  created_at?: string;
+}
+
+export interface PublicPlayer {
+  id: string;
+  name: string;
+  created_at: string;
+}
+
+export interface Topic {
+  id: string;
+  name: string;
+  is_active: boolean;
+  question_count: number;
+}
+
+export interface QuizQuestion {
+  id: string;
+  topic_id: string;
+  topic_name: string;
+  question_text: string;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  difficulty: DifficultyKey;
+}
+
+export interface AdminQuestion extends QuizQuestion {
+  correct_option: AnswerOption;
+  explanation?: string | null;
+  created_at?: string;
+}
+
+export interface AnswerSubmissionResult {
+  is_correct: boolean;
+  correct_option: AnswerOption;
+  explanation?: string | null;
+  base_points: number;
+  multiplier: number;
+  speed_bonus: number;
+  points_earned: number;
+}
+
+export interface RecordedAnswer {
+  question_id: string;
+  selected_option: AnswerOption | null;
+  elapsed_ms: number;
+  result?: AnswerSubmissionResult;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  user_id: string;
+  player_name: string;
+  total_points: number;
+  answered_count: number;
+  correct_count: number;
+  accuracy: number;
+}
+
+export interface DuelRoundAnswer {
+  question_id: string;
+  selected_option: AnswerOption | null;
+  is_correct: boolean;
+  correct_option: AnswerOption;
+  explanation?: string | null;
+  points_earned: number;
+  speed_bonus: number;
+}
+
+export interface DuelRound {
+  round_number: number;
+  picker_id: string;
+  topic_id: string | null;
+  topic_name: string;
+  mode: QuizMode;
+  question_ids: string[];
+  challenger_answers: DuelRoundAnswer[] | null;
+  opponent_answers: DuelRoundAnswer[] | null;
+  challenger_points: number;
+  opponent_points: number;
+}
+
+export interface Duel {
+  id: string;
+  challenger_id: string;
+  challenger_name: string;
+  opponent_id: string;
+  opponent_name: string;
+  status: 'active' | 'completed';
+  current_round: number;
+  current_turn_user_id: string | null;
+  challenger_score: number;
+  opponent_score: number;
+  rounds_json: DuelRound[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DuelRoundStartPayload {
+  duel_id: string;
+  round_number: number;
+  topic_id: string | null;
+  topic_name: string;
+  mode: QuizMode;
+  pool_reset: boolean;
+  questions: QuizQuestion[];
+}
+
+export interface AdminSettings {
+  group_access_code: string;
+  user_count: number;
+  opt_in_count: number;
+  question_count: number;
+  topics: Topic[];
+}
+
+export interface OptInUser {
+  id: string;
+  name: string;
+  email: string | null;
+  email_opt_in: boolean;
+  created_at: string;
+}
+
+export interface ImportQuestionDraft {
+  topic_name: string;
+  question_text: string;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  correct_option: AnswerOption;
+  difficulty: DifficultyKey;
+  explanation?: string;
+}

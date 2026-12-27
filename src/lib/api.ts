@@ -1,0 +1,290 @@
+import { getSupabaseClient } from './supabase';
+import type {
+  AdminQuestion,
+  AdminSettings,
+  AnswerOption,
+  AnswerSubmissionResult,
+  Duel,
+  DuelRoundAnswer,
+  DuelRoundStartPayload,
+  ImportQuestionDraft,
+  LeaderboardEntry,
+  LeaderboardPeriod,
+  OptInUser,
+  PlayerProfile,
+  PublicPlayer,
+  QuizMode,
+  QuizQuestion,
+  Topic,
+} from '../types';
+
+function handleError(error: { message: string } | null, fallback: string): never {
+  throw new Error(error?.message || fallback);
+}
+
+export const api = {
+  // --- Zugang & Profil ---
+  async verifyGroupCode(code: string): Promise<boolean> {
+    const { data, error } = await getSupabaseClient().rpc('verify_group_code', {
+      p_code: code,
+    });
+    if (error) handleError(error, 'Zugangscode konnte nicht geprüft werden.');
+    return Boolean(data);
+  },
+
+  async registerPlayer(
+    groupCode: string,
+    name: string,
+    email?: string,
+    emailOptIn?: boolean
+  ): Promise<PlayerProfile> {
+    const { data, error } = await getSupabaseClient().rpc('register_player', {
+      p_group_code: groupCode,
+      p_name: name,
+      p_email: email || null,
+      p_email_opt_in: Boolean(emailOptIn),
+    });
+    if (error) handleError(error, 'Registrierung fehlgeschlagen.');
+    return data as PlayerProfile;
+  },
+
+  async recoverPlayer(recoveryCode: string): Promise<PlayerProfile> {
+    const { data, error } = await getSupabaseClient().rpc('recover_player', {
+      p_recovery_code: recoveryCode,
+    });
+    if (error) handleError(error, 'Wiederherstellung fehlgeschlagen.');
+    return data as PlayerProfile;
+  },
+
+  async listPlayersPublic(): Promise<PublicPlayer[]> {
+    const { data, error } = await getSupabaseClient().rpc('list_players_public');
+    if (error) handleError(error, 'Spielerliste konnte nicht geladen werden.');
+    return (data ?? []) as PublicPlayer[];
+  },
+
+  async getTopics(): Promise<Topic[]> {
+    const { data, error } = await getSupabaseClient().rpc('get_topics');
+    if (error) handleError(error, 'Themen konnten nicht geladen werden.');
+    return ((data ?? []) as Topic[]).map((t) => ({
+      ...t,
+      question_count: Number(t.question_count ?? 0),
+    }));
+  },
+
+  // --- Solo & Anti-Wiederholung ---
+  async getUnplayedQuestions(
+    userId: string,
+    topicId: string | null,
+    limit: number
+  ): Promise<{ questions: QuizQuestion[]; pool_reset: boolean }> {
+    const { data, error } = await getSupabaseClient().rpc('get_unplayed_questions', {
+      p_user_id: userId,
+      p_topic_id: topicId,
+      p_limit: limit,
+    });
+    if (error) handleError(error, 'Fragen konnten nicht geladen werden.');
+    const payload = data as { questions?: QuizQuestion[]; pool_reset?: boolean };
+    return {
+      questions: payload?.questions ?? [],
+      pool_reset: Boolean(payload?.pool_reset),
+    };
+  },
+
+  async submitAnswer(
+    userId: string,
+    questionId: string,
+    selectedOption: AnswerOption | null,
+    elapsedMs: number,
+    mode: QuizMode,
+    topicId: string | null
+  ): Promise<AnswerSubmissionResult> {
+    const { data, error } = await getSupabaseClient().rpc('submit_answer', {
+      p_user_id: userId,
+      p_question_id: questionId,
+      p_selected_option: selectedOption ?? '',
+      p_elapsed_ms: elapsedMs,
+      p_mode: mode,
+      p_topic_id: topicId,
+    });
+    if (error) handleError(error, 'Antwort konnte nicht gewertet werden.');
+    return data as AnswerSubmissionResult;
+  },
+
+  // --- Highscores ---
+  async getLeaderboard(period: LeaderboardPeriod): Promise<LeaderboardEntry[]> {
+    const { data, error } = await getSupabaseClient().rpc('get_leaderboard', {
+      p_period: period,
+    });
+    if (error) handleError(error, 'Highscore-Liste konnte nicht geladen werden.');
+    return ((data ?? []) as LeaderboardEntry[]).map((row) => ({
+      ...row,
+      rank: Number(row.rank),
+      total_points: Number(row.total_points),
+      answered_count: Number(row.answered_count),
+      correct_count: Number(row.correct_count),
+      accuracy: Number(row.accuracy),
+    }));
+  },
+
+  // --- Duelle (1 vs. 1) ---
+  async createDuel(challengerId: string, opponentId: string): Promise<void> {
+    const { error } = await getSupabaseClient().rpc('create_duel', {
+      p_challenger_id: challengerId,
+      p_opponent_id: opponentId,
+    });
+    if (error) handleError(error, 'Duell konnte nicht gestartet werden.');
+  },
+
+  async listUserDuels(userId: string): Promise<Duel[]> {
+    const { data, error } = await getSupabaseClient().rpc('list_user_duels', {
+      p_user_id: userId,
+    });
+    if (error) handleError(error, 'Duelle konnten nicht geladen werden.');
+    return (data ?? []) as Duel[];
+  },
+
+  async startDuelRound(
+    duelId: string,
+    userId: string,
+    topicId: string | null
+  ): Promise<DuelRoundStartPayload> {
+    const { data, error } = await getSupabaseClient().rpc('start_duel_round', {
+      p_duel_id: duelId,
+      p_user_id: userId,
+      p_topic_id: topicId,
+    });
+    if (error) handleError(error, 'Duellrunde konnte nicht gestartet werden.');
+    return data as DuelRoundStartPayload;
+  },
+
+  async submitDuelRound(
+    duelId: string,
+    userId: string,
+    roundNumber: number,
+    answers: { question_id: string; selected_option: AnswerOption | null; elapsed_ms: number }[]
+  ): Promise<{
+    round_points: number;
+    results: DuelRoundAnswer[];
+    status: 'active' | 'completed';
+    winner_id: string | null;
+    challenger_score: number;
+    opponent_score: number;
+  }> {
+    const { data, error } = await getSupabaseClient().rpc('submit_duel_round', {
+      p_duel_id: duelId,
+      p_user_id: userId,
+      p_round_number: roundNumber,
+      p_answers: answers,
+    });
+    if (error) handleError(error, 'Duellrunde konnte nicht gespeichert werden.');
+    return data as {
+      round_points: number;
+      results: DuelRoundAnswer[];
+      status: 'active' | 'completed';
+      winner_id: string | null;
+      challenger_score: number;
+      opponent_score: number;
+    };
+  },
+
+  // --- Admin ---
+  async verifyAdminPassword(password: string): Promise<boolean> {
+    const { data, error } = await getSupabaseClient().rpc('verify_admin_password', {
+      p_password: password,
+    });
+    if (error) handleError(error, 'Admin-Prüfung fehlgeschlagen.');
+    return Boolean(data);
+  },
+
+  async adminGetSettings(password: string): Promise<AdminSettings> {
+    const { data, error } = await getSupabaseClient().rpc('admin_get_settings', {
+      p_admin_password: password,
+    });
+    if (error) handleError(error, 'Admin-Einstellungen konnten nicht geladen werden.');
+    const payload = data as AdminSettings;
+    return {
+      ...payload,
+      topics: (payload.topics ?? []).map((t) => ({
+        ...t,
+        question_count: Number(t.question_count ?? 0),
+      })),
+    };
+  },
+
+  async adminUpdateGroupCode(password: string, newCode: string): Promise<boolean> {
+    const { data, error } = await getSupabaseClient().rpc('admin_update_group_code', {
+      p_admin_password: password,
+      p_new_code: newCode,
+    });
+    if (error) handleError(error, 'Zugangscode konnte nicht aktualisiert werden.');
+    return Boolean(data);
+  },
+
+  async adminListQuestions(password: string): Promise<AdminQuestion[]> {
+    const { data, error } = await getSupabaseClient().rpc('admin_list_questions', {
+      p_admin_password: password,
+    });
+    if (error) handleError(error, 'Fragen konnten nicht geladen werden.');
+    return (data ?? []) as AdminQuestion[];
+  },
+
+  async adminUpsertQuestion(
+    password: string,
+    payload: {
+      id?: string;
+      topic_id?: string | null;
+      topic_name?: string;
+      question_text: string;
+      option_a: string;
+      option_b: string;
+      option_c: string;
+      option_d: string;
+      correct_option: AnswerOption;
+      difficulty: 'easy' | 'medium' | 'hard';
+      explanation?: string;
+    }
+  ): Promise<void> {
+    const { error } = await getSupabaseClient().rpc('admin_upsert_question', {
+      p_admin_password: password,
+      p_payload: payload,
+    });
+    if (error) handleError(error, 'Frage konnte nicht gespeichert werden.');
+  },
+
+  async adminDeleteQuestion(password: string, questionId: string): Promise<void> {
+    const { error } = await getSupabaseClient().rpc('admin_delete_question', {
+      p_admin_password: password,
+      p_question_id: questionId,
+    });
+    if (error) handleError(error, 'Frage konnte nicht gelöscht werden.');
+  },
+
+  async adminToggleTopic(password: string, topicId: string, isActive: boolean): Promise<void> {
+    const { error } = await getSupabaseClient().rpc('admin_toggle_topic', {
+      p_admin_password: password,
+      p_topic_id: topicId,
+      p_is_active: isActive,
+    });
+    if (error) handleError(error, 'Thema konnte nicht aktualisiert werden.');
+  },
+
+  async adminBulkImportQuestions(
+    password: string,
+    items: ImportQuestionDraft[]
+  ): Promise<{ inserted: number; skipped: number }> {
+    const { data, error } = await getSupabaseClient().rpc('admin_bulk_import_questions', {
+      p_admin_password: password,
+      p_items: items,
+    });
+    if (error) handleError(error, 'Bulk-Import fehlgeschlagen.');
+    return data as { inserted: number; skipped: number };
+  },
+
+  async adminListOptInUsers(password: string): Promise<OptInUser[]> {
+    const { data, error } = await getSupabaseClient().rpc('admin_list_opt_in_users', {
+      p_admin_password: password,
+    });
+    if (error) handleError(error, 'Spielerliste konnte nicht geladen werden.');
+    return (data ?? []) as OptInUser[];
+  },
+};
