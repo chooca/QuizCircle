@@ -748,7 +748,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     <div className="space-y-5 animate-fade-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold text-ink">Quizduell (1 vs. 1)</h1>
+          <h1 className="text-xl font-extrabold text-ink">Duell (1 gegen 1)</h1>
           <p className="text-xs text-ink-muted">
             Individuell, Rundreise oder Blitz-Duell • Beide spielen unabhängig • 48h Frist (+24h Nachfrist) • +25 Bonus
           </p>
@@ -990,6 +990,9 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                             </>
                           )}
                         </div>
+                        <div className="mt-0.5 text-[11px] text-ink-subtle">
+                          Gestartet: {formatGermanDate(duel.created_at)}
+                        </div>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
@@ -1114,6 +1117,9 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                               : `• ${duel.forfeited_by_name ?? opponentName} hat aufgegeben / Frist abgelaufen (deine Punkte bleiben)`}
                           </span>
                         )}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-ink-subtle">
+                        Gestartet: {formatGermanDate(duel.created_at)}
                       </div>
                     </div>
                     <span

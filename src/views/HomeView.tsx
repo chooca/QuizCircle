@@ -68,7 +68,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             Hallo {player.name}
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Bereit für eine schnelle Solo-Runde oder ein neues 1-vs.-1-Duell?
+            Bereit für eine schnelle Solo-Runde oder ein neues Duell?
           </p>
         </div>
         {onOpenInvite && (
@@ -146,7 +146,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </span>
               )}
             </div>
-            <h2 className="text-lg font-bold text-ink">Quizduell (1 vs. 1)</h2>
+            <h2 className="text-lg font-bold text-ink">Duell (1 gegen 1)</h2>
             <p className="mt-1 text-sm text-ink-muted">
               Individuell (3×5), Rundreise (3×5 Zufall) oder Blitz-Duell (1×8). +25 Bonus für den Sieg.
             </p>
@@ -208,7 +208,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Trophy className="h-5 w-5 text-ink-muted" />
-            <h3 className="text-base font-bold text-ink">Tagessieger heute</h3>
+            <h3 className="text-base font-bold text-ink">Heute</h3>
           </div>
           <Link to="/highscores" className="text-xs font-semibold text-brand hover:underline">
             Gesamtliste
