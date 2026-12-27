@@ -146,6 +146,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   };
 
   const handleNext = async () => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     if (index + 1 >= questions.length) {
       setFinishing(true);
       const results = recordedAnswers
