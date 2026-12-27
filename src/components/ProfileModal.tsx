@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2 } from 'lucide-react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import type { PlayerProfile } from '../types';
@@ -9,6 +9,7 @@ interface ProfileModalProps {
   onClose: () => void;
   onLogout: () => void;
   onPlayerUpdated: (player: PlayerProfile) => void;
+  onOpenInvite?: () => void;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -16,6 +17,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onClose,
   onLogout,
   onPlayerUpdated,
+  onOpenInvite,
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -369,7 +371,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           )}
         </div>
 
-        <div className="mt-6 flex items-center justify-between gap-3">
+        {onOpenInvite && (
+          <button
+            type="button"
+            onClick={onOpenInvite}
+            className="btn-secondary mt-3 w-full py-2.5 text-xs"
+          >
+            <UserPlus className="h-4 w-4 text-brand" />
+            <span>Freunde per WhatsApp / E-Mail einladen</span>
+          </button>
+        )}
+
+        <div className="mt-5 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onLogout}

@@ -37,3 +37,25 @@ export function setGroupCodeVerifiedLocally(verified: boolean): void {
     localStorage.removeItem(GROUP_VERIFIED_KEY);
   }
 }
+
+const REF_KEY = 'quizrunde_pending_ref_v1';
+
+export function savePendingRef(inviterId: string): void {
+  const clean = inviterId.trim();
+  if (/^[0-9a-f-]{36}$/i.test(clean)) {
+    localStorage.setItem(REF_KEY, clean);
+  }
+}
+
+export function loadPendingRef(): string | null {
+  try {
+    const val = localStorage.getItem(REF_KEY);
+    return val && /^[0-9a-f-]{36}$/i.test(val) ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingRef(): void {
+  localStorage.removeItem(REF_KEY);
+}

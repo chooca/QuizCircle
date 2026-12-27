@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Zap, Swords, Trophy, ArrowRight, Clock } from 'lucide-react';
+import { Zap, Swords, Trophy, ArrowRight, Clock, UserPlus } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatGermanNumber } from '../lib/scoring';
 import type { Duel, LeaderboardEntry, PlayerProfile } from '../types';
@@ -8,9 +8,14 @@ import type { Duel, LeaderboardEntry, PlayerProfile } from '../types';
 interface HomeViewProps {
   player: PlayerProfile;
   onDuelsChanged?: (turnCount: number) => void;
+  onOpenInvite?: () => void;
 }
 
-export const HomeView: React.FC<HomeViewProps> = ({ player, onDuelsChanged }) => {
+export const HomeView: React.FC<HomeViewProps> = ({
+  player,
+  onDuelsChanged,
+  onOpenInvite,
+}) => {
   const [duels, setDuels] = useState<Duel[]>([]);
   const [dailyTop, setDailyTop] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,13 +56,25 @@ export const HomeView: React.FC<HomeViewProps> = ({ player, onDuelsChanged }) =>
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Greeting */}
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-          Hallo {player.name}
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Bereit für eine schnelle Solo-Runde oder ein neues 1-vs.-1-Duell?
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+            Hallo {player.name}
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            Bereit für eine schnelle Solo-Runde oder ein neues 1-vs.-1-Duell?
+          </p>
+        </div>
+        {onOpenInvite && (
+          <button
+            type="button"
+            onClick={onOpenInvite}
+            className="btn-secondary px-3.5 py-2 text-xs"
+          >
+            <UserPlus className="h-4 w-4 text-brand" />
+            <span>Freunde einladen</span>
+          </button>
+        )}
       </div>
 
       {/* Primary Mode Cards */}

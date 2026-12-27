@@ -9,6 +9,7 @@ import type {
   DuelRoundAnswer,
   DuelRoundStartPayload,
   ImportQuestionDraft,
+  InviteInfo,
   LeaderboardEntry,
   LeaderboardPeriod,
   OptInUser,
@@ -16,6 +17,7 @@ import type {
   PublicPlayer,
   QuizMode,
   QuizQuestion,
+  ReferralPlayer,
   Topic,
 } from '../types';
 
@@ -37,16 +39,44 @@ export const api = {
     groupCode: string,
     name: string,
     email?: string,
-    emailOptIn?: boolean
+    emailOptIn?: boolean,
+    invitedBy?: string | null
   ): Promise<PlayerProfile> {
     const { data, error } = await getSupabaseClient().rpc('register_player', {
       p_group_code: groupCode,
       p_name: name,
       p_email: email || null,
       p_email_opt_in: Boolean(emailOptIn),
+      p_invited_by: invitedBy || null,
     });
     if (error) handleError(error, 'Registrierung fehlgeschlagen.');
     return data as PlayerProfile;
+  },
+
+  async getInviteInfo(refUserId: string): Promise<InviteInfo | null> {
+    const { data, error } = await getSupabaseClient().rpc('get_invite_info', {
+      p_ref_user_id: refUserId,
+    });
+    if (error || !data) return null;
+    return data as InviteInfo;
+  },
+
+  async getGroupCodeForInvite(userId: string, recoveryCode: string): Promise<string> {
+    const { data, error } = await getSupabaseClient().rpc('get_group_code_for_invite', {
+      p_user_id: userId,
+      p_recovery_code: recoveryCode,
+    });
+    if (error) handleError(error, 'Gruppen-Zugangscode konnte nicht geladen werden.');
+    return String(data ?? '');
+  },
+
+  async getMyReferrals(userId: string, recoveryCode: string): Promise<ReferralPlayer[]> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_referrals', {
+      p_user_id: userId,
+      p_recovery_code: recoveryCode,
+    });
+    if (error) handleError(error, 'Eingeladene Spieler konnten nicht geladen werden.');
+    return (data ?? []) as ReferralPlayer[];
   },
 
   async recoverPlayer(recoveryCode: string): Promise<PlayerProfile> {
@@ -356,6 +386,7 @@ export const api = {
       ...u,
       total_points: Number(u.total_points ?? 0),
       answered_count: Number(u.answered_count ?? 0),
+      invited_count: Number(u.invited_count ?? 0),
     }));
   },
 

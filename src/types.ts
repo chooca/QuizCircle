@@ -141,6 +141,20 @@ export interface AdminUser extends OptInUser {
   recovery_code: string;
   total_points: number;
   answered_count: number;
+  invited_by?: string | null;
+  invited_by_name?: string | null;
+  invited_count?: number;
+}
+
+export interface ReferralPlayer {
+  id: string;
+  name: string;
+  created_at: string;
+}
+
+export interface InviteInfo {
+  inviter_id: string;
+  inviter_name: string;
 }
 
 export interface ImportQuestionDraft {

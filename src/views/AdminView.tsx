@@ -1108,6 +1108,19 @@ export const AdminView: React.FC = () => {
                           <span className="text-[11px] text-ink-subtle">
                             Seit {formatGermanDate(u.created_at)}
                           </span>
+                          {u.invited_by_name && (
+                            <>
+                              <span className="text-slate-300">•</span>
+                              <span className="text-[11px] font-medium text-brand-dark">
+                                Eingeladen von: {u.invited_by_name}
+                              </span>
+                            </>
+                          )}
+                          {(u.invited_count ?? 0) > 0 && (
+                            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-brand-dark">
+                              Hat {u.invited_count} eingeladen
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 pt-0.5">

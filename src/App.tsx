@@ -1,10 +1,11 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { APP_CONFIG } from './config';
-import { clearStoredPlayer, loadStoredPlayer } from './lib/storage';
+import { clearStoredPlayer, loadStoredPlayer, savePendingRef } from './lib/storage';
 import { SetupNotice } from './components/SetupNotice';
 import { Layout } from './components/Layout';
 import { ProfileModal } from './components/ProfileModal';
+import { InviteModal } from './components/InviteModal';
 import { OnboardingView } from './views/OnboardingView';
 import { HomeView } from './views/HomeView';
 import { SoloView } from './views/SoloView';
@@ -13,10 +14,36 @@ import { LeaderboardView } from './views/LeaderboardView';
 import { AdminView } from './views/AdminView';
 import type { PlayerProfile } from './types';
 
+function extractRefFromUrl(): string | null {
+  try {
+    const searchParams = new URLSearchParams(window.location.search);
+    const fromSearch = searchParams.get('ref');
+    if (fromSearch) return fromSearch;
+
+    const hash = window.location.hash;
+    const qIdx = hash.indexOf('?');
+    if (qIdx >= 0) {
+      const hashParams = new URLSearchParams(hash.slice(qIdx + 1));
+      return hashParams.get('ref');
+    }
+  } catch {
+    // Ignore malformed URLs
+  }
+  return null;
+}
+
 export const App: React.FC = () => {
   const [player, setPlayer] = useState<PlayerProfile | null>(() => loadStoredPlayer());
   const [profileOpen, setProfileOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [activeDuelTurns, setActiveDuelTurns] = useState(0);
+
+  useEffect(() => {
+    const ref = extractRefFromUrl();
+    if (ref) {
+      savePendingRef(ref);
+    }
+  }, []);
 
   const handleDuelsChanged = useCallback((count: number) => {
     setActiveDuelTurns(count);
@@ -39,6 +66,7 @@ export const App: React.FC = () => {
   const handleLogout = () => {
     clearStoredPlayer();
     setProfileOpen(false);
+    setInviteOpen(false);
     window.history.replaceState(null, '', '#/');
     window.location.hash = '#/';
     setPlayer(null);
@@ -54,7 +82,13 @@ export const App: React.FC = () => {
         <Routes>
           <Route
             path="/"
-            element={<HomeView player={player} onDuelsChanged={handleDuelsChanged} />}
+            element={
+              <HomeView
+                player={player}
+                onDuelsChanged={handleDuelsChanged}
+                onOpenInvite={() => setInviteOpen(true)}
+              />
+            }
           />
           <Route path="/solo" element={<SoloView player={player} />} />
           <Route
@@ -73,7 +107,15 @@ export const App: React.FC = () => {
           onClose={() => setProfileOpen(false)}
           onLogout={handleLogout}
           onPlayerUpdated={(updated) => setPlayer(updated)}
+          onOpenInvite={() => {
+            setProfileOpen(false);
+            setInviteOpen(true);
+          }}
         />
+      )}
+
+      {inviteOpen && (
+        <InviteModal player={player} onClose={() => setInviteOpen(false)} />
       )}
     </HashRouter>
   );
