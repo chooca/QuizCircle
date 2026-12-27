@@ -22,17 +22,25 @@ export const App: React.FC = () => {
     setActiveDuelTurns(count);
   }, []);
 
+  const handleAuthenticated = (profile: PlayerProfile) => {
+    window.history.replaceState(null, '', '#/');
+    window.location.hash = '#/';
+    setPlayer(profile);
+  };
+
   if (!APP_CONFIG.isConfigured) {
     return <SetupNotice />;
   }
 
   if (!player) {
-    return <OnboardingView onAuthenticated={(profile) => setPlayer(profile)} />;
+    return <OnboardingView onAuthenticated={handleAuthenticated} />;
   }
 
   const handleLogout = () => {
     clearStoredPlayer();
     setProfileOpen(false);
+    window.history.replaceState(null, '', '#/');
+    window.location.hash = '#/';
     setPlayer(null);
   };
 
