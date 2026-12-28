@@ -306,33 +306,52 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           key={currentQuestion.id}
           className="mt-3 sm:mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-2.5"
         >
-          {OPTION_KEYS.map((opt) => (
-            <button
-              key={`${currentQuestion.id}-${opt}`}
-              type="button"
-              disabled={selected !== null || submitting || finishing}
-              onClick={(e) => {
-                e.currentTarget.blur();
-                void handleAnswer(opt);
-              }}
-              className={getButtonStyle(opt)}
-            >
-              <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-current/20 bg-white/70 text-xs font-bold">
-                {opt}
-              </span>
-              <span className="flex-1 leading-snug">{getOptionText(opt)}</span>
-              {submitPerQuestion && currentResult && opt === currentResult.correct_option && (
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-correct" />
-              )}
-              {submitPerQuestion &&
-                currentResult &&
-                selected === opt &&
-                !currentResult.is_correct &&
-                opt !== currentResult.correct_option && (
-                  <XCircle className="h-5 w-5 shrink-0 text-wrong" />
+          {OPTION_KEYS.map((opt) => {
+            let badgeClass =
+              'border-brand/35 bg-brand-soft/70 text-brand-dark dark:border-teal-400/50 dark:bg-teal-500/20 dark:text-teal-200';
+            if (submitPerQuestion && currentResult) {
+              if (opt === currentResult.correct_option) {
+                badgeClass = 'border-correct/50 bg-correct/20 text-correct';
+              } else if (selected === opt && !currentResult.is_correct) {
+                badgeClass = 'border-wrong/50 bg-wrong/20 text-wrong';
+              } else {
+                badgeClass =
+                  'border-borderline bg-slate-100 text-ink-subtle dark:bg-slate-800 dark:text-slate-400';
+              }
+            } else if (!submitPerQuestion && selected === opt) {
+              badgeClass = 'border-brand bg-brand text-white';
+            }
+
+            return (
+              <button
+                key={`${currentQuestion.id}-${opt}`}
+                type="button"
+                disabled={selected !== null || submitting || finishing}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  void handleAnswer(opt);
+                }}
+                className={getButtonStyle(opt)}
+              >
+                <span
+                  className={`flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-extrabold ${badgeClass}`}
+                >
+                  {opt}
+                </span>
+                <span className="flex-1 leading-snug">{getOptionText(opt)}</span>
+                {submitPerQuestion && currentResult && opt === currentResult.correct_option && (
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-correct" />
                 )}
-            </button>
-          ))}
+                {submitPerQuestion &&
+                  currentResult &&
+                  selected === opt &&
+                  !currentResult.is_correct &&
+                  opt !== currentResult.correct_option && (
+                    <XCircle className="h-5 w-5 shrink-0 text-wrong" />
+                  )}
+              </button>
+            );
+          })}
         </div>
 
         {errorMsg && (

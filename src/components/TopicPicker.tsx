@@ -123,7 +123,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
           className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
             multiMode && isChecked
               ? 'border-brand bg-brand-soft/45 ring-2 ring-brand/30'
-              : 'border-sky-300 bg-sky-50/80 hover:border-sky-400 hover:bg-sky-100/75'
+              : 'border-sky-300 bg-sky-50/80 hover:border-sky-400 hover:bg-sky-100/75 dark:border-sky-500/45 dark:bg-sky-950/60 dark:hover:border-sky-400/70 dark:hover:bg-sky-900/60'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -143,11 +143,11 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="truncate text-sm font-bold text-ink">{topic.name}</span>
-                <span className="rounded-full bg-sky-200/90 px-1.5 py-0.5 text-[10px] font-bold text-sky-900">
+                <span className="rounded-full bg-sky-200/90 px-1.5 py-0.5 text-[10px] font-bold text-sky-900 dark:bg-sky-500/25 dark:text-sky-200">
                   Kids
                 </span>
               </div>
-              <div className="mt-0.5 text-xs text-sky-900/75">
+              <div className="mt-0.5 text-xs text-sky-900/75 dark:text-sky-200/80">
                 {topic.question_count} Fragen{multiMode ? '' : ' • 1.0× Punkte'}
               </div>
             </div>
@@ -157,13 +157,13 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                 isChecked
                   ? 'border-brand bg-brand text-white'
-                  : 'border-sky-400 bg-white'
+                  : 'border-sky-400 bg-white dark:bg-slate-800'
               }`}
             >
               {isChecked && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
             </span>
           ) : (
-            <ArrowRight className="h-4 w-4 shrink-0 text-sky-700 transition-transform group-hover:translate-x-0.5" />
+            <ArrowRight className="h-4 w-4 shrink-0 text-sky-700 transition-transform group-hover:translate-x-0.5 dark:text-sky-300" />
           )}
         </button>
       );
@@ -179,7 +179,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
           className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
             multiMode && isChecked
               ? 'border-brand bg-brand-soft/45 ring-2 ring-brand/30'
-              : 'border-amber-300/80 bg-accent-soft/45 hover:border-accent hover:bg-accent-soft/75'
+              : 'border-amber-300/80 bg-accent-soft/45 hover:border-accent hover:bg-accent-soft/75 dark:border-amber-500/45 dark:bg-amber-950/50 dark:hover:border-amber-400/70 dark:hover:bg-amber-900/50'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -199,11 +199,11 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="truncate text-sm font-bold text-ink">{topic.name}</span>
-                <span className="rounded-full bg-amber-200/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                <span className="rounded-full bg-amber-200/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-500/25 dark:text-amber-200">
                   Spezial
                 </span>
               </div>
-              <div className="mt-0.5 text-xs text-amber-900/75">
+              <div className="mt-0.5 text-xs text-amber-900/75 dark:text-amber-200/80">
                 {topic.question_count} Fragen{multiMode ? '' : ' • 1.0× Punkte'}
               </div>
             </div>
@@ -213,13 +213,13 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                 isChecked
                   ? 'border-brand bg-brand text-white'
-                  : 'border-amber-400 bg-white'
+                  : 'border-amber-400 bg-white dark:bg-slate-800'
               }`}
             >
               {isChecked && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
             </span>
           ) : (
-            <ArrowRight className="h-4 w-4 shrink-0 text-amber-700 transition-transform group-hover:translate-x-0.5" />
+            <ArrowRight className="h-4 w-4 shrink-0 text-amber-700 transition-transform group-hover:translate-x-0.5 dark:text-amber-300" />
           )}
         </button>
       );

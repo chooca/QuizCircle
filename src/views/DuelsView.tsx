@@ -770,7 +770,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
           <div className="text-xs font-bold uppercase tracking-wide text-ink-subtle">
             3. Gegner auswählen
           </div>
-          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amberwarm-soft px-3.5 py-2.5 text-xs text-amber-900">
+          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amberwarm-soft px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-200">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
             <span>
               Das Duell startet erst, sobald dein Gegenspieler die Herausforderung{' '}
@@ -903,7 +903,10 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 const diffLabel = getDifficultyFilterLabel(duel.difficulty);
 
                 return (
-                  <div key={duel.id} className="card border-amber-200/80 bg-amber-50/30 p-4">
+                  <div
+                    key={duel.id}
+                    className="card border-amber-200/80 bg-amber-50/30 p-4 dark:border-amber-500/40 dark:bg-surface"
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -912,7 +915,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                               ? `Herausforderung an ${opponentName}`
                               : `Herausforderung von ${opponentName}`}
                           </span>
-                          <span className="rounded-full bg-amberwarm-soft px-2 py-0.5 text-[11px] font-semibold text-amberwarm">
+                          <span className="rounded-full bg-amberwarm-soft px-2 py-0.5 text-[11px] font-semibold text-amberwarm dark:bg-amber-500/20 dark:text-amber-300">
                             {isChallenger ? 'Wartet auf Annahme' : 'Neu'}
                           </span>
                         </div>
