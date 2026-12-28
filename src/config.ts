@@ -6,7 +6,7 @@ const rawAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
 export const APP_CONFIG = {
   appName: 'QuizCircle',
-  appTagline: 'Das Gruppen-Quizduell',
+  appTagline: 'Quiz für Friends&Family',
   supabaseUrl: rawUrl,
   supabaseAnonKey: rawAnonKey,
   isConfigured: Boolean(rawUrl && rawAnonKey && !rawUrl.includes('dein-projekt')),

@@ -233,9 +233,15 @@ export function downloadSampleCsv(): void {
   triggerUtf8Download('muster-quizfragen.csv', SAMPLE_CSV);
 }
 
+function sanitizeCsvFormula(value: string, includeLeadingMinus = false): string {
+  const re = includeLeadingMinus ? /^[=+\-@\t\r]/ : /^[=+@\t\r]/;
+  return re.test(value) ? `'${value}` : value;
+}
+
 export function downloadOptInUsersCsv(users: OptInUser[]): void {
   const escapeCsv = (value: string) => {
-    const clean = value.replace(/"/g, '""');
+    const safe = sanitizeCsvFormula(value, true);
+    const clean = safe.replace(/"/g, '""');
     return /[;"\n]/.test(clean) ? `"${clean}"` : clean;
   };
   const optInOnly = users.filter((u) => u.email_opt_in && u.email);
@@ -261,7 +267,9 @@ function getBackupDateStamp(): string {
 
 export function downloadQuestionsCsvBackup(questions: AdminQuestion[]): void {
   const escapeCsv = (value: string) => {
-    const clean = value.replace(/\r?\n/g, ' ').replace(/"/g, '""');
+    const singleLine = value.replace(/\r?\n/g, ' ');
+    const safe = sanitizeCsvFormula(singleLine, false);
+    const clean = safe.replace(/"/g, '""');
     return /[;"\n]/.test(clean) ? `"${clean}"` : clean;
   };
 

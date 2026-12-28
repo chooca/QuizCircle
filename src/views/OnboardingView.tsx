@@ -213,7 +213,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
 
         <div className="card p-6 sm:p-7">
           {/* Mode Switch */}
-          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-borderline bg-canvas p-1">
             <button
               type="button"
               onClick={() => {

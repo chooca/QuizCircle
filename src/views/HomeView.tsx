@@ -135,15 +135,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         <Link
           to="/duels"
-          className="card group flex flex-col justify-between p-5 transition-colors hover:border-slate-300 hover:bg-slate-50/70"
+          className="card group flex flex-col justify-between p-5 transition-colors hover:border-brand/50 hover:bg-brand-soft/15"
         >
           <div>
             <div className="mb-3 flex items-center justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white">
                 <Swords className="h-5 w-5" strokeWidth={2.1} />
               </div>
               {myTurns.length > 0 && (
-                <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-white">
+                <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-white">
                   {myTurns.length} offen
                 </span>
               )}
@@ -153,7 +153,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               Individuell (3×5), Rundreise (3×5 Zufall) oder Blitz-Duell (1×8). +25 Bonus für den Sieg.
             </p>
           </div>
-          <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
+          <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
             <span>Zu den Duellen</span>
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </div>
@@ -193,7 +193,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         gegen {opponentName}
                       </div>
                       <div className="text-xs text-ink-muted">
-                        Runde {duel.current_round} von 4 • Stand {myScore} : {oppScore}
+                        Runde {duel.current_round} von {duel.total_rounds ?? 4} • Stand {myScore} : {oppScore}
                       </div>
                     </div>
                   </div>

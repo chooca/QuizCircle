@@ -454,7 +454,7 @@ export const AdminView: React.FC = () => {
     const appUrl = getAppUrl();
 
     if (template === 'recovery') {
-      setEmailSubject('Dein Quizrunde-Zugang / Wiederherstellungscode');
+      setEmailSubject('Dein QuizCircle-Zugang / Wiederherstellungscode');
       setEmailBody(
         `Hallo ${user.name},\n\nhier ist dein persönlicher Wiederherstellungscode für unser Gruppen-Quiz:\n\n` +
           `Wiederherstellungscode: ${user.recovery_code}\n\n` +
@@ -462,7 +462,7 @@ export const AdminView: React.FC = () => {
           `Viele Grüße`
       );
     } else if (template === 'reminder') {
-      setEmailSubject('Neue Fragen & Duelle in Quizrunde');
+      setEmailSubject('Neue Fragen & Duelle in QuizCircle');
       setEmailBody(
         `Hallo ${user.name},\n\nes gibt neue Fragen in unserem Gruppen-Quiz!\n\n` +
           `Schau mal vorbei: ${appUrl}\n\n` +
@@ -582,7 +582,7 @@ export const AdminView: React.FC = () => {
     return (
       <div className="mx-auto max-w-md pt-6 animate-fade-in">
         <div className="card p-6 sm:p-7">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white">
+          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <h1 className="text-xl font-extrabold text-ink">Admin-Bereich</h1>
@@ -682,8 +682,8 @@ export const AdminView: React.FC = () => {
             }}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
               tab === id
-                ? 'bg-slate-900 text-white'
-                : 'border border-slate-200 bg-white text-ink-muted hover:bg-slate-50'
+                ? 'bg-brand text-white shadow-sm'
+                : 'border border-borderline bg-white text-ink-muted hover:bg-surface'
             }`}
           >
             <Icon className="h-3.5 w-3.5" />
