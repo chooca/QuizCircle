@@ -799,13 +799,15 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      {isOnline && (
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500 ring-2 ring-emerald-500/25"
-                          title="Gerade online"
-                          aria-label="Gerade online"
-                        />
-                      )}
+                      <span
+                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                          isOnline
+                            ? 'bg-emerald-500 ring-2 ring-emerald-500/25'
+                            : 'bg-slate-300 dark:bg-slate-600'
+                        }`}
+                        title={isOnline ? 'Gerade online' : 'Offline / inaktiv'}
+                        aria-label={isOnline ? 'Gerade online' : 'Offline / inaktiv'}
+                      />
                       <span className="truncate font-semibold text-ink">{p.name}</span>
                     </div>
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-ink">
