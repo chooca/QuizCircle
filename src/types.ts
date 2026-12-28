@@ -121,9 +121,9 @@ export type DuelModeKey = 'classic' | 'custom' | 'random' | 'blitz';
 
 export interface Duel {
   id: string;
-  challenger_id: string;
+  challenger_id: string | null;
   challenger_name: string;
-  opponent_id: string;
+  opponent_id: string | null;
   opponent_name: string;
   status: 'pending' | 'active' | 'completed' | 'aborted';
   duel_mode?: DuelModeKey;

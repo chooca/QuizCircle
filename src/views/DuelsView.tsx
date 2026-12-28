@@ -109,7 +109,8 @@ function getDuelQuestionsPerRound(duel: Duel): number {
   return duel.questions_per_round ?? 3;
 }
 
-function getPlayerNextRound(duel: Duel, userId: string): number | null {
+function getPlayerNextRound(duel: Duel, userId: string | null): number | null {
+  if (!userId) return null;
   const total = getDuelTotalRounds(duel);
   const isChallenger = userId === duel.challenger_id;
   const rounds = duel.rounds_json ?? [];
@@ -567,27 +568,37 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 <ArrowRight className="h-4 w-4" />
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                const isChallenger = activeDuel.challenger_id === player.id;
-                setHeartTarget({
-                  recipientId: isChallenger ? activeDuel.opponent_id : activeDuel.challenger_id,
-                  recipientName: isChallenger ? activeDuel.opponent_name : activeDuel.challenger_name,
-                  duelId: activeDuel.id,
-                });
-              }}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-100"
-            >
-              <Heart className="h-4 w-4 fill-rose-500 text-rose-500" />
-              <span>
-                Herz an{' '}
-                {activeDuel.challenger_id === player.id
-                  ? activeDuel.opponent_name
-                  : activeDuel.challenger_name}{' '}
-                senden
-              </span>
-            </button>
+            {(activeDuel.challenger_id === player.id
+              ? activeDuel.opponent_id
+              : activeDuel.challenger_id) && (
+              <button
+                type="button"
+                onClick={() => {
+                  const isChallenger = activeDuel.challenger_id === player.id;
+                  const recipientId = isChallenger
+                    ? activeDuel.opponent_id
+                    : activeDuel.challenger_id;
+                  if (!recipientId) return;
+                  setHeartTarget({
+                    recipientId,
+                    recipientName: isChallenger
+                      ? activeDuel.opponent_name
+                      : activeDuel.challenger_name,
+                    duelId: activeDuel.id,
+                  });
+                }}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-100"
+              >
+                <Heart className="h-4 w-4 fill-rose-500 text-rose-500" />
+                <span>
+                  Herz an{' '}
+                  {activeDuel.challenger_id === player.id
+                    ? activeDuel.opponent_name
+                    : activeDuel.challenger_name}{' '}
+                  senden
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -1192,6 +1203,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 const myScore = isChallenger ? duel.challenger_score : duel.opponent_score;
                 const oppScore = isChallenger ? duel.opponent_score : duel.challenger_score;
                 const isAborted = duel.status === 'aborted';
+                const opponentId = isChallenger ? duel.opponent_id : duel.challenger_id;
+                const opponentDeleted = opponentId === null;
                 const iForfeited = isAborted && duel.forfeited_by === player.id;
                 const won = !isAborted && myScore > oppScore;
                 const draw = !isAborted && myScore === oppScore;
@@ -1202,7 +1215,9 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                     className="card flex flex-wrap items-center justify-between gap-3 p-4 opacity-90"
                   >
                     <div>
-                      <div className="font-semibold text-ink">vs. {opponentName}</div>
+                      <div className="font-semibold text-ink">
+                        vs. {opponentDeleted ? 'Spieler ausgetreten' : opponentName}
+                      </div>
                       <div className="mt-0.5 text-xs text-ink-muted">
                         Endstand:{' '}
                         <strong className="tabular-nums text-ink">
@@ -1212,6 +1227,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                           <span className="ml-2 text-ink-subtle">
                             {iForfeited
                               ? '• Deine Duell-Punkte wurden abgezogen'
+                              : opponentDeleted
+                              ? '• Spieler ausgetreten (deine Punkte bleiben)'
                               : `• ${duel.forfeited_by_name ?? opponentName} hat aufgegeben / Frist abgelaufen (deine Punkte bleiben)`}
                           </span>
                         )}
@@ -1221,21 +1238,23 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setHeartTarget({
-                            recipientId: isChallenger ? duel.opponent_id : duel.challenger_id,
-                            recipientName: opponentName,
-                            duelId: duel.id,
-                          })
-                        }
-                        className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100"
-                        title={`Herz an ${opponentName} senden`}
-                      >
-                        <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
-                        <span>Herz</span>
-                      </button>
+                      {!opponentDeleted && opponentId && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHeartTarget({
+                              recipientId: opponentId,
+                              recipientName: opponentName,
+                              duelId: duel.id,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100"
+                          title={`Herz an ${opponentName} senden`}
+                        >
+                          <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
+                          <span>Herz</span>
+                        </button>
+                      )}
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-bold ${
                           isAborted
@@ -1252,6 +1271,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                         {isAborted
                           ? iForfeited
                             ? 'Abgebrochen / Verloren'
+                            : opponentDeleted
+                            ? 'Spieler ausgetreten'
                             : 'Gegner abgebrochen'
                           : won
                           ? 'Gewonnen'

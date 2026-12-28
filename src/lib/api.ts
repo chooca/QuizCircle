@@ -141,6 +141,28 @@ export const api = {
     return data as PlayerProfile;
   },
 
+  async deleteMyAccount(
+    userId: string,
+    recoveryCode: string
+  ): Promise<{
+    deleted_points: number;
+    deleted_hearts: number;
+    deleted_pending_duels: number;
+    aborted_active_duels: number;
+  }> {
+    const { data, error } = await getSupabaseClient().rpc('delete_my_account', {
+      p_user_id: userId,
+      p_recovery_code: recoveryCode,
+    });
+    if (error) handleError(error, 'Account konnte nicht gelöscht werden.');
+    return data as {
+      deleted_points: number;
+      deleted_hearts: number;
+      deleted_pending_duels: number;
+      aborted_active_duels: number;
+    };
+  },
+
   async listPlayersPublic(): Promise<PublicPlayer[]> {
     const { data, error } = await getSupabaseClient().rpc('list_players_public');
     if (error) handleError(error, 'Spielerliste konnte nicht geladen werden.');
