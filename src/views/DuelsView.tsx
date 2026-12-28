@@ -787,22 +787,6 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {players.map((p) => {
                 const isOnline = Boolean(p.is_online);
-                let statusLabel = '';
-                if (!isOnline && p.last_active_at) {
-                  const diffMin = Math.floor(
-                    (Date.now() - new Date(p.last_active_at).getTime()) / 60000
-                  );
-                  if (diffMin < 60) {
-                    statusLabel = `vor ${Math.max(1, diffMin)} Min. aktiv`;
-                  } else if (diffMin < 24 * 60) {
-                    const hrs = Math.floor(diffMin / 60);
-                    statusLabel = `vor ${hrs} Std. aktiv`;
-                  } else {
-                    const days = Math.floor(diffMin / (24 * 60));
-                    statusLabel =
-                      days === 1 ? 'gestern aktiv' : `vor ${days} Tagen aktiv`;
-                  }
-                }
 
                 return (
                   <button
@@ -814,27 +798,15 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                       isOnline ? 'border-emerald-300/80 dark:border-emerald-500/40' : ''
                     }`}
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      {isOnline && (
                         <span
-                          className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                            isOnline
-                              ? 'bg-emerald-500 ring-2 ring-emerald-500/25'
-                              : 'bg-slate-300 dark:bg-slate-600'
-                          }`}
-                          aria-hidden="true"
+                          className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500 ring-2 ring-emerald-500/25"
+                          title="Gerade online"
+                          aria-label="Gerade online"
                         />
-                        <span className="truncate font-semibold text-ink">{p.name}</span>
-                      </div>
-                      <div
-                        className={`mt-0.5 pl-[18px] text-[11px] ${
-                          isOnline
-                            ? 'font-semibold text-emerald-600 dark:text-emerald-400'
-                            : 'text-ink-subtle'
-                        }`}
-                      >
-                        {isOnline ? 'Gerade online' : statusLabel || 'Offline'}
-                      </div>
+                      )}
+                      <span className="truncate font-semibold text-ink">{p.name}</span>
                     </div>
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-ink">
                       <Swords className="h-3.5 w-3.5" />
