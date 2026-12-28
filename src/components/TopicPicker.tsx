@@ -13,11 +13,13 @@ interface TopicPickerProps {
 
 // Definierte Reihenfolge der Spezialthemen (stehen vor den Standardthemen)
 const SPECIAL_TOPIC_NAMES = [
-  'Alltag & Kurioses',
+  '80er Kult & NDW',
   '90s Tones',
   'Allet Berlin!',
+  'Alltag & Kurioses',
   'Kinderfragen',
   'Kneipenquiz',
+  'Werbung & Marken-Mythen',
 ];
 
 function isSpecialTopic(name: string): boolean {
