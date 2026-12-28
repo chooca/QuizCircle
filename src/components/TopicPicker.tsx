@@ -3,6 +3,7 @@ import {
   Shuffle,
   Layers,
   Sparkles,
+  Smile,
   ArrowRight,
   Check,
   ListChecks,
@@ -23,19 +24,25 @@ interface TopicPickerProps {
 
 // Definierte Reihenfolge der Spezialthemen (stehen vor den Standardthemen)
 const SPECIAL_TOPIC_NAMES = [
+  'Quiz for Kids',
+  'English for Kids',
   '80er Kult & NDW',
   '90s Tones',
   'Allet Berlin!',
   'Alltag & Kurioses',
-  'Quiz for Kids',
   'Kneipenquiz',
   'Weltreise',
   'Werbung & Marken-Mythen',
 ];
 
+function isKidsTopic(name: string): boolean {
+  const norm = name.trim().toLowerCase();
+  return norm.includes('for kids') || norm.includes('kinder');
+}
+
 function isSpecialTopic(name: string): boolean {
   const norm = name.trim().toLowerCase();
-  return SPECIAL_TOPIC_NAMES.some((s) => s.toLowerCase() === norm);
+  return isKidsTopic(norm) || SPECIAL_TOPIC_NAMES.some((s) => s.toLowerCase() === norm);
 }
 
 const TARGET_MULTI_COUNT = APP_CONFIG.mixed8TopicCount;
@@ -60,7 +67,10 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
     .sort((a, b) => {
       const idxA = SPECIAL_TOPIC_NAMES.findIndex((s) => s.toLowerCase() === a.name.trim().toLowerCase());
       const idxB = SPECIAL_TOPIC_NAMES.findIndex((s) => s.toLowerCase() === b.name.trim().toLowerCase());
-      return idxA - idxB;
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return a.name.localeCompare(b.name, 'de');
     });
 
   const standardTopics = topics
@@ -87,6 +97,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
 
   const renderTopicButton = (topic: Topic, isSpecial: boolean) => {
     const isChecked = selectedIds.includes(topic.id);
+    const isKids = isKidsTopic(topic.name);
     const enough = topic.question_count >= minQuestions;
     const isBlocked = multiMode
       ? disabled || (!isChecked && selectedIds.length >= TARGET_MULTI_COUNT)
@@ -99,6 +110,62 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
         onSelect(topic.id, topic.name);
       }
     };
+
+    if (isKids) {
+      return (
+        <button
+          key={topic.id}
+          type="button"
+          disabled={isBlocked}
+          onClick={handleClick}
+          className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+            multiMode && isChecked
+              ? 'border-brand bg-brand-soft/45 ring-2 ring-brand/30'
+              : 'border-sky-300 bg-sky-50/80 hover:border-sky-400 hover:bg-sky-100/75'
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition-colors ${
+                multiMode && isChecked
+                  ? 'bg-brand'
+                  : 'bg-sky-500 group-hover:bg-sky-600'
+              }`}
+            >
+              {multiMode && isChecked ? (
+                <Check className="h-5 w-5" strokeWidth={2.5} />
+              ) : (
+                <Smile className="h-5 w-5" strokeWidth={2.1} />
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="truncate text-sm font-bold text-ink">{topic.name}</span>
+                <span className="rounded-full bg-sky-200/90 px-1.5 py-0.5 text-[10px] font-bold text-sky-900">
+                  Kids
+                </span>
+              </div>
+              <div className="mt-0.5 text-xs text-sky-900/75">
+                {topic.question_count} Fragen{multiMode ? '' : ' • 1.0× Punkte'}
+              </div>
+            </div>
+          </div>
+          {multiMode ? (
+            <span
+              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                isChecked
+                  ? 'border-brand bg-brand text-white'
+                  : 'border-sky-400 bg-white'
+              }`}
+            >
+              {isChecked && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+            </span>
+          ) : (
+            <ArrowRight className="h-4 w-4 shrink-0 text-sky-700 transition-transform group-hover:translate-x-0.5" />
+          )}
+        </button>
+      );
+    }
 
     if (isSpecial) {
       return (
