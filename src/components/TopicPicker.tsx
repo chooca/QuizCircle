@@ -26,6 +26,7 @@ interface TopicPickerProps {
 const SPECIAL_TOPIC_NAMES = [
   'Quiz for Kids',
   'English for Kids',
+  'Facts for Kids',
   '80er Kult & NDW',
   '90s Tones',
   'Allet Berlin!',
