@@ -1,4 +1,5 @@
 import { getSupabaseClient } from './supabase';
+import { loadStoredPlayer } from './storage';
 import type {
   AdminQuestion,
   AdminSettings,
@@ -29,6 +30,12 @@ import type {
 
 function handleError(error: { message: string } | null, fallback: string): never {
   throw new Error(error?.message || fallback);
+}
+
+function getAuthRecoveryCode(userId: string): string {
+  const stored = loadStoredPlayer();
+  if (!stored || stored.id !== userId) return '';
+  return stored.recovery_code ?? '';
 }
 
 export const api = {
@@ -86,8 +93,10 @@ export const api = {
   },
 
   async touchPlayerActivity(userId: string): Promise<string | null> {
+    const recoveryCode = loadStoredPlayer()?.id === userId ? loadStoredPlayer()?.recovery_code ?? '' : '';
     const { data, error } = await getSupabaseClient().rpc('touch_player_activity', {
       p_user_id: userId,
+      p_recovery_code: recoveryCode,
     });
     if (error || !data) return null;
     return String(data);
@@ -160,6 +169,7 @@ export const api = {
       p_limit: limit,
       p_difficulty: difficulty,
       p_topic_ids: topicIds && topicIds.length > 0 ? topicIds : null,
+      p_recovery_code: getAuthRecoveryCode(userId),
     });
     if (error) handleError(error, 'Fragen konnten nicht geladen werden.');
     const payload = data as { questions?: QuizQuestion[]; pool_reset?: boolean };
@@ -184,6 +194,7 @@ export const api = {
       p_elapsed_ms: elapsedMs,
       p_mode: mode,
       p_topic_id: topicId,
+      p_recovery_code: getAuthRecoveryCode(userId),
     });
     if (error) handleError(error, 'Antwort konnte nicht gewertet werden.');
     return data as AnswerSubmissionResult;
@@ -265,6 +276,7 @@ export const api = {
       p_total_rounds: totalRounds,
       p_questions_per_round: questionsPerRound,
       p_difficulty: difficulty,
+      p_recovery_code: getAuthRecoveryCode(challengerId),
     });
     if (error) handleError(error, 'Duell konnte nicht gestartet werden.');
   },
@@ -273,6 +285,7 @@ export const api = {
     const { error } = await getSupabaseClient().rpc('accept_duel', {
       p_duel_id: duelId,
       p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
     });
     if (error) handleError(error, 'Duell konnte nicht angenommen werden.');
   },
@@ -281,6 +294,7 @@ export const api = {
     const { error } = await getSupabaseClient().rpc('withdraw_duel', {
       p_duel_id: duelId,
       p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
     });
     if (error) handleError(error, 'Herausforderung konnte nicht zurückgezogen werden.');
   },
@@ -292,6 +306,7 @@ export const api = {
     const { data, error } = await getSupabaseClient().rpc('forfeit_duel', {
       p_duel_id: duelId,
       p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
     });
     if (error) handleError(error, 'Duell konnte nicht aufgegeben werden.');
     return data as { duel_id: string; status: string; forfeited_by: string; lost_points: number };
@@ -309,6 +324,7 @@ export const api = {
     const { data, error } = await getSupabaseClient().rpc('announce_duel_close', {
       p_duel_id: duelId,
       p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
     });
     if (error) handleError(error, 'Abschluss konnte nicht angekündigt werden.');
     return data as {
@@ -319,16 +335,10 @@ export const api = {
     };
   },
 
-  async finalizeExpiredDuel(duelId: string): Promise<void> {
-    const { error } = await getSupabaseClient().rpc('finalize_expired_duel', {
-      p_duel_id: duelId,
-    });
-    if (error) handleError(error, 'Duell konnte nicht abgeschlossen werden.');
-  },
-
   async listUserDuels(userId: string): Promise<Duel[]> {
     const { data, error } = await getSupabaseClient().rpc('list_user_duels', {
       p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
     });
     if (error) handleError(error, 'Duelle konnten nicht geladen werden.');
     return (data ?? []) as Duel[];
@@ -345,6 +355,7 @@ export const api = {
       p_user_id: userId,
       p_topic_id: topicId,
       p_topic_ids: topicIds && topicIds.length > 0 ? topicIds : null,
+      p_recovery_code: getAuthRecoveryCode(userId),
     });
     if (error) handleError(error, 'Duellrunde konnte nicht gestartet werden.');
     return data as DuelRoundStartPayload;
@@ -370,6 +381,7 @@ export const api = {
       p_user_id: userId,
       p_round_number: roundNumber,
       p_answers: answers,
+      p_recovery_code: getAuthRecoveryCode(userId),
     });
     if (error) handleError(error, 'Duellrunde konnte nicht gespeichert werden.');
     return data as {
@@ -550,6 +562,7 @@ export const api = {
       p_user_id: userId,
       p_category: category,
       p_message: message,
+      p_recovery_code: getAuthRecoveryCode(userId),
     });
     if (error) handleError(error, 'Einreichung konnte nicht gesendet werden.');
     return data as FeedbackItem;
@@ -558,6 +571,7 @@ export const api = {
   async getMyFeedback(userId: string): Promise<FeedbackItem[]> {
     const { data, error } = await getSupabaseClient().rpc('get_my_feedback', {
       p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
     });
     if (error) handleError(error, 'Eigene Einreichungen konnten nicht geladen werden.');
     return (data ?? []) as FeedbackItem[];
