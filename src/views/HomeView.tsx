@@ -256,9 +256,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 key={entry.user_id}
                 className="flex items-center justify-between gap-3 py-2.5 text-sm"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3">
                   <span
-                    className={`flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold ${
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
                       entry.rank === 1
                         ? 'bg-amber-100 text-amber-800'
                         : 'bg-slate-100 text-ink-muted'
@@ -266,18 +266,29 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   >
                     {entry.rank}
                   </span>
-                  <span
-                    className={`font-semibold ${
-                      entry.user_id === player.id ? 'text-brand-dark' : 'text-ink'
-                    }`}
-                  >
-                    {entry.player_name}
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span
+                      className={`truncate font-semibold ${
+                        entry.user_id === player.id ? 'text-brand-dark' : 'text-ink'
+                      }`}
+                    >
+                      {entry.player_name}
+                    </span>
                     {entry.user_id === player.id && (
-                      <span className="ml-1.5 text-xs font-normal text-ink-subtle">(Du)</span>
+                      <span className="shrink-0 text-xs font-normal text-ink-subtle">(Du)</span>
                     )}
-                  </span>
+                    {(entry.hearts_count ?? 0) > 0 && (
+                      <span
+                        className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-rose-500 tabular-nums"
+                        title={`${entry.hearts_count} erhaltene Herzen`}
+                      >
+                        <Heart className="h-3 w-3 fill-rose-500 text-rose-500" />
+                        {entry.hearts_count}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <span className="font-bold tabular-nums text-ink">
+                <span className="shrink-0 font-bold tabular-nums text-ink">
                   {formatGermanNumber(entry.total_points)} P.
                 </span>
               </div>
