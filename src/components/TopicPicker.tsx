@@ -15,7 +15,7 @@ interface TopicPickerProps {
 const SPECIAL_TOPIC_NAMES = [
   'Alltag & Kurioses',
   '90s Tones',
-  'Berlin Special',
+  'Allet Berlin!',
   'Kinderfragen',
   'Kneipenquiz',
 ];
