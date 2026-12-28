@@ -4,7 +4,7 @@ import {
   Home,
   Swords,
   Trophy,
-  ShieldCheck,
+  Settings,
   User,
   Zap,
 } from 'lucide-react';
@@ -25,7 +25,6 @@ const NAV_ITEMS = [
   { to: '/solo', label: 'Solo', icon: Zap, end: false },
   { to: '/duels', label: 'Duelle', icon: Swords, end: false },
   { to: '/highscores', label: 'Highscore', icon: Trophy, end: false },
-  { to: '/admin', label: 'Admin', icon: ShieldCheck, end: false },
 ];
 
 export const Layout: React.FC<LayoutProps> = ({
@@ -78,24 +77,41 @@ export const Layout: React.FC<LayoutProps> = ({
             ))}
           </nav>
 
-          {/* Player Chip */}
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="relative inline-flex items-center gap-2 rounded-xl border border-borderline bg-white px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
-            title="Profil, Herzen & Wiederherstellungscode"
-          >
-            <User className="h-4 w-4 text-ink-muted" strokeWidth={2} />
-            <span className="max-w-[110px] truncate sm:max-w-[150px]">{player.name}</span>
-            {unreadHearts > 0 && (
-              <span
-                className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white"
-                aria-label={`${unreadHearts} neue Herzen`}
-              >
-                {unreadHearts > 9 ? '9+' : unreadHearts}
-              </span>
-            )}
-          </button>
+          {/* Admin Gear & Player Chip */}
+          <div className="flex items-center gap-2">
+            <NavLink
+              to="/admin"
+              className={({ isActive }) =>
+                `inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
+                  isActive
+                    ? 'border-brand/40 bg-surface text-brand-dark'
+                    : 'border-borderline bg-white text-ink-muted hover:bg-surface hover:text-ink'
+                }`
+              }
+              title="Admin-Bereich"
+              aria-label="Admin-Bereich"
+            >
+              <Settings className="h-4 w-4" strokeWidth={2} />
+            </NavLink>
+
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              className="relative inline-flex items-center gap-2 rounded-xl border border-borderline bg-white px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
+              title="Profil, Herzen & Wiederherstellungscode"
+            >
+              <User className="h-4 w-4 text-ink-muted" strokeWidth={2} />
+              <span className="max-w-[110px] truncate sm:max-w-[150px]">{player.name}</span>
+              {unreadHearts > 0 && (
+                <span
+                  className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white"
+                  aria-label={`${unreadHearts} neue Herzen`}
+                >
+                  {unreadHearts > 9 ? '9+' : unreadHearts}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -109,7 +125,7 @@ export const Layout: React.FC<LayoutProps> = ({
         className="fixed bottom-0 left-0 right-0 z-30 border-t border-borderline bg-white/95 backdrop-blur-sm md:hidden"
         aria-label="Mobile Navigation"
       >
-        <div className="mx-auto grid max-w-md grid-cols-5">
+        <div className="mx-auto grid max-w-md grid-cols-4">
           {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -124,7 +140,7 @@ export const Layout: React.FC<LayoutProps> = ({
               <Icon className="h-5 w-5" strokeWidth={2} />
               <span>{label}</span>
               {to === '/duels' && activeDuelTurns > 0 && (
-                <span className="absolute right-3 top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
+                <span className="absolute right-4 top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
                   {activeDuelTurns}
                 </span>
               )}
