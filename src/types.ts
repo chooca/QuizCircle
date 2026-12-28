@@ -69,6 +69,24 @@ export interface LeaderboardEntry {
   answered_count: number;
   correct_count: number;
   accuracy: number;
+  hearts_count?: number;
+}
+
+export interface PlayerHeart {
+  id: string;
+  sender_id: string | null;
+  sender_name: string;
+  recipient_id: string;
+  message: string | null;
+  duel_id: string | null;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface HeartsSummary {
+  total_received: number;
+  unread_count: number;
+  items: PlayerHeart[];
 }
 
 export interface SeasonInfo {

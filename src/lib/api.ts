@@ -15,6 +15,7 @@ import type {
   FeedbackItem,
   FeedbackPriority,
   FeedbackStatus,
+  HeartsSummary,
   ImportQuestionDraft,
   InviteInfo,
   LeaderboardEntry,
@@ -224,6 +225,7 @@ export const api = {
       answered_count: Number(row.answered_count),
       correct_count: Number(row.correct_count),
       accuracy: Number(row.accuracy),
+      hearts_count: Number(row.hearts_count ?? 0),
     }));
   },
 
@@ -611,5 +613,45 @@ export const api = {
       p_id: id,
     });
     if (error) handleError(error, 'Einreichung konnte nicht gelöscht werden.');
+  },
+
+  // --- ❤️ Herzen ---
+  async sendHeart(
+    senderId: string,
+    recipientId: string,
+    message?: string,
+    duelId?: string | null
+  ): Promise<void> {
+    const { error } = await getSupabaseClient().rpc('send_heart', {
+      p_sender_id: senderId,
+      p_recipient_id: recipientId,
+      p_message: message?.trim() || null,
+      p_duel_id: duelId || null,
+      p_recovery_code: getAuthRecoveryCode(senderId),
+    });
+    if (error) handleError(error, 'Herz konnte nicht gesendet werden.');
+  },
+
+  async getMyHearts(userId: string): Promise<HeartsSummary> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_hearts', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Herzen konnten nicht geladen werden.');
+    const payload = (data ?? {}) as Partial<HeartsSummary>;
+    return {
+      total_received: Number(payload.total_received ?? 0),
+      unread_count: Number(payload.unread_count ?? 0),
+      items: payload.items ?? [],
+    };
+  },
+
+  async markHeartsRead(userId: string): Promise<number> {
+    const { data, error } = await getSupabaseClient().rpc('mark_hearts_read', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Herzen konnten nicht als gelesen markiert werden.');
+    return Number(data ?? 0);
   },
 };

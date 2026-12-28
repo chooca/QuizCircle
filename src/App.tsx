@@ -19,7 +19,7 @@ import { SoloView } from './views/SoloView';
 import { DuelsView } from './views/DuelsView';
 import { LeaderboardView } from './views/LeaderboardView';
 import { AdminView } from './views/AdminView';
-import type { PlayerProfile } from './types';
+import type { HeartsSummary, PlayerProfile } from './types';
 
 function extractRefFromUrl(): string | null {
   try {
@@ -45,6 +45,7 @@ export const App: React.FC = () => {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [activeDuelTurns, setActiveDuelTurns] = useState(0);
+  const [heartsSummary, setHeartsSummary] = useState<HeartsSummary | null>(null);
 
   useEffect(() => {
     const ref = extractRefFromUrl();
@@ -56,9 +57,13 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!player || !APP_CONFIG.isConfigured) return;
     let active = true;
-    const touch = async () => {
-      const ts = await api.touchPlayerActivity(player.id);
-      if (active && ts) {
+    const syncPlayer = async () => {
+      const [ts, hearts] = await Promise.all([
+        api.touchPlayerActivity(player.id),
+        api.getMyHearts(player.id).catch(() => null),
+      ]);
+      if (!active) return;
+      if (ts) {
         setPlayer((prev) => {
           if (!prev || prev.id !== player.id) return prev;
           const updated = { ...prev, last_active_at: ts };
@@ -66,8 +71,11 @@ export const App: React.FC = () => {
           return updated;
         });
       }
+      if (hearts) {
+        setHeartsSummary(hearts);
+      }
     };
-    void touch();
+    void syncPlayer();
     return () => {
       active = false;
     };
@@ -76,6 +84,10 @@ export const App: React.FC = () => {
 
   const handleDuelsChanged = useCallback((count: number) => {
     setActiveDuelTurns(count);
+  }, []);
+
+  const handleHeartsRead = useCallback((updated: HeartsSummary) => {
+    setHeartsSummary(updated);
   }, []);
 
   const handleAuthenticated = (profile: PlayerProfile) => {
@@ -97,6 +109,7 @@ export const App: React.FC = () => {
     setProfileOpen(false);
     setInviteOpen(false);
     setFeedbackOpen(false);
+    setHeartsSummary(null);
     window.history.replaceState(null, '', '#/');
     window.location.hash = '#/';
     setPlayer(null);
@@ -107,6 +120,7 @@ export const App: React.FC = () => {
       <Layout
         player={player}
         activeDuelTurns={activeDuelTurns}
+        unreadHearts={heartsSummary?.unread_count ?? 0}
         onOpenProfile={() => setProfileOpen(true)}
       >
         <Routes>
@@ -115,8 +129,10 @@ export const App: React.FC = () => {
             element={
               <HomeView
                 player={player}
+                heartsSummary={heartsSummary}
                 onDuelsChanged={handleDuelsChanged}
                 onOpenFeedback={() => setFeedbackOpen(true)}
+                onOpenProfile={() => setProfileOpen(true)}
               />
             }
           />
@@ -134,6 +150,8 @@ export const App: React.FC = () => {
       {profileOpen && (
         <ProfileModal
           player={player}
+          heartsSummary={heartsSummary}
+          onHeartsRead={handleHeartsRead}
           onClose={() => setProfileOpen(false)}
           onLogout={handleLogout}
           onPlayerUpdated={(updated) => setPlayer(updated)}

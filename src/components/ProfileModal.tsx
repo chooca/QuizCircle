@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
-import type { PlayerProfile } from '../types';
+import type { HeartsSummary, PlayerProfile } from '../types';
 
 interface ProfileModalProps {
   player: PlayerProfile;
+  heartsSummary?: HeartsSummary | null;
+  onHeartsRead?: (updated: HeartsSummary) => void;
   onClose: () => void;
   onLogout: () => void;
   onPlayerUpdated: (player: PlayerProfile) => void;
@@ -16,6 +18,8 @@ interface ProfileModalProps {
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   player,
+  heartsSummary,
+  onHeartsRead,
   onClose,
   onLogout,
   onPlayerUpdated,
@@ -23,6 +27,38 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onOpenFeedback,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [localHearts, setLocalHearts] = useState<HeartsSummary | null>(heartsSummary ?? null);
+
+  useEffect(() => {
+    let active = true;
+    const syncHearts = async () => {
+      try {
+        const fresh = await api.getMyHearts(player.id);
+        if (!active) return;
+        setLocalHearts(fresh);
+        if (fresh.unread_count > 0) {
+          await api.markHeartsRead(player.id);
+          if (!active) return;
+          const marked: HeartsSummary = {
+            ...fresh,
+            unread_count: 0,
+            items: fresh.items.map((item) => ({ ...item, is_read: true })),
+          };
+          setLocalHearts(marked);
+          onHeartsRead?.(marked);
+        } else {
+          onHeartsRead?.(fresh);
+        }
+      } catch {
+        // Keep cached hearts silently
+      }
+    };
+    void syncHearts();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player.id]);
 
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(player.name);
@@ -378,6 +414,48 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 </button>
               </div>
             </form>
+          )}
+        </div>
+
+        {/* ❤️ Herzen-History */}
+        <div className="mt-3 rounded-xl border border-rose-200/80 bg-rose-50/40 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-rose-700">
+              <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
+              <span>Erhaltene Herzen</span>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700 tabular-nums">
+              <Heart className="h-3 w-3 fill-rose-500 text-rose-500" />
+              {localHearts?.total_received ?? 0}
+            </span>
+          </div>
+
+          {!localHearts || localHearts.items.length === 0 ? (
+            <p className="mt-2 text-xs text-ink-muted">
+              Noch keine Herzen erhalten. Sende anderen Spielern nach einem Duell oder in den
+              Highscores ein Herz als Anerkennung!
+            </p>
+          ) : (
+            <div className="mt-2.5 max-h-44 space-y-2 overflow-y-auto pr-1">
+              {localHearts.items.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-lg border border-rose-100 bg-white px-3 py-2 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-ink">
+                      {item.sender_name} <span aria-hidden="true">❤️</span>
+                    </span>
+                    <span className="shrink-0 text-[10px] text-ink-subtle">
+                      {formatGermanDate(item.created_at)}
+                    </span>
+                  </div>
+                  {item.message && (
+                    <p className="mt-1 italic text-ink-muted">„{item.message}“</p>
+                  )}
+                </div>
+              ))}
+            </div>
           )}
         </div>
 

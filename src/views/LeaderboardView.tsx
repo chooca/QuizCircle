@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Trophy, RefreshCw, Calendar, History } from 'lucide-react';
+import { Trophy, RefreshCw, Calendar, History, Heart } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatGermanNumber } from '../lib/scoring';
+import { SendHeartModal } from '../components/SendHeartModal';
 import type { LeaderboardEntry, LeaderboardPeriod, PlayerProfile, SeasonInfo } from '../types';
 
 interface LeaderboardViewProps {
@@ -23,6 +24,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [heartTarget, setHeartTarget] = useState<{ id: string; name: string } | null>(null);
 
   const loadBoard = async (targetPeriod: LeaderboardPeriod, includeAllSeasons: boolean) => {
     setLoading(true);
@@ -190,13 +192,37 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
                         {entry.rank}
                       </span>
                     </td>
-                    <td className="truncate px-1.5 py-2.5 font-semibold text-ink sm:px-4 sm:py-3">
-                      <span className="truncate">{entry.player_name}</span>
-                      {isMe && (
-                        <span className="ml-1 rounded bg-brand-soft px-1 py-0.5 text-[9px] font-bold text-brand-dark sm:ml-1.5 sm:px-1.5 sm:text-[10px]">
-                          Du
-                        </span>
-                      )}
+                    <td className="px-1.5 py-2.5 font-semibold text-ink sm:px-4 sm:py-3">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate">{entry.player_name}</span>
+                        {isMe && (
+                          <span className="shrink-0 rounded bg-brand-soft px-1 py-0.5 text-[9px] font-bold text-brand-dark sm:px-1.5 sm:text-[10px]">
+                            Du
+                          </span>
+                        )}
+                        {(entry.hearts_count ?? 0) > 0 && (
+                          <span
+                            className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-500 tabular-nums sm:text-[11px]"
+                            title={`${entry.hearts_count} erhaltene Herzen`}
+                          >
+                            <Heart className="h-3 w-3 fill-rose-500 text-rose-500" />
+                            {entry.hearts_count}
+                          </span>
+                        )}
+                        {!isMe && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setHeartTarget({ id: entry.user_id, name: entry.player_name })
+                            }
+                            className="ml-auto inline-flex shrink-0 items-center justify-center rounded-lg p-1 text-rose-300 transition-colors hover:bg-rose-50 hover:text-rose-500"
+                            title={`Herz an ${entry.player_name} senden`}
+                            aria-label={`Herz an ${entry.player_name} senden`}
+                          >
+                            <Heart className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                     <td className="px-1.5 py-2.5 text-right font-bold tabular-nums text-ink sm:px-4 sm:py-3">
                       {formatGermanNumber(entry.total_points)}
@@ -218,6 +244,16 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
           </table>
         )}
       </div>
+
+      {heartTarget && (
+        <SendHeartModal
+          sender={player}
+          recipientId={heartTarget.id}
+          recipientName={heartTarget.name}
+          onClose={() => setHeartTarget(null)}
+          onSent={() => void loadBoard(period, allSeasons)}
+        />
+      )}
     </div>
   );
 };

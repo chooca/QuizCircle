@@ -16,6 +16,7 @@ interface LayoutProps {
   player: PlayerProfile;
   onOpenProfile: () => void;
   activeDuelTurns?: number;
+  unreadHearts?: number;
   children: React.ReactNode;
 }
 
@@ -31,6 +32,7 @@ export const Layout: React.FC<LayoutProps> = ({
   player,
   onOpenProfile,
   activeDuelTurns = 0,
+  unreadHearts = 0,
   children,
 }) => {
   return (
@@ -80,11 +82,19 @@ export const Layout: React.FC<LayoutProps> = ({
           <button
             type="button"
             onClick={onOpenProfile}
-            className="inline-flex items-center gap-2 rounded-xl border border-borderline bg-white px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
-            title="Profil & Wiederherstellungscode"
+            className="relative inline-flex items-center gap-2 rounded-xl border border-borderline bg-white px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
+            title="Profil, Herzen & Wiederherstellungscode"
           >
             <User className="h-4 w-4 text-ink-muted" strokeWidth={2} />
             <span className="max-w-[110px] truncate sm:max-w-[150px]">{player.name}</span>
+            {unreadHearts > 0 && (
+              <span
+                className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white"
+                aria-label={`${unreadHearts} neue Herzen`}
+              >
+                {unreadHearts > 9 ? '9+' : unreadHearts}
+              </span>
+            )}
           </button>
         </div>
       </header>

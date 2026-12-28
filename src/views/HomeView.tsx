@@ -1,20 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Zap, Swords, Trophy, ArrowRight, Clock, BellRing, MessageSquarePlus } from 'lucide-react';
+import { Zap, Swords, Trophy, ArrowRight, Clock, BellRing, MessageSquarePlus, Heart } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
-import type { Duel, LeaderboardEntry, PlayerProfile } from '../types';
+import type { Duel, HeartsSummary, LeaderboardEntry, PlayerProfile } from '../types';
 
 interface HomeViewProps {
   player: PlayerProfile;
+  heartsSummary?: HeartsSummary | null;
   onDuelsChanged?: (turnCount: number) => void;
   onOpenFeedback?: () => void;
+  onOpenProfile?: () => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   player,
+  heartsSummary,
   onDuelsChanged,
   onOpenFeedback,
+  onOpenProfile,
 }) => {
   const [duels, setDuels] = useState<Duel[]>([]);
   const [dailyTop, setDailyTop] = useState<LeaderboardEntry[]>([]);
@@ -59,6 +63,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
     (d) => d.status === 'active' && d.my_next_round !== null && d.my_next_round !== undefined
   );
 
+  const unreadHearts = (heartsSummary?.items ?? []).filter((h) => !h.is_read);
+  const unreadHeartsCount = heartsSummary?.unread_count ?? unreadHearts.length;
+  const latestUnreadHeart = unreadHearts[0] ?? null;
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Greeting */}
@@ -70,6 +78,34 @@ export const HomeView: React.FC<HomeViewProps> = ({
           Bereit für eine schnelle Solo-Runde oder ein neues Duell?
         </p>
       </div>
+
+      {/* Unread Hearts Notification */}
+      {unreadHeartsCount > 0 && latestUnreadHeart && (
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          className="flex w-full items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-left text-xs text-rose-800 transition-colors hover:bg-rose-100/80"
+        >
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500 text-white">
+            <Heart className="h-4 w-4 fill-white" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-bold text-rose-900">
+              {unreadHeartsCount === 1
+                ? `${latestUnreadHeart.sender_name} hat dir ein Herz geschickt ❤️`
+                : `Du hast ${unreadHeartsCount} neue Herzen erhalten ❤️`}
+            </div>
+            <p className="mt-0.5 truncate leading-relaxed text-rose-700">
+              {latestUnreadHeart.message
+                ? `„${latestUnreadHeart.message}“`
+                : unreadHeartsCount > 1
+                ? `Zuletzt von ${latestUnreadHeart.sender_name} – tippe, um deine Herzen zu öffnen.`
+                : 'Tippe hier, um deine Herzen-History anzusehen.'}
+            </p>
+          </div>
+          <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-rose-500" />
+        </button>
+      )}
 
       {/* Urgent 24h Duel Close Warnings */}
       {urgentWarnings.map((duel) => {
