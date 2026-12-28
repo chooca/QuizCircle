@@ -1,6 +1,6 @@
 export type DifficultyKey = 'easy' | 'medium' | 'hard';
 export type AnswerOption = 'A' | 'B' | 'C' | 'D';
-export type QuizMode = 'single' | 'mixed';
+export type QuizMode = 'single' | 'mixed' | 'mixed_8';
 export type LeaderboardPeriod = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'all_time';
 
 export interface PlayerProfile {

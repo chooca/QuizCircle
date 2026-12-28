@@ -33,6 +33,7 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
 
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyChoice>(null);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const [selectedTopicIds, setSelectedTopicIds] = useState<string[] | null>(null);
   const [selectedTopicLabel, setSelectedTopicLabel] = useState('Gemischte Fragen');
   const [mode, setMode] = useState<QuizMode>('mixed');
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
@@ -64,7 +65,8 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
         player.id,
         topicId,
         APP_CONFIG.soloQuestionCount,
-        selectedDifficulty
+        selectedDifficulty,
+        null
       );
       if (pool.questions.length === 0) {
         setError(
@@ -73,8 +75,40 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
         return;
       }
       setSelectedTopicId(topicId);
+      setSelectedTopicIds(null);
       setSelectedTopicLabel(topicName);
       setMode(topicId === null ? 'mixed' : 'single');
+      setQuestions(pool.questions);
+      setPoolReset(pool.pool_reset);
+      setPhase('playing');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Runde konnte nicht gestartet werden.');
+    } finally {
+      setLoadingRound(false);
+    }
+  };
+
+  const startMultiRound = async (topicIds: string[], label: string) => {
+    setError(null);
+    setLoadingRound(true);
+    try {
+      const pool = await api.getUnplayedQuestions(
+        player.id,
+        null,
+        APP_CONFIG.soloQuestionCount,
+        selectedDifficulty,
+        topicIds
+      );
+      if (pool.questions.length === 0) {
+        setError(
+          `Für diese 8 Kategorien gibt es aktuell keine Fragen für „${getDifficultyFilterLabel(selectedDifficulty)}“.`
+        );
+        return;
+      }
+      setSelectedTopicId(null);
+      setSelectedTopicIds(topicIds);
+      setSelectedTopicLabel(label);
+      setMode('mixed_8');
       setQuestions(pool.questions);
       setPoolReset(pool.pool_reset);
       setPhase('playing');
@@ -123,7 +157,11 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
           <h1 className="text-2xl font-extrabold text-ink">Runde abgeschlossen!</h1>
           <p className="mt-1 text-sm text-ink-muted">
             {selectedTopicLabel} • {getDifficultyFilterLabel(selectedDifficulty)}
-            {mode === 'mixed' ? ' • 1.5× Multiplikator' : ''}
+            {mode === 'mixed'
+              ? ' • 1.5× Multiplikator'
+              : mode === 'mixed_8'
+              ? ' • 1.2× Multiplikator'
+              : ''}
           </p>
 
           <div className="mt-6 grid grid-cols-3 gap-3">
@@ -150,7 +188,11 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
             <button
               type="button"
-              onClick={() => void startRound(selectedTopicId, selectedTopicLabel)}
+              onClick={() =>
+                mode === 'mixed_8' && selectedTopicIds
+                  ? void startMultiRound(selectedTopicIds, selectedTopicLabel)
+                  : void startRound(selectedTopicId, selectedTopicLabel)
+              }
               className="btn-primary flex-1"
             >
               <RotateCcw className="h-4 w-4" />
@@ -219,6 +261,7 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
           minQuestions={1}
           disabled={loadingRound}
           onSelect={(id, name) => void startRound(id, name)}
+          onSelectMulti={(ids, label) => void startMultiRound(ids, label)}
         />
       )}
     </div>

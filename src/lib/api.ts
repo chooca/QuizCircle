@@ -151,13 +151,15 @@ export const api = {
     userId: string,
     topicId: string | null,
     limit: number,
-    difficulty: DifficultyKey | null = null
+    difficulty: DifficultyKey | null = null,
+    topicIds: string[] | null = null
   ): Promise<{ questions: QuizQuestion[]; pool_reset: boolean }> {
     const { data, error } = await getSupabaseClient().rpc('get_unplayed_questions', {
       p_user_id: userId,
       p_topic_id: topicId,
       p_limit: limit,
       p_difficulty: difficulty,
+      p_topic_ids: topicIds && topicIds.length > 0 ? topicIds : null,
     });
     if (error) handleError(error, 'Fragen konnten nicht geladen werden.');
     const payload = data as { questions?: QuizQuestion[]; pool_reset?: boolean };
@@ -335,12 +337,14 @@ export const api = {
   async startDuelRound(
     duelId: string,
     userId: string,
-    topicId: string | null
+    topicId: string | null,
+    topicIds: string[] | null = null
   ): Promise<DuelRoundStartPayload> {
     const { data, error } = await getSupabaseClient().rpc('start_duel_round', {
       p_duel_id: duelId,
       p_user_id: userId,
       p_topic_id: topicId,
+      p_topic_ids: topicIds && topicIds.length > 0 ? topicIds : null,
     });
     if (error) handleError(error, 'Duellrunde konnte nicht gestartet werden.');
     return data as DuelRoundStartPayload;

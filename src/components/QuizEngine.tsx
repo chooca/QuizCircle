@@ -237,6 +237,11 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               1.5×
             </span>
           )}
+          {mode === 'mixed_8' && (
+            <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-bold text-amber-800 sm:text-[11px]">
+              1.2×
+            </span>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-2">

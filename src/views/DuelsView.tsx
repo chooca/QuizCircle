@@ -346,7 +346,22 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     setBusy(true);
     setError(null);
     try {
-      const payload = await api.startDuelRound(activeDuel.id, player.id, topicId);
+      const payload = await api.startDuelRound(activeDuel.id, player.id, topicId, null);
+      setRoundPayload(payload);
+      setMode('playing');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Runde konnte nicht gestartet werden.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleMultiTopicsChosen = async (topicIds: string[]) => {
+    if (!activeDuel) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const payload = await api.startDuelRound(activeDuel.id, player.id, null, topicIds);
       setRoundPayload(payload);
       setMode('playing');
     } catch (err) {
@@ -600,6 +615,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
           }
           disabled={busy}
           onSelect={(topicId) => void handleTopicChosen(topicId)}
+          onSelectMulti={(topicIds) => void handleMultiTopicsChosen(topicIds)}
         />
       </div>
     );

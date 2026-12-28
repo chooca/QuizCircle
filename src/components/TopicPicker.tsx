@@ -1,5 +1,14 @@
-import React from 'react';
-import { Shuffle, Layers, Sparkles, ArrowRight } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Shuffle,
+  Layers,
+  Sparkles,
+  ArrowRight,
+  Check,
+  ListChecks,
+  X,
+} from 'lucide-react';
+import { APP_CONFIG } from '../config';
 import type { Topic } from '../types';
 
 interface TopicPickerProps {
@@ -8,6 +17,7 @@ interface TopicPickerProps {
   title?: string;
   subtitle?: string;
   onSelect: (topicId: string | null, topicName: string) => void;
+  onSelectMulti?: (topicIds: string[], label: string) => void;
   disabled?: boolean;
 }
 
@@ -28,15 +38,22 @@ function isSpecialTopic(name: string): boolean {
   return SPECIAL_TOPIC_NAMES.some((s) => s.toLowerCase() === norm);
 }
 
+const TARGET_MULTI_COUNT = APP_CONFIG.mixed8TopicCount;
+
 export const TopicPicker: React.FC<TopicPickerProps> = ({
   topics,
   minQuestions = 3,
   title = 'Thema wählen',
-  subtitle = 'Wähle ein einzelnes Thema (1.0× Punkte) oder gemischte Fragen (1.5× Bonus).',
+  subtitle = 'Einzelthema (1.0×), Mix aus 8 Themen (1.2×) oder alle Themen gemischt (1.5×).',
   onSelect,
+  onSelectMulti,
   disabled = false,
 }) => {
+  const [multiMode, setMultiMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
   const totalQuestions = topics.reduce((sum, t) => sum + t.question_count, 0);
+  const canUseMulti = Boolean(onSelectMulti) && topics.length >= TARGET_MULTI_COUNT;
 
   const specialTopics = topics
     .filter((t) => isSpecialTopic(t.name))
@@ -50,6 +67,145 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
     .filter((t) => !isSpecialTopic(t.name))
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
+  const toggleTopic = (id: string) => {
+    setSelectedIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= TARGET_MULTI_COUNT) return prev;
+      return [...prev, id];
+    });
+  };
+
+  const handlePickRandom8 = () => {
+    const shuffled = [...topics].sort(() => Math.random() - 0.5);
+    setSelectedIds(shuffled.slice(0, TARGET_MULTI_COUNT).map((t) => t.id));
+  };
+
+  const handleStartMulti = () => {
+    if (!onSelectMulti || selectedIds.length !== TARGET_MULTI_COUNT) return;
+    onSelectMulti(selectedIds, `Mix (${TARGET_MULTI_COUNT} Themen)`);
+  };
+
+  const renderTopicButton = (topic: Topic, isSpecial: boolean) => {
+    const isChecked = selectedIds.includes(topic.id);
+    const enough = topic.question_count >= minQuestions;
+    const isBlocked = multiMode
+      ? disabled || (!isChecked && selectedIds.length >= TARGET_MULTI_COUNT)
+      : disabled || !enough;
+
+    const handleClick = () => {
+      if (multiMode) {
+        toggleTopic(topic.id);
+      } else {
+        onSelect(topic.id, topic.name);
+      }
+    };
+
+    if (isSpecial) {
+      return (
+        <button
+          key={topic.id}
+          type="button"
+          disabled={isBlocked}
+          onClick={handleClick}
+          className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+            multiMode && isChecked
+              ? 'border-brand bg-brand-soft/45 ring-2 ring-brand/30'
+              : 'border-amber-300/80 bg-accent-soft/45 hover:border-accent hover:bg-accent-soft/75'
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition-colors ${
+                multiMode && isChecked
+                  ? 'bg-brand'
+                  : 'bg-accent group-hover:bg-accent-hover'
+              }`}
+            >
+              {multiMode && isChecked ? (
+                <Check className="h-5 w-5" strokeWidth={2.5} />
+              ) : (
+                <Sparkles className="h-5 w-5" strokeWidth={2} />
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="truncate text-sm font-bold text-ink">{topic.name}</span>
+                <span className="rounded-full bg-amber-200/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                  Spezial
+                </span>
+              </div>
+              <div className="mt-0.5 text-xs text-amber-900/75">
+                {topic.question_count} Fragen{multiMode ? '' : ' • 1.0× Punkte'}
+              </div>
+            </div>
+          </div>
+          {multiMode ? (
+            <span
+              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                isChecked
+                  ? 'border-brand bg-brand text-white'
+                  : 'border-amber-400 bg-white'
+              }`}
+            >
+              {isChecked && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+            </span>
+          ) : (
+            <ArrowRight className="h-4 w-4 shrink-0 text-amber-700 transition-transform group-hover:translate-x-0.5" />
+          )}
+        </button>
+      );
+    }
+
+    return (
+      <button
+        key={topic.id}
+        type="button"
+        disabled={isBlocked}
+        onClick={handleClick}
+        className={`card group flex items-center justify-between gap-3 p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+          multiMode && isChecked
+            ? 'border-brand bg-brand-soft/45 ring-2 ring-brand/30'
+            : 'hover:border-brand/50 hover:bg-brand-soft/20'
+        }`}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+              multiMode && isChecked
+                ? 'bg-brand text-white'
+                : 'border border-borderline bg-white text-brand group-hover:bg-brand-soft/50'
+            }`}
+          >
+            {multiMode && isChecked ? (
+              <Check className="h-5 w-5" strokeWidth={2.5} />
+            ) : (
+              <Layers className="h-5 w-5" strokeWidth={1.8} />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold text-ink">{topic.name}</div>
+            <div className="mt-0.5 text-xs text-ink-subtle">
+              {topic.question_count} Fragen{multiMode ? '' : ' • 1.0× Punkte'}
+            </div>
+          </div>
+        </div>
+        {multiMode ? (
+          <span
+            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+              isChecked
+                ? 'border-brand bg-brand text-white'
+                : 'border-slate-300 bg-white'
+            }`}
+          >
+            {isChecked && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+          </span>
+        ) : (
+          <ArrowRight className="h-4 w-4 shrink-0 text-ink-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
+        )}
+      </button>
+    );
+  };
+
   return (
     <div className="animate-fade-in">
       <div className="mb-4">
@@ -57,31 +213,118 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
         <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>
       </div>
 
-      {/* Mixed Topics Highlight */}
-      <button
-        type="button"
-        disabled={disabled || totalQuestions < minQuestions}
-        onClick={() => onSelect(null, 'Gemischte Fragen')}
-        className="card group mb-5 flex w-full items-center justify-between gap-4 border-brand/30 bg-brand-soft/30 p-4 text-left transition-colors hover:border-brand hover:bg-brand-soft/50 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
-            <Shuffle className="h-5 w-5" strokeWidth={2.1} />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-bold text-ink">Gemischte Fragen (Alle Themen)</span>
-              <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white">
-                1.5× Punkte
-              </span>
+      {/* Mode Highlight Cards */}
+      {!multiMode ? (
+        <div className="mb-5 space-y-2.5">
+          {/* All Mixed Topics Highlight */}
+          <button
+            type="button"
+            disabled={disabled || totalQuestions < minQuestions}
+            onClick={() => onSelect(null, 'Gemischte Fragen')}
+            className="card group flex w-full items-center justify-between gap-4 border-brand/30 bg-brand-soft/30 p-4 text-left transition-colors hover:border-brand hover:bg-brand-soft/50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+                <Shuffle className="h-5 w-5" strokeWidth={2.1} />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-ink">Gemischte Fragen (Alle Themen)</span>
+                  <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white">
+                    1.5× Punkte
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  Zufälliger Mix aus {totalQuestions} aktiven Fragen • +50 % Bonuspunkte
+                </p>
+              </div>
             </div>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Zufälliger Mix aus {totalQuestions} aktiven Fragen • +50 % Bonuspunkte
-            </p>
+            <ArrowRight className="h-5 w-5 shrink-0 text-brand transition-transform group-hover:translate-x-0.5" />
+          </button>
+
+          {/* 8 Selected Topics Mix Highlight */}
+          {canUseMulti && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                setSelectedIds([]);
+                setMultiMode(true);
+              }}
+              className="card group flex w-full items-center justify-between gap-4 border-amber-300/80 bg-accent-soft/35 p-4 text-left transition-colors hover:border-accent hover:bg-accent-soft/65 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-white">
+                  <ListChecks className="h-5 w-5" strokeWidth={2.1} />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-ink">
+                      Mix aus {TARGET_MULTI_COUNT} Kategorien
+                    </span>
+                    <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-white">
+                      1.2× Punkte
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    Wähle genau {TARGET_MULTI_COUNT} Lieblingskategorien • +20 % Bonuspunkte
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="h-5 w-5 shrink-0 text-amber-700 transition-transform group-hover:translate-x-0.5" />
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="sticky top-14 z-20 mb-5 rounded-2xl border border-brand/40 bg-white/95 p-3.5 shadow-sm backdrop-blur-sm md:top-16">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                <ListChecks className="h-4 w-4 text-brand" />
+                <span>
+                  {selectedIds.length} / {TARGET_MULTI_COUNT} Kategorien gewählt
+                </span>
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                  1.2×
+                </span>
+              </div>
+              <p className="text-[11px] text-ink-muted">
+                Tippe genau {TARGET_MULTI_COUNT} Themen unten an – egal ob Spezial oder Standard.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handlePickRandom8}
+                className="btn-secondary px-2.5 py-1.5 text-xs"
+              >
+                <Shuffle className="h-3.5 w-3.5" />
+                <span>8 zufällig</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMultiMode(false);
+                  setSelectedIds([]);
+                }}
+                className="btn-secondary px-2.5 py-1.5 text-xs"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>Abbrechen</span>
+              </button>
+              <button
+                type="button"
+                disabled={disabled || selectedIds.length !== TARGET_MULTI_COUNT}
+                onClick={handleStartMulti}
+                className="btn-primary px-3.5 py-1.5 text-xs"
+              >
+                <span>Starten</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         </div>
-        <ArrowRight className="h-5 w-5 shrink-0 text-brand transition-transform group-hover:translate-x-0.5" />
-      </button>
+      )}
 
       {/* Special Topics Section (before Standard Topics, visually accented) */}
       {specialTopics.length > 0 && (
@@ -93,36 +336,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
             </h3>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {specialTopics.map((topic) => {
-              const enough = topic.question_count >= minQuestions;
-              return (
-                <button
-                  key={topic.id}
-                  type="button"
-                  disabled={disabled || !enough}
-                  onClick={() => onSelect(topic.id, topic.name)}
-                  className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-300/80 bg-accent-soft/45 p-4 text-left transition-colors hover:border-accent hover:bg-accent-soft/75 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-white transition-colors group-hover:bg-accent-hover">
-                      <Sparkles className="h-5 w-5" strokeWidth={2} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate text-sm font-bold text-ink">{topic.name}</span>
-                        <span className="rounded-full bg-amber-200/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
-                          Spezial
-                        </span>
-                      </div>
-                      <div className="mt-0.5 text-xs text-amber-900/75">
-                        {topic.question_count} Fragen • 1.0× Punkte
-                      </div>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-amber-700 transition-transform group-hover:translate-x-0.5" />
-                </button>
-              );
-            })}
+            {specialTopics.map((topic) => renderTopicButton(topic, true))}
           </div>
         </section>
       )}
@@ -141,31 +355,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
             </h3>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {standardTopics.map((topic) => {
-              const enough = topic.question_count >= minQuestions;
-              return (
-                <button
-                  key={topic.id}
-                  type="button"
-                  disabled={disabled || !enough}
-                  onClick={() => onSelect(topic.id, topic.name)}
-                  className="card group flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-brand/50 hover:bg-brand-soft/20 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-borderline text-brand transition-colors group-hover:bg-brand-soft/50">
-                      <Layers className="h-5 w-5" strokeWidth={1.8} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-ink">{topic.name}</div>
-                      <div className="mt-0.5 text-xs text-ink-subtle">
-                        {topic.question_count} Fragen • 1.0× Punkte
-                      </div>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-ink-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
-                </button>
-              );
-            })}
+            {standardTopics.map((topic) => renderTopicButton(topic, false))}
           </div>
         </section>
       )}

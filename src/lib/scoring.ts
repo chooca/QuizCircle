@@ -23,7 +23,9 @@ export const DIFFICULTY_META: Record<
 };
 
 export function getModeMultiplier(mode: QuizMode): number {
-  return mode === 'mixed' ? APP_CONFIG.mixedMultiplier : APP_CONFIG.singleMultiplier;
+  if (mode === 'mixed') return APP_CONFIG.mixedMultiplier;
+  if (mode === 'mixed_8') return APP_CONFIG.mixed8Multiplier;
+  return APP_CONFIG.singleMultiplier;
 }
 
 export function formatGermanNumber(value: number): string {
