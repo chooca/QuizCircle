@@ -26,6 +26,7 @@ import type {
   QuizMode,
   QuizQuestion,
   ReferralPlayer,
+  StreakInfo,
   Topic,
 } from '../types';
 
@@ -208,7 +209,8 @@ export const api = {
     selectedOption: AnswerOption | null,
     elapsedMs: number,
     mode: QuizMode,
-    topicId: string | null
+    topicId: string | null,
+    mixedDifficulty = false
   ): Promise<AnswerSubmissionResult> {
     const { data, error } = await getSupabaseClient().rpc('submit_answer', {
       p_user_id: userId,
@@ -218,9 +220,26 @@ export const api = {
       p_mode: mode,
       p_topic_id: topicId,
       p_recovery_code: getAuthRecoveryCode(userId),
+      p_mixed_difficulty: mixedDifficulty,
     });
     if (error) handleError(error, 'Antwort konnte nicht gewertet werden.');
     return data as AnswerSubmissionResult;
+  },
+
+  async getMyStreak(userId: string): Promise<StreakInfo> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_streak', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Streak-Status konnte nicht geladen werden.');
+    const payload = (data ?? {}) as Partial<StreakInfo>;
+    return {
+      current_streak: Number(payload.current_streak ?? 0),
+      progress_in_block: Number(payload.progress_in_block ?? 0),
+      block_points: Number(payload.block_points ?? 0),
+      best_streak: Number(payload.best_streak ?? 0),
+      total_streaks: Number(payload.total_streaks ?? 0),
+    };
   },
 
   // --- Highscores & Saisons ---

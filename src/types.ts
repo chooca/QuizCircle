@@ -52,6 +52,20 @@ export interface AnswerSubmissionResult {
   multiplier: number;
   speed_bonus: number;
   points_earned: number;
+  streak_current?: number;
+  streak_progress?: number;
+  streak_bonus?: number;
+  streak_triggered?: boolean;
+  streak_best?: number;
+  streak_count?: number;
+}
+
+export interface StreakInfo {
+  current_streak: number;
+  progress_in_block: number;
+  block_points: number;
+  best_streak: number;
+  total_streaks: number;
 }
 
 export interface RecordedAnswer {

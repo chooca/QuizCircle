@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trophy, RotateCcw, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Trophy, RotateCcw, ArrowLeft, CheckCircle2, Flame } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
 import { formatGermanNumber } from '../lib/scoring';
@@ -17,6 +17,7 @@ import type {
   QuizMode,
   QuizQuestion,
   RecordedAnswer,
+  StreakInfo,
   Topic,
 } from '../types';
 
@@ -28,6 +29,7 @@ type SoloPhase = 'pick' | 'playing' | 'summary';
 
 export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
   const [topics, setTopics] = useState<Topic[]>([]);
+  const [streakInfo, setStreakInfo] = useState<StreakInfo | null>(null);
   const [loadingTopics, setLoadingTopics] = useState(true);
   const [phase, setPhase] = useState<SoloPhase>('pick');
 
@@ -46,8 +48,12 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
   useEffect(() => {
     const load = async () => {
       try {
-        const list = await api.getTopics();
+        const [list, streak] = await Promise.all([
+          api.getTopics(),
+          api.getMyStreak(player.id).catch(() => null),
+        ]);
         setTopics(list);
+        if (streak) setStreakInfo(streak);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Themen konnten nicht geladen werden.');
       } finally {
@@ -55,19 +61,23 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
       }
     };
     void load();
-  }, []);
+  }, [player.id]);
 
   const startRound = async (topicId: string | null, topicName: string) => {
     setError(null);
     setLoadingRound(true);
     try {
-      const pool = await api.getUnplayedQuestions(
-        player.id,
-        topicId,
-        APP_CONFIG.soloQuestionCount,
-        selectedDifficulty,
-        null
-      );
+      const [pool, freshStreak] = await Promise.all([
+        api.getUnplayedQuestions(
+          player.id,
+          topicId,
+          APP_CONFIG.soloQuestionCount,
+          selectedDifficulty,
+          null
+        ),
+        api.getMyStreak(player.id).catch(() => null),
+      ]);
+      if (freshStreak) setStreakInfo(freshStreak);
       if (pool.questions.length === 0) {
         setError(
           `In dieser Kategorie gibt es aktuell keine Fragen für „${getDifficultyFilterLabel(selectedDifficulty)}“. Bitte wähle eine andere Stufe oder Kategorie.`
@@ -124,10 +134,12 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
     results?: AnswerSubmissionResult[]
   ) => {
     setSummaryResults(results ?? []);
+    void api.getMyStreak(player.id).then(setStreakInfo).catch(() => undefined);
     setPhase('summary');
   };
 
   if (phase === 'playing') {
+    const isStreakEligible = mode === 'mixed' && selectedDifficulty === null;
     return (
       <QuizEngine
         userId={player.id}
@@ -137,6 +149,8 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
         topicLabel={selectedTopicLabel}
         poolReset={poolReset}
         submitPerQuestion={true}
+        isStreakEligible={isStreakEligible}
+        initialStreak={streakInfo}
         onComplete={handleComplete}
         onCancel={() => setPhase('pick')}
       />
@@ -147,6 +161,7 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
     const totalPoints = summaryResults.reduce((s, r) => s + r.points_earned, 0);
     const correctCount = summaryResults.filter((r) => r.is_correct).length;
     const speedBonusTotal = summaryResults.reduce((s, r) => s + r.speed_bonus, 0);
+    const streakBonusTotal = summaryResults.reduce((s, r) => s + (r.streak_bonus ?? 0), 0);
 
     return (
       <div className="mx-auto max-w-lg animate-fade-in">
@@ -167,7 +182,7 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
           <div className="mt-6 grid grid-cols-3 gap-3">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
               <div className="text-2xl font-extrabold tabular-nums text-brand">
-                {formatGermanNumber(totalPoints)}
+                {formatGermanNumber(totalPoints + streakBonusTotal)}
               </div>
               <div className="mt-0.5 text-[11px] font-medium text-ink-subtle">Punkte</div>
             </div>
@@ -184,6 +199,13 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
               <div className="mt-0.5 text-[11px] font-medium text-ink-subtle">Speed-Bonus</div>
             </div>
           </div>
+
+          {streakBonusTotal > 0 && (
+            <div className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-amber-300/70 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-800 dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-200">
+              <Flame className="h-4 w-4 text-amber-500" />
+              <span>Streak-Bonus in dieser Runde: +{formatGermanNumber(streakBonusTotal)} P. (+25 %)</span>
+            </div>
+          )}
 
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
             <button
@@ -243,6 +265,17 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
           onChange={setSelectedDifficulty}
           disabled={loadingRound}
         />
+        {selectedDifficulty === null && (
+          <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-200">
+            <Flame className="h-4 w-4 shrink-0 text-amber-500" />
+            <span>
+              <strong>Streak-Modus aktiv</strong> bei „Gemischte Fragen (Alle Themen)“: Alle 5 Richtigen in Folge gibt es <strong>+25 % Extrapunkte</strong> auf die 5er-Serie!
+              {streakInfo && streakInfo.current_streak > 0 && (
+                <> (Aktuell: <strong>{streakInfo.progress_in_block}/5</strong>)</>
+              )}
+            </span>
+          </div>
+        )}
       </section>
 
       {error && (

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle } from 'lucide-react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
-import type { HeartsSummary, PlayerProfile } from '../types';
+import type { HeartsSummary, PlayerProfile, StreakInfo } from '../types';
 
 interface ProfileModalProps {
   player: PlayerProfile;
@@ -28,13 +28,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [localHearts, setLocalHearts] = useState<HeartsSummary | null>(heartsSummary ?? null);
+  const [streakInfo, setStreakInfo] = useState<StreakInfo | null>(null);
 
   useEffect(() => {
     let active = true;
-    const syncHearts = async () => {
+    const syncProfileData = async () => {
       try {
-        const fresh = await api.getMyHearts(player.id);
+        const [fresh, streak] = await Promise.all([
+          api.getMyHearts(player.id),
+          api.getMyStreak(player.id).catch(() => null),
+        ]);
         if (!active) return;
+        if (streak) setStreakInfo(streak);
         setLocalHearts(fresh);
         if (fresh.unread_count > 0) {
           await api.markHeartsRead(player.id);
@@ -50,10 +55,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           onHeartsRead?.(fresh);
         }
       } catch {
-        // Keep cached hearts silently
+        // Keep cached data silently
       }
     };
-    void syncHearts();
+    void syncProfileData();
     return () => {
       active = false;
     };
@@ -419,6 +424,39 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </div>
             </form>
           )}
+        </div>
+
+        {/* 🔥 Mixed-Streak */}
+        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/40 dark:bg-amber-950/40">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+              <Flame className="h-3.5 w-3.5 text-amber-500" />
+              <span>Mixed-Streak (Solo)</span>
+            </div>
+            <span className="text-[11px] font-semibold text-amber-800/80 dark:text-amber-200/80 tabular-nums">
+              {streakInfo?.progress_in_block ?? 0}/5 zum Bonus
+            </span>
+          </div>
+          <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg border border-amber-200/80 bg-white/90 px-2 py-2 dark:border-amber-500/30 dark:bg-slate-900/60">
+              <div className="text-lg font-extrabold tabular-nums text-amber-600 dark:text-amber-300">
+                {streakInfo?.current_streak ?? 0}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">Aktuell</div>
+            </div>
+            <div className="rounded-lg border border-amber-200/80 bg-white/90 px-2 py-2 dark:border-amber-500/30 dark:bg-slate-900/60">
+              <div className="text-lg font-extrabold tabular-nums text-ink">
+                {streakInfo?.best_streak ?? 0}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">Bestwert</div>
+            </div>
+            <div className="rounded-lg border border-amber-200/80 bg-white/90 px-2 py-2 dark:border-amber-500/30 dark:bg-slate-900/60">
+              <div className="text-lg font-extrabold tabular-nums text-brand">
+                {streakInfo?.total_streaks ?? 0}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">5er-Streaks</div>
+            </div>
+          </div>
         </div>
 
         {/* ❤️ Herzen-History */}

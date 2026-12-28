@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Info,
   RotateCcw,
+  Flame,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { DIFFICULTY_META } from '../lib/scoring';
@@ -17,6 +18,7 @@ import type {
   QuizMode,
   QuizQuestion,
   RecordedAnswer,
+  StreakInfo,
 } from '../types';
 
 interface QuizEngineProps {
@@ -28,6 +30,9 @@ interface QuizEngineProps {
   poolReset?: boolean;
   /** If true, submits each answer immediately via RPC (Solo mode). If false, validates locally at end via duel RPC. */
   submitPerQuestion?: boolean;
+  /** If true, enables cross-round Solo Mixed streak tracking (+25% bonus every 5 correct in a row). */
+  isStreakEligible?: boolean;
+  initialStreak?: StreakInfo | null;
   onComplete: (answers: RecordedAnswer[], results?: AnswerSubmissionResult[]) => Promise<void> | void;
   onCancel?: () => void;
 }
@@ -42,6 +47,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   topicLabel,
   poolReset = false,
   submitPerQuestion = true,
+  isStreakEligible = false,
+  initialStreak = null,
   onComplete,
   onCancel,
 }) => {
@@ -53,6 +60,12 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   const [recordedAnswers, setRecordedAnswers] = useState<RecordedAnswer[]>([]);
   const [finishing, setFinishing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [liveStreakProgress, setLiveStreakProgress] = useState<number>(
+    initialStreak?.progress_in_block ?? 0
+  );
+  const [liveStreakCurrent, setLiveStreakCurrent] = useState<number>(
+    initialStreak?.current_streak ?? 0
+  );
 
   const startTimeRef = useRef<number>(Date.now());
   const lockedRef = useRef<boolean>(false);
@@ -127,9 +140,14 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         option,
         elapsedMs,
         mode,
-        topicId
+        topicId,
+        isStreakEligible
       );
       setCurrentResult(result);
+      if (isStreakEligible && typeof result.streak_progress === 'number') {
+        setLiveStreakProgress(result.streak_progress);
+        setLiveStreakCurrent(result.streak_current ?? 0);
+      }
       setRecordedAnswers((prev) => [
         ...prev,
         {
@@ -235,6 +253,15 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           {mode === 'mixed' && (
             <span className="shrink-0 rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-dark sm:text-[11px]">
               1.5×
+            </span>
+          )}
+          {isStreakEligible && (
+            <span
+              className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-amber-300/70 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 tabular-nums dark:border-amber-500/40 dark:bg-amber-950/60 dark:text-amber-300 sm:text-[11px]"
+              title={`Aktuelle Serie: ${liveStreakCurrent} in Folge (+25 % Bonus alle 5 Richtige)`}
+            >
+              <Flame className="h-3 w-3 text-amber-500" />
+              {liveStreakProgress}/5
             </span>
           )}
           {mode === 'mixed_8' && (
@@ -393,6 +420,15 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                 </span>
               </div>
             </div>
+
+            {currentResult.streak_triggered && (currentResult.streak_bonus ?? 0) > 0 && (
+              <div className="flex items-center gap-2 rounded-xl border border-amber-300/80 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 dark:border-amber-500/45 dark:bg-amber-950/60 dark:text-amber-200 animate-fade-in">
+                <Flame className="h-4 w-4 shrink-0 text-amber-500" />
+                <span>
+                  Streak geschafft ({currentResult.streak_current} in Folge)! +{currentResult.streak_bonus} Extrapunkte (+25 % auf die 5er-Serie)
+                </span>
+              </div>
+            )}
 
             {currentResult.explanation && (
               <div className="flex items-start gap-2 rounded-xl bg-slate-50 p-2.5 text-xs leading-relaxed text-ink-muted">
