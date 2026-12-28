@@ -122,9 +122,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white">
               <Zap className="h-5 w-5" strokeWidth={2.2} />
             </div>
-            <h2 className="text-lg font-bold text-ink">Schnellrunde (Solo)</h2>
+            <h2 className="text-lg font-bold text-ink">Solo</h2>
             <p className="mt-1 text-sm text-ink-muted">
-              6 Fragen sofort ohne Wartezeit spielen. Gemischte Themen bringen 1.5× Punkte!
+              6 Fragen sofort ohne Wartezeit spielen. Gemischte Themen bringen 1.2× bzw. 1.5× Punkte!
             </p>
           </div>
           <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand">

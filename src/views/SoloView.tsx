@@ -226,7 +226,7 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
-          <h1 className="text-xl font-extrabold text-ink">Schnellrunde (Solo)</h1>
+          <h1 className="text-xl font-extrabold text-ink">Solo</h1>
           <p className="text-xs text-ink-muted">
             {APP_CONFIG.soloQuestionCount} Fragen • {APP_CONFIG.questionTimeLimitSec} Sekunden Zeit pro Frage
           </p>
