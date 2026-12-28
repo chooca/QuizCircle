@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Zap, Swords, Trophy, ArrowRight, Clock, UserPlus, BellRing, MessageSquarePlus } from 'lucide-react';
+import { Zap, Swords, Trophy, ArrowRight, Clock, BellRing, MessageSquarePlus } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import type { Duel, LeaderboardEntry, PlayerProfile } from '../types';
@@ -8,14 +8,12 @@ import type { Duel, LeaderboardEntry, PlayerProfile } from '../types';
 interface HomeViewProps {
   player: PlayerProfile;
   onDuelsChanged?: (turnCount: number) => void;
-  onOpenInvite?: () => void;
   onOpenFeedback?: () => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   player,
   onDuelsChanged,
-  onOpenInvite,
   onOpenFeedback,
 }) => {
   const [duels, setDuels] = useState<Duel[]>([]);
@@ -64,25 +62,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Greeting */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-            Hallo {player.name}
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Bereit für eine schnelle Solo-Runde oder ein neues Duell?
-          </p>
-        </div>
-        {onOpenInvite && (
-          <button
-            type="button"
-            onClick={onOpenInvite}
-            className="btn-secondary px-3.5 py-2 text-xs"
-          >
-            <UserPlus className="h-4 w-4 text-brand" />
-            <span>Freunde einladen</span>
-          </button>
-        )}
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+          Hallo {player.name}
+        </h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Bereit für eine schnelle Solo-Runde oder ein neues Duell?
+        </p>
       </div>
 
       {/* Urgent 24h Duel Close Warnings */}
@@ -119,11 +105,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
           className="card group flex flex-col justify-between border-brand/25 bg-white p-5 transition-colors hover:border-brand hover:bg-brand-soft/15"
         >
           <div>
-            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white">
-              <Zap className="h-5 w-5" strokeWidth={2.2} />
+            <div className="mb-2.5 flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+                <Zap className="h-5 w-5" strokeWidth={2.2} />
+              </div>
+              <h2 className="text-lg font-bold text-ink">Solo</h2>
             </div>
-            <h2 className="text-lg font-bold text-ink">Solo</h2>
-            <p className="mt-1 text-sm text-ink-muted">
+            <p className="text-sm text-ink-muted">
               6 Fragen sofort ohne Wartezeit spielen. Gemischte Themen bringen 1.2× bzw. 1.5× Punkte!
             </p>
           </div>
@@ -138,18 +126,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
           className="card group flex flex-col justify-between p-5 transition-colors hover:border-brand/50 hover:bg-brand-soft/15"
         >
           <div>
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white">
-                <Swords className="h-5 w-5" strokeWidth={2.1} />
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+                  <Swords className="h-5 w-5" strokeWidth={2.1} />
+                </div>
+                <h2 className="text-lg font-bold text-ink">Duell (1:1)</h2>
               </div>
               {myTurns.length > 0 && (
-                <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-white">
+                <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-white">
                   {myTurns.length} offen
                 </span>
               )}
             </div>
-            <h2 className="text-lg font-bold text-ink">Duell (1:1)</h2>
-            <p className="mt-1 text-sm text-ink-muted">
+            <p className="text-sm text-ink-muted">
               Individuell (3×5), Rundreise (3×5 Zufall) oder Blitz-Duell (1×8). +25 Bonus für den Sieg.
             </p>
           </div>

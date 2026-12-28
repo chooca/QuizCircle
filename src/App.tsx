@@ -116,7 +116,6 @@ export const App: React.FC = () => {
               <HomeView
                 player={player}
                 onDuelsChanged={handleDuelsChanged}
-                onOpenInvite={() => setInviteOpen(true)}
                 onOpenFeedback={() => setFeedbackOpen(true)}
               />
             }
