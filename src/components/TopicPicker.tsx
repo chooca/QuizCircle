@@ -19,6 +19,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Alltag & Kurioses',
   'Quiz for Kids',
   'Kneipenquiz',
+  'Weltreise',
   'Werbung & Marken-Mythen',
 ];
 
