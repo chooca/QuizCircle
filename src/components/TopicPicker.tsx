@@ -251,10 +251,10 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
                 setSelectedIds([]);
                 setMultiMode(true);
               }}
-              className="card group flex w-full items-center justify-between gap-4 border-amber-300/80 bg-accent-soft/35 p-4 text-left transition-colors hover:border-accent hover:bg-accent-soft/65 disabled:cursor-not-allowed disabled:opacity-50"
+              className="card group flex w-full items-center justify-between gap-4 border-brand/30 bg-brand-soft/30 p-4 text-left transition-colors hover:border-brand hover:bg-brand-soft/50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <div className="flex items-center gap-3.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-white">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
                   <ListChecks className="h-5 w-5" strokeWidth={2.1} />
                 </div>
                 <div>
@@ -262,7 +262,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
                     <span className="font-bold text-ink">
                       Mix aus {TARGET_MULTI_COUNT} Kategorien
                     </span>
-                    <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-white">
+                    <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white">
                       1.2× Punkte
                     </span>
                   </div>
@@ -271,7 +271,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
                   </p>
                 </div>
               </div>
-              <ArrowRight className="h-5 w-5 shrink-0 text-amber-700 transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight className="h-5 w-5 shrink-0 text-brand transition-transform group-hover:translate-x-0.5" />
             </button>
           )}
         </div>
