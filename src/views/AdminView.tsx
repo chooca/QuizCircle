@@ -1439,8 +1439,8 @@ export const AdminView: React.FC = () => {
                     key={u.id}
                     className="rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-bold text-ink">{u.name}</span>
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums">
@@ -1451,29 +1451,29 @@ export const AdminView: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-                          <span className="inline-flex items-center gap-1">
-                            <Mail className="h-3.5 w-3.5 text-ink-subtle" />
+                        <div className="flex flex-col gap-1 text-xs text-ink-muted sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Mail className="h-3.5 w-3.5 shrink-0 text-ink-subtle" />
                             {u.email ? (
-                              <>
-                                <span>{u.email}</span>
+                              <span className="truncate">
+                                {u.email}
                                 {u.email_opt_in && (
-                                  <span className="ml-1 rounded-full bg-correct-soft px-1.5 py-0.5 text-[10px] font-semibold text-correct">
+                                  <span className="ml-1.5 rounded-full bg-correct-soft px-1.5 py-0.5 text-[10px] font-semibold text-correct">
                                     Opt-in
                                   </span>
                                 )}
-                              </>
+                              </span>
                             ) : (
                               <span className="text-ink-subtle">Keine E-Mail hinterlegt</span>
                             )}
                           </span>
-                          <span className="text-slate-300">•</span>
+                          <span className="hidden text-slate-300 sm:inline">•</span>
                           <span className="text-[11px] text-ink-subtle">
                             Seit {formatGermanDate(u.created_at)}
                           </span>
                           {u.last_active_at && (
                             <>
-                              <span className="text-slate-300">•</span>
+                              <span className="hidden text-slate-300 sm:inline">•</span>
                               <span className="text-[11px] text-ink-muted">
                                 Zuletzt aktiv: {formatGermanDate(u.last_active_at)}
                               </span>
@@ -1481,22 +1481,22 @@ export const AdminView: React.FC = () => {
                           )}
                           {u.invited_by_name && (
                             <>
-                              <span className="text-slate-300">•</span>
+                              <span className="hidden text-slate-300 sm:inline">•</span>
                               <span className="text-[11px] font-medium text-brand-dark">
                                 Eingeladen von: {u.invited_by_name}
                               </span>
                             </>
                           )}
                           {(u.invited_count ?? 0) > 0 && (
-                            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-brand-dark">
+                            <span className="w-fit rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-brand-dark">
                               Hat {u.invited_count} eingeladen
                             </span>
                           )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs">
-                            <KeyRound className="h-3.5 w-3.5 text-ink-subtle" />
+                          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs">
+                            <KeyRound className="h-3.5 w-3.5 shrink-0 text-ink-subtle" />
                             <code className="font-mono font-bold tracking-wider text-ink">
                               {u.recovery_code}
                             </code>
@@ -1504,7 +1504,7 @@ export const AdminView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => void handleCopyRecoveryCode(u)}
-                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-ink-muted hover:bg-slate-100 hover:text-ink"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-ink-muted hover:bg-slate-100 hover:text-ink"
                           >
                             {copiedCodeId === u.id ? (
                               <>
@@ -1522,7 +1522,7 @@ export const AdminView: React.FC = () => {
                       </div>
 
                       {/* Actions */}
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5 sm:border-t-0 sm:pt-0">
                         <button
                           type="button"
                           disabled={loading}
