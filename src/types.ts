@@ -109,6 +109,7 @@ export interface Duel {
   opponent_name: string;
   status: 'pending' | 'active' | 'completed' | 'aborted';
   duel_mode?: DuelModeKey;
+  difficulty?: DifficultyKey | null;
   total_rounds?: number;
   questions_per_round?: number;
   current_round: number;
@@ -137,6 +138,7 @@ export interface DuelRoundStartPayload {
   topic_id: string | null;
   topic_name: string;
   mode: QuizMode;
+  difficulty?: DifficultyKey | null;
   pool_reset: boolean;
   questions: QuizQuestion[];
 }

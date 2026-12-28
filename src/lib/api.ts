@@ -5,6 +5,7 @@ import type {
   AdminUser,
   AnswerOption,
   AnswerSubmissionResult,
+  DifficultyKey,
   Duel,
   DuelModeKey,
   DuelRoundAnswer,
@@ -149,12 +150,14 @@ export const api = {
   async getUnplayedQuestions(
     userId: string,
     topicId: string | null,
-    limit: number
+    limit: number,
+    difficulty: DifficultyKey | null = null
   ): Promise<{ questions: QuizQuestion[]; pool_reset: boolean }> {
     const { data, error } = await getSupabaseClient().rpc('get_unplayed_questions', {
       p_user_id: userId,
       p_topic_id: topicId,
       p_limit: limit,
+      p_difficulty: difficulty,
     });
     if (error) handleError(error, 'Fragen konnten nicht geladen werden.');
     const payload = data as { questions?: QuizQuestion[]; pool_reset?: boolean };
@@ -250,7 +253,8 @@ export const api = {
     opponentId: string,
     duelMode: DuelModeKey = 'custom',
     totalRounds = 3,
-    questionsPerRound = 5
+    questionsPerRound = 5,
+    difficulty: DifficultyKey | null = null
   ): Promise<void> {
     const { error } = await getSupabaseClient().rpc('create_duel', {
       p_challenger_id: challengerId,
@@ -258,6 +262,7 @@ export const api = {
       p_duel_mode: duelMode,
       p_total_rounds: totalRounds,
       p_questions_per_round: questionsPerRound,
+      p_difficulty: difficulty,
     });
     if (error) handleError(error, 'Duell konnte nicht gestartet werden.');
   },

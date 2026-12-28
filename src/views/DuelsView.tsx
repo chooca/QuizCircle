@@ -26,6 +26,11 @@ import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { TopicPicker } from '../components/TopicPicker';
+import {
+  DifficultyPicker,
+  getDifficultyFilterLabel,
+  type DifficultyChoice,
+} from '../components/DifficultyPicker';
 import { QuizEngine } from '../components/QuizEngine';
 import type {
   Duel,
@@ -134,6 +139,7 @@ function formatRemainingDuration(isoDeadline?: string | null): string {
 export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) => {
   const [mode, setMode] = useState<DuelViewMode>('list');
   const [selectedDuelMode, setSelectedDuelMode] = useState<Exclude<DuelModeKey, 'classic'>>('custom');
+  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyChoice>(null);
   const [duels, setDuels] = useState<Duel[]>([]);
   const [players, setPlayers] = useState<PublicPlayer[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -201,10 +207,11 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
         opponentId,
         cfg.key,
         cfg.rounds,
-        cfg.questionsPerRound
+        cfg.questionsPerRound,
+        selectedDifficulty
       );
       setNotice(
-        `Duell-Aufforderung (${cfg.label} • ${cfg.shortDesc}) gesendet! Sobald dein Gegner annimmt, könnt ihr beide sofort loslegen.`
+        `Duell-Aufforderung (${cfg.label} • ${cfg.shortDesc} • ${getDifficultyFilterLabel(selectedDifficulty)}) gesendet! Sobald dein Gegner annimmt, könnt ihr beide sofort loslegen.`
       );
       await loadData();
       setMode('list');
@@ -623,7 +630,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
           <div>
             <h1 className="text-xl font-extrabold text-ink">Neues Duell starten</h1>
             <p className="text-xs text-ink-muted">
-              1. Modus wählen → 2. Gegner herausfordern
+              1. Modus → 2. Schwierigkeit → 3. Gegner herausfordern
             </p>
           </div>
         </div>
@@ -681,10 +688,22 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
           </div>
         </section>
 
+        {/* Difficulty Selector */}
+        <section className="space-y-2">
+          <div className="text-xs font-bold uppercase tracking-wide text-ink-subtle">
+            2. Schwierigkeitsgrad festlegen (gilt für beide Spieler)
+          </div>
+          <DifficultyPicker
+            value={selectedDifficulty}
+            onChange={setSelectedDifficulty}
+            disabled={busy}
+          />
+        </section>
+
         {/* Opponent Picker */}
         <section className="space-y-2">
           <div className="text-xs font-bold uppercase tracking-wide text-ink-subtle">
-            2. Gegner auswählen
+            3. Gegner auswählen
           </div>
           {players.length === 0 ? (
             <div className="card p-8 text-center text-sm text-ink-muted">
@@ -805,6 +824,10 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
               {pendingDuels.map((duel) => {
                 const isChallenger = duel.challenger_id === player.id;
                 const opponentName = isChallenger ? duel.opponent_name : duel.challenger_name;
+                const totalR = getDuelTotalRounds(duel);
+                const qPerR = getDuelQuestionsPerRound(duel);
+                const modeLabel = getDuelModeLabel(duel.duel_mode);
+                const diffLabel = getDifficultyFilterLabel(duel.difficulty);
 
                 return (
                   <div key={duel.id} className="card border-amber-200/80 bg-amber-50/30 p-4">
@@ -820,10 +843,18 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                             {isChallenger ? 'Wartet auf Annahme' : 'Neu'}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-ink-muted">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                          <span className="rounded-md border border-borderline bg-white px-2 py-0.5 text-ink">
+                            {modeLabel} ({totalR}×{qPerR})
+                          </span>
+                          <span className="rounded-md border border-brand/30 bg-brand-soft/60 px-2 py-0.5 text-brand-dark">
+                            Stufe: {diffLabel}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs text-ink-muted">
                           {isChallenger
                             ? 'Du kannst die Aufforderung zurückziehen, solange sie noch nicht angenommen wurde.'
-                            : 'Nimm das Duell an – danach könnt ihr beide alle 4 Runden sofort durchspielen.'}
+                            : `${opponentName} hat Modus & Schwierigkeitsgrad gewählt – ihr bekommt exakt dieselben Fragen. Möchtest du annehmen?`}
                         </p>
                       </div>
 
@@ -961,6 +992,11 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
                             {modeLabel} ({totalR}×{qPerR})
                           </span>
+                          {duel.difficulty && (
+                            <span className="rounded-full border border-brand/30 bg-brand-soft/60 px-2 py-0.5 text-[11px] font-semibold text-brand-dark">
+                              {getDifficultyFilterLabel(duel.difficulty)}
+                            </span>
+                          )}
                           <span
                             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                               myNext !== null

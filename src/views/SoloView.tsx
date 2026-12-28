@@ -5,6 +5,11 @@ import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
 import { formatGermanNumber } from '../lib/scoring';
 import { TopicPicker } from '../components/TopicPicker';
+import {
+  DifficultyPicker,
+  getDifficultyFilterLabel,
+  type DifficultyChoice,
+} from '../components/DifficultyPicker';
 import { QuizEngine } from '../components/QuizEngine';
 import type {
   AnswerSubmissionResult,
@@ -26,6 +31,7 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
   const [loadingTopics, setLoadingTopics] = useState(true);
   const [phase, setPhase] = useState<SoloPhase>('pick');
 
+  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyChoice>(null);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [selectedTopicLabel, setSelectedTopicLabel] = useState('Gemischte Fragen');
   const [mode, setMode] = useState<QuizMode>('mixed');
@@ -57,10 +63,13 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
       const pool = await api.getUnplayedQuestions(
         player.id,
         topicId,
-        APP_CONFIG.soloQuestionCount
+        APP_CONFIG.soloQuestionCount,
+        selectedDifficulty
       );
       if (pool.questions.length === 0) {
-        setError('In diesem Thema sind aktuell noch keine Fragen hinterlegt.');
+        setError(
+          `In dieser Kategorie gibt es aktuell keine Fragen für „${getDifficultyFilterLabel(selectedDifficulty)}“. Bitte wähle eine andere Stufe oder Kategorie.`
+        );
         return;
       }
       setSelectedTopicId(topicId);
@@ -113,7 +122,8 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
           </div>
           <h1 className="text-2xl font-extrabold text-ink">Runde abgeschlossen!</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            {selectedTopicLabel} {mode === 'mixed' ? '• 1.5× Multiplikator' : ''}
+            {selectedTopicLabel} • {getDifficultyFilterLabel(selectedDifficulty)}
+            {mode === 'mixed' ? ' • 1.5× Multiplikator' : ''}
           </p>
 
           <div className="mt-6 grid grid-cols-3 gap-3">
@@ -180,6 +190,18 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
           </p>
         </div>
       </div>
+
+      {/* Difficulty Selector */}
+      <section className="space-y-2">
+        <div className="text-xs font-bold uppercase tracking-wide text-ink-subtle">
+          Schwierigkeitsgrad wählen
+        </div>
+        <DifficultyPicker
+          value={selectedDifficulty}
+          onChange={setSelectedDifficulty}
+          disabled={loadingRound}
+        />
+      </section>
 
       {error && (
         <div className="rounded-xl border border-red-200 bg-wrong-soft px-4 py-3 text-sm text-wrong">
