@@ -17,6 +17,8 @@ export interface PublicPlayer {
   id: string;
   name: string;
   created_at: string;
+  last_active_at?: string | null;
+  is_online?: boolean;
 }
 
 export interface Topic {

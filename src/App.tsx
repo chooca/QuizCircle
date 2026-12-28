@@ -99,8 +99,24 @@ export const App: React.FC = () => {
       }
     };
     void syncPlayer();
+
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void api.touchPlayerActivity(player.id);
+      }
+    }, 120_000);
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void api.touchPlayerActivity(player.id);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
     return () => {
       active = false;
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player?.id]);
