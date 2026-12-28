@@ -9,6 +9,10 @@ import type {
   DuelModeKey,
   DuelRoundAnswer,
   DuelRoundStartPayload,
+  FeedbackCategory,
+  FeedbackItem,
+  FeedbackPriority,
+  FeedbackStatus,
   ImportQuestionDraft,
   InviteInfo,
   LeaderboardEntry,
@@ -525,5 +529,64 @@ export const api = {
     });
     if (error) handleError(error, 'Admin-Passwort konnte nicht geändert werden.');
     return Boolean(data);
+  },
+
+  // --- Wünsche & Verbesserungen ---
+  async submitFeedback(
+    userId: string,
+    category: FeedbackCategory,
+    message: string
+  ): Promise<FeedbackItem> {
+    const { data, error } = await getSupabaseClient().rpc('submit_feedback', {
+      p_user_id: userId,
+      p_category: category,
+      p_message: message,
+    });
+    if (error) handleError(error, 'Einreichung konnte nicht gesendet werden.');
+    return data as FeedbackItem;
+  },
+
+  async getMyFeedback(userId: string): Promise<FeedbackItem[]> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_feedback', {
+      p_user_id: userId,
+    });
+    if (error) handleError(error, 'Eigene Einreichungen konnten nicht geladen werden.');
+    return (data ?? []) as FeedbackItem[];
+  },
+
+  async adminListFeedback(password: string): Promise<FeedbackItem[]> {
+    const { data, error } = await getSupabaseClient().rpc('admin_list_feedback', {
+      p_admin_password: password,
+    });
+    if (error) handleError(error, 'Wünsche konnten nicht geladen werden.');
+    return (data ?? []) as FeedbackItem[];
+  },
+
+  async adminUpdateFeedback(
+    password: string,
+    id: string,
+    payload: {
+      priority?: FeedbackPriority;
+      status?: FeedbackStatus;
+      admin_note?: string;
+    }
+  ): Promise<FeedbackItem> {
+    const { data, error } = await getSupabaseClient().rpc('admin_update_feedback', {
+      p_admin_password: password,
+      p_id: id,
+      p_priority: payload.priority ?? null,
+      p_status: payload.status ?? null,
+      p_admin_note: payload.admin_note === undefined ? null : payload.admin_note,
+    });
+    if (error) handleError(error, 'Einreichung konnte nicht aktualisiert werden.');
+    return data as FeedbackItem;
+  },
+
+  async adminDeleteFeedback(password: string, id: string): Promise<void> {
+    const { error } = await getSupabaseClient().rpc('admin_delete_feedback', {
+      p_admin_password: password,
+      p_id: id,
+    });
+    if (error) handleError(error, 'Einreichung konnte nicht gelöscht werden.');
   },
 };

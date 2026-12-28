@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus } from 'lucide-react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
@@ -11,6 +11,7 @@ interface ProfileModalProps {
   onLogout: () => void;
   onPlayerUpdated: (player: PlayerProfile) => void;
   onOpenInvite?: () => void;
+  onOpenFeedback?: () => void;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -19,6 +20,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onLogout,
   onPlayerUpdated,
   onOpenInvite,
+  onOpenFeedback,
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -387,6 +389,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           >
             <UserPlus className="h-4 w-4 text-brand" />
             <span>Freunde per WhatsApp / E-Mail einladen</span>
+          </button>
+        )}
+
+        {onOpenFeedback && (
+          <button
+            type="button"
+            onClick={onOpenFeedback}
+            className="btn-secondary mt-2 w-full py-2.5 text-xs"
+          >
+            <MessageSquarePlus className="h-4 w-4 text-brand" />
+            <span>Wunsch oder Verbesserung einreichen</span>
           </button>
         )}
 

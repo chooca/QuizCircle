@@ -12,6 +12,7 @@ import { SetupNotice } from './components/SetupNotice';
 import { Layout } from './components/Layout';
 import { ProfileModal } from './components/ProfileModal';
 import { InviteModal } from './components/InviteModal';
+import { FeedbackModal } from './components/FeedbackModal';
 import { OnboardingView } from './views/OnboardingView';
 import { HomeView } from './views/HomeView';
 import { SoloView } from './views/SoloView';
@@ -42,6 +43,7 @@ export const App: React.FC = () => {
   const [player, setPlayer] = useState<PlayerProfile | null>(() => loadStoredPlayer());
   const [profileOpen, setProfileOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [activeDuelTurns, setActiveDuelTurns] = useState(0);
 
   useEffect(() => {
@@ -94,6 +96,7 @@ export const App: React.FC = () => {
     clearStoredPlayer();
     setProfileOpen(false);
     setInviteOpen(false);
+    setFeedbackOpen(false);
     window.history.replaceState(null, '', '#/');
     window.location.hash = '#/';
     setPlayer(null);
@@ -114,6 +117,7 @@ export const App: React.FC = () => {
                 player={player}
                 onDuelsChanged={handleDuelsChanged}
                 onOpenInvite={() => setInviteOpen(true)}
+                onOpenFeedback={() => setFeedbackOpen(true)}
               />
             }
           />
@@ -138,11 +142,19 @@ export const App: React.FC = () => {
             setProfileOpen(false);
             setInviteOpen(true);
           }}
+          onOpenFeedback={() => {
+            setProfileOpen(false);
+            setFeedbackOpen(true);
+          }}
         />
       )}
 
       {inviteOpen && (
         <InviteModal player={player} onClose={() => setInviteOpen(false)} />
+      )}
+
+      {feedbackOpen && (
+        <FeedbackModal player={player} onClose={() => setFeedbackOpen(false)} />
       )}
     </HashRouter>
   );

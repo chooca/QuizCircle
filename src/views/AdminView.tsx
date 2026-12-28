@@ -20,6 +20,9 @@ import {
   AlertTriangle,
   Calendar,
   History,
+  MessageSquarePlus,
+  CheckCircle2,
+  Circle,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import {
@@ -37,11 +40,15 @@ import type {
   AdminUser,
   AnswerOption,
   DifficultyKey,
+  FeedbackCategory,
+  FeedbackItem,
+  FeedbackPriority,
+  FeedbackStatus,
   ImportQuestionDraft,
   SeasonInfo,
 } from '../types';
 
-type AdminTab = 'questions' | 'import' | 'settings' | 'users';
+type AdminTab = 'questions' | 'import' | 'settings' | 'users' | 'feedback';
 
 const EMPTY_FORM = {
   id: '' as string,
@@ -106,18 +113,33 @@ export const AdminView: React.FC = () => {
   const [emailCopied, setEmailCopied] = useState(false);
   const [recentResetUser, setRecentResetUser] = useState<AdminUser | null>(null);
 
+  // Feedback / Wishes
+  const [feedbackItems, setFeedbackItems] = useState<FeedbackItem[]>([]);
+  const [feedbackStatusFilter, setFeedbackStatusFilter] = useState<'all' | FeedbackStatus>('open');
+  const [feedbackPriorityFilter, setFeedbackPriorityFilter] = useState<'all' | FeedbackPriority>('all');
+  const [feedbackNoteDrafts, setFeedbackNoteDrafts] = useState<Record<string, string>>({});
+
   const refreshAll = useCallback(async (pw: string) => {
-    const [s, q, u, season] = await Promise.all([
+    const [s, q, u, season, fb] = await Promise.all([
       api.adminGetSettings(pw),
       api.adminListQuestions(pw),
       api.adminListUsers(pw),
       api.getSeasonInfo().catch(() => null),
+      api.adminListFeedback(pw).catch(() => [] as FeedbackItem[]),
     ]);
     setSettings(s);
     setNewGroupCode(s.group_access_code);
     setQuestions(q);
     setUsers(u);
     if (season) setSeasonInfo(season);
+    setFeedbackItems(fb);
+    setFeedbackNoteDrafts((prev) => {
+      const next = { ...prev };
+      fb.forEach((item) => {
+        if (next[item.id] === undefined) next[item.id] = item.admin_note ?? '';
+      });
+      return next;
+    });
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -370,6 +392,45 @@ export const AdminView: React.FC = () => {
     }
   };
 
+  const handleUpdateFeedback = async (
+    id: string,
+    payload: { priority?: FeedbackPriority; status?: FeedbackStatus; admin_note?: string }
+  ) => {
+    setError(null);
+    try {
+      const updated = await api.adminUpdateFeedback(adminPassword, id, payload);
+      setFeedbackItems((prev) => {
+        const next = prev.map((it) => (it.id === id ? updated : it));
+        const prioOrder: Record<FeedbackPriority, number> = { high: 0, medium: 1, low: 2 };
+        return [...next].sort((a, b) => {
+          if (a.status !== b.status) return a.status === 'open' ? -1 : 1;
+          if (a.priority !== b.priority) return prioOrder[a.priority] - prioOrder[b.priority];
+          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        });
+      });
+      if (payload.admin_note !== undefined) {
+        setNotice('Antwort / Notiz gespeichert.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Einreichung konnte nicht aktualisiert werden.');
+    }
+  };
+
+  const handleDeleteFeedback = async (item: FeedbackItem) => {
+    const ok = window.confirm(
+      `Einreichung von „${item.player_name}“ wirklich dauerhaft löschen?`
+    );
+    if (!ok) return;
+    setError(null);
+    try {
+      await api.adminDeleteFeedback(adminPassword, item.id);
+      setFeedbackItems((prev) => prev.filter((it) => it.id !== item.id));
+      setNotice('Einreichung wurde gelöscht.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Einreichung konnte nicht gelöscht werden.');
+    }
+  };
+
   const handleToggleTopic = async (topicId: string, isActive: boolean) => {
     try {
       await api.adminToggleTopic(adminPassword, topicId, !isActive);
@@ -605,6 +666,11 @@ export const AdminView: React.FC = () => {
           { id: 'import', label: 'CSV / JSON-Import', icon: Upload },
           { id: 'settings', label: 'Zugangscode & Themen', icon: Settings },
           { id: 'users', label: `Spieler & Zugänge (${users.length})`, icon: Users },
+          {
+            id: 'feedback',
+            label: `Wünsche (${feedbackItems.filter((f) => f.status === 'open').length})`,
+            icon: MessageSquarePlus,
+          },
         ].map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -1513,6 +1579,188 @@ export const AdminView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* TAB: FEEDBACK / WÜNSCHE */}
+      {tab === 'feedback' && (() => {
+        const CATEGORY_LABELS: Record<FeedbackCategory, string> = {
+          wish: 'Wunsch',
+          improvement: 'Verbesserung',
+          bug: 'Fehler',
+          question: 'Fragen-Idee',
+        };
+        const PRIORITY_STYLES: Record<FeedbackPriority, string> = {
+          high: 'bg-wrong-soft text-wrong border-red-200',
+          medium: 'bg-accent-soft text-amber-800 border-amber-200',
+          low: 'bg-slate-100 text-ink-muted border-borderline',
+        };
+        const openCount = feedbackItems.filter((f) => f.status === 'open').length;
+        const doneCount = feedbackItems.filter((f) => f.status === 'done').length;
+        const filtered = feedbackItems.filter((item) => {
+          if (feedbackStatusFilter !== 'all' && item.status !== feedbackStatusFilter) return false;
+          if (feedbackPriorityFilter !== 'all' && item.priority !== feedbackPriorityFilter) return false;
+          return true;
+        });
+
+        return (
+          <div className="space-y-4">
+            <div className="card space-y-3 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold text-ink">
+                    Wünsche &amp; Verbesserungen
+                  </h2>
+                  <p className="text-xs text-ink-muted">
+                    {openCount} offen • {doneCount} erledigt • {feedbackItems.length} gesamt
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <select
+                    value={feedbackStatusFilter}
+                    onChange={(e) => setFeedbackStatusFilter(e.target.value as 'all' | FeedbackStatus)}
+                    className="input-field w-auto py-1.5 text-xs"
+                  >
+                    <option value="open">Nur offene</option>
+                    <option value="done">Nur erledigte</option>
+                    <option value="all">Alle Status</option>
+                  </select>
+                  <select
+                    value={feedbackPriorityFilter}
+                    onChange={(e) => setFeedbackPriorityFilter(e.target.value as 'all' | FeedbackPriority)}
+                    className="input-field w-auto py-1.5 text-xs"
+                  >
+                    <option value="all">Alle Prioritäten</option>
+                    <option value="high">Priorität: Hoch</option>
+                    <option value="medium">Priorität: Mittel</option>
+                    <option value="low">Priorität: Niedrig</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {filtered.length === 0 ? (
+              <div className="card p-8 text-center text-sm text-ink-muted">
+                Keine passenden Einreichungen gefunden.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filtered.map((item) => {
+                  const isDone = item.status === 'done';
+                  const draftNote = feedbackNoteDrafts[item.id] ?? '';
+                  const noteChanged = draftNote.trim() !== (item.admin_note ?? '').trim();
+
+                  return (
+                    <div
+                      key={item.id}
+                      className={`card space-y-3 p-4 ${
+                        isDone ? 'opacity-80 bg-surface/50' : 'bg-white'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleUpdateFeedback(item.id, {
+                                status: isDone ? 'open' : 'done',
+                              })
+                            }
+                            className={`mt-0.5 shrink-0 transition-colors ${
+                              isDone ? 'text-correct hover:text-ink-muted' : 'text-ink-subtle hover:text-brand'
+                            }`}
+                            title={isDone ? 'Wieder öffnen' : 'Als erledigt abhaken'}
+                            aria-label={isDone ? 'Wieder öffnen' : 'Als erledigt abhaken'}
+                          >
+                            {isDone ? (
+                              <CheckCircle2 className="h-5 w-5" />
+                            ) : (
+                              <Circle className="h-5 w-5" />
+                            )}
+                          </button>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-sm font-bold text-ink">
+                                {item.player_name}
+                              </span>
+                              <span className="rounded-md border border-borderline bg-canvas px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
+                                {CATEGORY_LABELS[item.category]}
+                              </span>
+                              <span className="text-[11px] text-ink-subtle">
+                                • {formatGermanDate(item.created_at)}
+                              </span>
+                            </div>
+                            <p
+                              className={`mt-1.5 whitespace-pre-wrap text-sm ${
+                                isDone ? 'line-through text-ink-muted' : 'text-ink'
+                              }`}
+                            >
+                              {item.message}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <select
+                            aria-label="Priorität"
+                            value={item.priority}
+                            onChange={(e) =>
+                              void handleUpdateFeedback(item.id, {
+                                priority: e.target.value as FeedbackPriority,
+                              })
+                            }
+                            className={`rounded-lg border px-2 py-1 text-xs font-semibold ${PRIORITY_STYLES[item.priority]}`}
+                          >
+                            <option value="high">Hoch</option>
+                            <option value="medium">Mittel</option>
+                            <option value="low">Niedrig</option>
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteFeedback(item)}
+                            className="rounded-lg p-1.5 text-ink-subtle transition-colors hover:bg-wrong-soft hover:text-wrong"
+                            title="Einreichung löschen"
+                            aria-label="Einreichung löschen"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Optional Admin Note visible to the player */}
+                      <div className="flex flex-col gap-2 border-t border-borderline pt-2.5 sm:flex-row">
+                        <input
+                          type="text"
+                          value={draftNote}
+                          onChange={(e) =>
+                            setFeedbackNoteDrafts((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Optionale Antwort / Notiz für den Spieler…"
+                          className="input-field py-1.5 text-xs"
+                        />
+                        <button
+                          type="button"
+                          disabled={!noteChanged}
+                          onClick={() =>
+                            void handleUpdateFeedback(item.id, {
+                              admin_note: draftNote,
+                            })
+                          }
+                          className="btn-secondary shrink-0 px-3 py-1.5 text-xs"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          <span>Notiz speichern</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* MODAL: EDIT USER ACCESS */}
       {editingUser && (

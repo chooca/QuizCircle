@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Zap, Swords, Trophy, ArrowRight, Clock, UserPlus, BellRing } from 'lucide-react';
+import { Zap, Swords, Trophy, ArrowRight, Clock, UserPlus, BellRing, MessageSquarePlus } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import type { Duel, LeaderboardEntry, PlayerProfile } from '../types';
@@ -9,12 +9,14 @@ interface HomeViewProps {
   player: PlayerProfile;
   onDuelsChanged?: (turnCount: number) => void;
   onOpenInvite?: () => void;
+  onOpenFeedback?: () => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   player,
   onDuelsChanged,
   onOpenInvite,
+  onOpenFeedback,
 }) => {
   const [duels, setDuels] = useState<Duel[]>([]);
   const [dailyTop, setDailyTop] = useState<LeaderboardEntry[]>([]);
@@ -257,6 +259,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         )}
       </section>
+
+      {onOpenFeedback && (
+        <button
+          type="button"
+          onClick={onOpenFeedback}
+          className="card flex w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:border-brand/50"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
+              <MessageSquarePlus className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-sm font-bold text-ink">Wunsch oder Verbesserung?</div>
+              <div className="text-xs text-ink-muted">
+                Schreib uns deine Idee, neue Kategorie oder einen Fehler.
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-ink-subtle" />
+        </button>
+      )}
     </div>
   );
 };

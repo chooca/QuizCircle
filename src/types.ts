@@ -189,3 +189,20 @@ export interface ImportQuestionDraft {
   difficulty: DifficultyKey;
   explanation?: string;
 }
+
+export type FeedbackCategory = 'wish' | 'improvement' | 'bug' | 'question';
+export type FeedbackPriority = 'low' | 'medium' | 'high';
+export type FeedbackStatus = 'open' | 'done';
+
+export interface FeedbackItem {
+  id: string;
+  user_id: string | null;
+  player_name: string;
+  category: FeedbackCategory;
+  message: string;
+  status: FeedbackStatus;
+  priority: FeedbackPriority;
+  admin_note: string | null;
+  created_at: string;
+  updated_at: string;
+}
