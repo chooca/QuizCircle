@@ -16,7 +16,7 @@ Das Frontend ist eine **100 % statische Single-Page-Application (Vite + React + 
 
 - **Spielmodi (Solo & Duell)**
   - **Schnellrunde (Solo):** 6 Fragen sofort ohne Wartezeit spielbar.
-  - **Duell (1 gegen 1):** Asynchrones Duell (beide Spieler können unabhängig voneinander spielen) mit **+25 Bonuspunkten** für den Gesamtsieg, 48h-Inaktivitätsregel und optionaler 24h-Abschluss-Ankündigung (inkl. WhatsApp-Erinnerung), sowie Aufgeben / Zurückziehen / Ablehnen.
+  - **Duell (1:1):** Asynchrones Duell (beide Spieler können unabhängig voneinander spielen) mit **+25 Bonuspunkten** für den Gesamtsieg, 48h-Inaktivitätsregel und optionaler 24h-Abschluss-Ankündigung (inkl. WhatsApp-Erinnerung), sowie Aufgeben / Zurückziehen / Ablehnen.
   - **Wählbare Duell-Modi:**
     - **Individuell:** 3 Runden à 5 Fragen (Themen frei wählbar)
     - **Rundreise:** 3 Runden à 5 Fragen (Zufallsthemen, `1.5×` Punkte)

@@ -721,6 +721,14 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
           <div className="text-xs font-bold uppercase tracking-wide text-ink-subtle">
             3. Gegner auswählen
           </div>
+          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amberwarm-soft px-3.5 py-2.5 text-xs text-amber-900">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <span>
+              Das Duell startet erst, sobald dein Gegenspieler die Herausforderung{' '}
+              <strong>angenommen</strong> hat. Solange noch nicht angenommen wurde, kannst du
+              sie jederzeit <strong>zurückziehen</strong>.
+            </span>
+          </div>
           {players.length === 0 ? (
             <div className="card p-8 text-center text-sm text-ink-muted">
               Es sind bisher noch keine weiteren Spieler in der Gruppe registriert. Lade
@@ -783,7 +791,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     <div className="space-y-5 animate-fade-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold text-ink">Duell (1 gegen 1)</h1>
+          <h1 className="text-xl font-extrabold text-ink">Duell (1:1)</h1>
           <p className="text-xs text-ink-muted">
             Individuell, Rundreise oder Blitz-Duell • Beide spielen unabhängig • 48h Frist (+24h Nachfrist) • +25 Bonus
           </p>

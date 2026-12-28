@@ -148,7 +148,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </span>
               )}
             </div>
-            <h2 className="text-lg font-bold text-ink">Duell (1 gegen 1)</h2>
+            <h2 className="text-lg font-bold text-ink">Duell (1:1)</h2>
             <p className="mt-1 text-sm text-ink-muted">
               Individuell (3×5), Rundreise (3×5 Zufall) oder Blitz-Duell (1×8). +25 Bonus für den Sieg.
             </p>
