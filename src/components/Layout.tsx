@@ -7,6 +7,8 @@ import {
   Settings,
   User,
   Zap,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { AppLogo } from './AppLogo';
@@ -17,6 +19,8 @@ interface LayoutProps {
   onOpenProfile: () => void;
   activeDuelTurns?: number;
   unreadHearts?: number;
+  isDark?: boolean;
+  onToggleTheme?: () => void;
   children: React.ReactNode;
 }
 
@@ -32,6 +36,8 @@ export const Layout: React.FC<LayoutProps> = ({
   onOpenProfile,
   activeDuelTurns = 0,
   unreadHearts = 0,
+  isDark = false,
+  onToggleTheme,
   children,
 }) => {
   return (
@@ -77,8 +83,8 @@ export const Layout: React.FC<LayoutProps> = ({
             ))}
           </nav>
 
-          {/* Admin Gear & Player Chip */}
-          <div className="flex items-center gap-2">
+          {/* Admin Gear, Theme Toggle & Player Chip */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <NavLink
               to="/admin"
               className={({ isActive }) =>
@@ -94,14 +100,30 @@ export const Layout: React.FC<LayoutProps> = ({
               <Settings className="h-4 w-4" strokeWidth={2} />
             </NavLink>
 
+            {onToggleTheme && (
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-borderline bg-white text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+                title={isDark ? 'Zu hellem Modus wechseln' : 'Zu dunklem Modus wechseln'}
+                aria-label={isDark ? 'Hellen Modus aktivieren' : 'Dunklen Modus aktivieren'}
+              >
+                {isDark ? (
+                  <Sun className="h-4 w-4 text-amber-400" strokeWidth={2} />
+                ) : (
+                  <Moon className="h-4 w-4" strokeWidth={2} />
+                )}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onOpenProfile}
-              className="relative inline-flex items-center gap-2 rounded-xl border border-borderline bg-white px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
+              className="relative inline-flex items-center gap-2 rounded-xl border border-borderline bg-white px-2.5 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface sm:px-3"
               title="Profil, Herzen & Wiederherstellungscode"
             >
               <User className="h-4 w-4 text-ink-muted" strokeWidth={2} />
-              <span className="max-w-[110px] truncate sm:max-w-[150px]">{player.name}</span>
+              <span className="max-w-[90px] truncate sm:max-w-[150px]">{player.name}</span>
               {unreadHearts > 0 && (
                 <span
                   className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white"

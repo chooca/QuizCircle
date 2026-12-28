@@ -9,6 +9,19 @@
       name="description"
       content="Quiz für Friends&Family mit Duellen, Schnellrunden und Highscore-Listen."
     />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('quizrunde_theme');
+          var dark =
+            pref === 'dark' ||
+            ((!pref || pref === 'system') &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

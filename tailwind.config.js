@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
@@ -15,37 +16,37 @@ export default {
         ],
       },
       colors: {
-        canvas: '#F8FAFC',
-        surface: '#ECFDF5',
-        borderline: '#E5E7EB',
+        canvas: 'rgb(var(--color-canvas) / <alpha-value>)',
+        surface: 'rgb(var(--color-surface) / <alpha-value>)',
+        borderline: 'rgb(var(--color-borderline) / <alpha-value>)',
         ink: {
-          DEFAULT: '#1F2937',
-          muted: '#6B7280',
-          subtle: '#6B7280',
+          DEFAULT: 'rgb(var(--color-ink) / <alpha-value>)',
+          muted: 'rgb(var(--color-ink-muted) / <alpha-value>)',
+          subtle: 'rgb(var(--color-ink-subtle) / <alpha-value>)',
         },
         brand: {
-          DEFAULT: '#0D9488',
+          DEFAULT: 'rgb(var(--color-brand) / <alpha-value>)',
           secondary: '#14B8A6',
           hover: '#14B8A6',
-          soft: '#CCFBF1',
-          dark: '#0F766E',
+          soft: 'rgb(var(--color-brand-soft) / <alpha-value>)',
+          dark: 'rgb(var(--color-brand-dark) / <alpha-value>)',
         },
         accent: {
           DEFAULT: '#F59E0B',
           hover: '#D97706',
-          soft: '#FEF3C7',
+          soft: 'rgb(var(--color-accent-soft) / <alpha-value>)',
         },
         correct: {
-          DEFAULT: '#15803D',
-          soft: '#DCFCE7',
+          DEFAULT: 'rgb(var(--color-correct) / <alpha-value>)',
+          soft: 'rgb(var(--color-correct-soft) / <alpha-value>)',
         },
         wrong: {
-          DEFAULT: '#B91C1C',
-          soft: '#FEE2E2',
+          DEFAULT: 'rgb(var(--color-wrong) / <alpha-value>)',
+          soft: 'rgb(var(--color-wrong-soft) / <alpha-value>)',
         },
         amberwarm: {
           DEFAULT: '#F59E0B',
-          soft: '#FEF3C7',
+          soft: 'rgb(var(--color-accent-soft) / <alpha-value>)',
         },
       },
     },

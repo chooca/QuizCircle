@@ -8,6 +8,12 @@ import {
   savePendingRef,
   saveStoredPlayer,
 } from './lib/storage';
+import {
+  applyTheme,
+  getStoredTheme,
+  saveThemePreference,
+  type ThemePreference,
+} from './lib/theme';
 import { SetupNotice } from './components/SetupNotice';
 import { Layout } from './components/Layout';
 import { ProfileModal } from './components/ProfileModal';
@@ -46,6 +52,23 @@ export const App: React.FC = () => {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [activeDuelTurns, setActiveDuelTurns] = useState(0);
   const [heartsSummary, setHeartsSummary] = useState<HeartsSummary | null>(null);
+  const [themePref, setThemePref] = useState<ThemePreference>(() => getStoredTheme());
+  const [isDark, setIsDark] = useState<boolean>(() => applyTheme(getStoredTheme()));
+
+  useEffect(() => {
+    setIsDark(applyTheme(themePref));
+    if (themePref !== 'system' || !window.matchMedia) return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const listener = () => setIsDark(applyTheme('system'));
+    media.addEventListener?.('change', listener);
+    return () => media.removeEventListener?.('change', listener);
+  }, [themePref]);
+
+  const handleToggleTheme = useCallback(() => {
+    const next: ThemePreference = isDark ? 'light' : 'dark';
+    setThemePref(next);
+    setIsDark(saveThemePreference(next));
+  }, [isDark]);
 
   useEffect(() => {
     const ref = extractRefFromUrl();
@@ -121,6 +144,8 @@ export const App: React.FC = () => {
         player={player}
         activeDuelTurns={activeDuelTurns}
         unreadHearts={heartsSummary?.unread_count ?? 0}
+        isDark={isDark}
+        onToggleTheme={handleToggleTheme}
         onOpenProfile={() => setProfileOpen(true)}
       >
         <Routes>
