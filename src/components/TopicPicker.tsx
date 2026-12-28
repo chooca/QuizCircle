@@ -17,7 +17,7 @@ const SPECIAL_TOPIC_NAMES = [
   '90s Tones',
   'Allet Berlin!',
   'Alltag & Kurioses',
-  'Kinderfragen',
+  'Quiz for Kids',
   'Kneipenquiz',
   'Werbung & Marken-Mythen',
 ];
