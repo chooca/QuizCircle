@@ -36,6 +36,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Hoops & Strings',
   'Jugendsprache',
   'Kneipenquiz',
+  'König Fußball',
   'Weltreise',
   'Werbung & Marken-Mythen',
 ];
