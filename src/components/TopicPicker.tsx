@@ -27,6 +27,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Quiz for Kids',
   'English for Kids',
   'Facts for Kids',
+  'Quiz für Cleverle',
   '80er Kult & NDW',
   '90s Tones',
   'Allet Berlin!',
@@ -41,7 +42,11 @@ const SPECIAL_TOPIC_NAMES = [
 
 function isKidsTopic(name: string): boolean {
   const norm = name.trim().toLowerCase();
-  return norm.includes('for kids') || norm.includes('kinder');
+  return (
+    norm.includes('for kids') ||
+    norm.includes('kinder') ||
+    norm.includes('cleverle')
+  );
 }
 
 function isSpecialTopic(name: string): boolean {
