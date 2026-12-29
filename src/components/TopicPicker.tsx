@@ -24,6 +24,7 @@ interface TopicPickerProps {
 
 // Definierte Reihenfolge der Spezialthemen (stehen vor den Standardthemen)
 const SPECIAL_TOPIC_NAMES = [
+  'Kids 6-8 J.',
   'Quiz for Kids',
   'English for Kids',
   'Facts for Kids',
@@ -48,7 +49,7 @@ const SPECIAL_TOPIC_NAMES = [
 export function isKidsTopic(name: string): boolean {
   const norm = name.trim().toLowerCase();
   return (
-    norm.includes('for kids') ||
+    norm.includes('kids') ||
     norm.includes('kinder') ||
     norm.includes('cleverle')
   );
