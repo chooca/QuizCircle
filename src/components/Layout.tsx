@@ -47,11 +47,11 @@ export const Layout: React.FC<LayoutProps> = ({
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-borderline bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4 md:h-16">
-          <div className="flex items-center gap-2.5">
-            <AppLogo className="h-9 w-9" />
-            <div className="leading-tight">
-              <div className="text-base font-bold tracking-tight text-ink">
+        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-2 px-3 sm:px-4 md:h-16">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+            <AppLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
+            <div className="min-w-0 leading-tight">
+              <div className="truncate text-[15px] font-bold tracking-tight text-ink sm:text-base">
                 {APP_CONFIG.appName}
               </div>
               <div className="hidden text-[11px] font-medium text-ink-subtle sm:block">
@@ -68,7 +68,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  `relative inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
+                  `relative inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                     isActive
                       ? 'bg-surface text-brand-dark'
                       : 'text-ink-muted hover:bg-surface/60 hover:text-ink'
@@ -86,35 +86,35 @@ export const Layout: React.FC<LayoutProps> = ({
             ))}
           </nav>
 
-          {/* Admin Gear, Theme Toggle & Player Chip */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Subtle Utility Icons & Player Chip */}
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             <NavLink
               to="/admin"
               className={({ isActive }) =>
-                `inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
+                `inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors sm:h-9 sm:w-9 sm:rounded-xl ${
                   isActive
-                    ? 'border-brand/40 bg-surface text-brand-dark'
-                    : 'border-borderline bg-white text-ink-muted hover:bg-surface hover:text-ink'
+                    ? 'bg-surface text-brand-dark'
+                    : 'text-ink-muted hover:bg-surface/80 hover:text-ink'
                 }`
               }
               title="Admin-Bereich"
               aria-label="Admin-Bereich"
             >
-              <Settings className="h-4 w-4" strokeWidth={2} />
+              <Settings className="h-[18px] w-[18px]" strokeWidth={1.9} />
             </NavLink>
 
             {onToggleTheme && (
               <button
                 type="button"
                 onClick={onToggleTheme}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-borderline bg-white text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface/80 hover:text-ink sm:h-9 sm:w-9 sm:rounded-xl"
                 title={isDark ? 'Zu hellem Modus wechseln' : 'Zu dunklem Modus wechseln'}
                 aria-label={isDark ? 'Hellen Modus aktivieren' : 'Dunklen Modus aktivieren'}
               >
                 {isDark ? (
-                  <Sun className="h-4 w-4 text-amber-400" strokeWidth={2} />
+                  <Sun className="h-[18px] w-[18px] text-amber-400" strokeWidth={1.9} />
                 ) : (
-                  <Moon className="h-4 w-4" strokeWidth={2} />
+                  <Moon className="h-[18px] w-[18px]" strokeWidth={1.9} />
                 )}
               </button>
             )}
@@ -123,22 +123,24 @@ export const Layout: React.FC<LayoutProps> = ({
               <button
                 type="button"
                 onClick={onOpenHelp}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-borderline bg-white text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface/80 hover:text-ink sm:h-9 sm:w-9 sm:rounded-xl"
                 title="Spielanleitung"
                 aria-label="Spielanleitung öffnen"
               >
-                <HelpCircle className="h-4 w-4" strokeWidth={2} />
+                <HelpCircle className="h-[18px] w-[18px]" strokeWidth={1.9} />
               </button>
             )}
+
+            <span className="mx-1 h-5 w-px bg-borderline sm:mx-1.5" aria-hidden="true" />
 
             <button
               type="button"
               onClick={onOpenProfile}
-              className="relative inline-flex items-center gap-1.5 rounded-xl border border-borderline bg-white px-2.5 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface sm:gap-2 sm:px-3"
+              className="relative inline-flex items-center gap-1.5 rounded-full border border-borderline bg-white px-2.5 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface sm:gap-2 sm:px-3"
               title="Profil, Herzen & Wiederherstellungscode"
             >
               <User className="h-4 w-4 shrink-0 text-ink-muted" strokeWidth={2} />
-              <span className="max-w-[70px] truncate sm:max-w-[150px]">{player.name}</span>
+              <span className="max-w-[78px] truncate sm:max-w-[140px]">{player.name}</span>
               {unreadHearts > 0 && (
                 <span
                   className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-slate-900"
