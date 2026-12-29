@@ -31,7 +31,6 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
   const [copied, setCopied] = useState(false);
 
   const [inviterId, setInviterId] = useState<string | null>(null);
-  const [inviterName, setInviterName] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +43,6 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
       const info = await api.getInviteInfo(refId);
       if (active && info) {
         setInviterId(info.inviter_id);
-        setInviterName(info.inviter_name);
       }
     };
     void loadInviter();
@@ -117,6 +115,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
     setLoading(true);
     try {
       const profile = await api.recoverPlayer(recoveryInput.trim());
+      clearPendingRef();
       saveStoredPlayer(profile);
       onAuthenticated(profile);
     } catch (err) {
@@ -201,15 +200,6 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
             Quiz für Friends&amp;Family
           </p>
         </div>
-
-        {inviterName && (
-          <div className="mb-4 flex items-center gap-2.5 rounded-2xl border border-brand/30 bg-brand-soft/60 px-4 py-3 text-xs font-medium text-brand-dark">
-            <UserPlus className="h-4 w-4 shrink-0" />
-            <span>
-              Du wurdest von <strong>{inviterName}</strong> zu {APP_CONFIG.appName} eingeladen!
-            </span>
-          </div>
-        )}
 
         <div className="card p-6 sm:p-7">
           {/* Mode Switch */}
