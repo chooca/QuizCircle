@@ -557,6 +557,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
         topicLabel={`Runde ${roundPayload.round_number}/${totalR} • ${roundPayload.topic_name}`}
         poolReset={roundPayload.pool_reset}
         submitPerQuestion={false}
+        duelId={activeDuel?.id ?? null}
         onComplete={handleRoundComplete}
         onCancel={() => {
           setRoundPayload(null);

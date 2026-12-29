@@ -30,6 +30,8 @@ interface QuizEngineProps {
   poolReset?: boolean;
   /** If true, submits each answer immediately via RPC (Solo mode). If false, validates locally at end via duel RPC. */
   submitPerQuestion?: boolean;
+  /** Duel ID when playing a duel round (used for server-side per-question timing). */
+  duelId?: string | null;
   /** If true, enables cross-round Solo Mixed streak tracking (+25% bonus every 5 correct in a row). */
   isStreakEligible?: boolean;
   initialStreak?: StreakInfo | null;
@@ -47,6 +49,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   topicLabel,
   poolReset = false,
   submitPerQuestion = true,
+  duelId = null,
   isStreakEligible = false,
   initialStreak = null,
   onComplete,
@@ -69,6 +72,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
 
   const startTimeRef = useRef<number>(Date.now());
   const lockedRef = useRef<boolean>(false);
+  const issuedPromiseRef = useRef<Promise<void> | null>(null);
 
   const currentQuestion = questions[index];
   const totalTimeMs = APP_CONFIG.questionTimeLimitSec * 1000;
@@ -83,6 +87,14 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     setSelected(null);
     setCurrentResult(null);
     setErrorMsg(null);
+
+    if (currentQuestion?.id) {
+      issuedPromiseRef.current = api
+        .markQuestionIssued(userId, currentQuestion.id, duelId, mode)
+        .catch(() => {});
+    } else {
+      issuedPromiseRef.current = null;
+    }
 
     const interval = window.setInterval(() => {
       if (lockedRef.current) return;
@@ -106,7 +118,13 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     setSelected(option);
 
     if (!submitPerQuestion) {
-      // Duel mode: record answer and move forward after a brief visual confirmation
+      // Duel mode: freeze server-side elapsed time immediately on tap
+      const freezePromise = duelId
+        ? (issuedPromiseRef.current ?? Promise.resolve()).then(() =>
+            api.recordDuelAnswerTime(duelId, userId, currentQuestion.id).catch(() => {})
+          )
+        : Promise.resolve();
+
       const entry: RecordedAnswer = {
         question_id: currentQuestion.id,
         selected_option: option,
@@ -116,6 +134,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       setRecordedAnswers(nextRecorded);
 
       window.setTimeout(async () => {
+        await freezePromise;
         if (index + 1 >= questions.length) {
           setFinishing(true);
           try {
@@ -131,9 +150,12 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       return;
     }
 
-    // Solo mode: immediately verify & score on server
+    // Solo mode: immediately verify & score on server using server-side issued_at
     setSubmitting(true);
     try {
+      if (issuedPromiseRef.current) {
+        await issuedPromiseRef.current;
+      }
       const result = await api.submitAnswer(
         userId,
         currentQuestion.id,

@@ -40,14 +40,27 @@ function getAuthRecoveryCode(userId: string): string {
   return stored.recovery_code ?? '';
 }
 
+async function callAuthGateway<T>(body: Record<string, unknown>, fallbackMsg: string): Promise<T> {
+  const { data, error } = await getSupabaseClient().functions.invoke('auth-gateway', {
+    body,
+  });
+  if (error) {
+    throw new Error(error.message || fallbackMsg);
+  }
+  return (data ?? {}) as T;
+}
+
 export const api = {
   // --- Zugang & Profil ---
   async verifyGroupCode(code: string): Promise<boolean> {
-    const { data, error } = await getSupabaseClient().rpc('verify_group_code', {
-      p_code: code,
-    });
-    if (error) handleError(error, 'Zugangscode konnte nicht geprüft werden.');
-    return Boolean(data);
+    const payload = await callAuthGateway<{ ok?: boolean; valid?: boolean; error?: string; locked?: boolean }>(
+      { action: 'verify_group_code', code },
+      'Zugangscode konnte nicht geprüft werden.'
+    );
+    if (payload.locked) {
+      throw new Error(payload.error || 'Zu viele Fehlversuche. Bitte warte einen Moment.');
+    }
+    return Boolean(payload.valid);
   },
 
   async registerPlayer(
@@ -57,15 +70,17 @@ export const api = {
     emailOptIn?: boolean,
     invitedBy?: string | null
   ): Promise<PlayerProfile> {
-    const { data, error } = await getSupabaseClient().rpc('register_player', {
-      p_group_code: groupCode,
-      p_name: name,
-      p_email: email || null,
-      p_email_opt_in: Boolean(emailOptIn),
-      p_invited_by: invitedBy || null,
-    });
-    if (error) handleError(error, 'Registrierung fehlgeschlagen.');
-    const payload = data as (PlayerProfile & { ok?: boolean; error?: string }) | null;
+    const payload = await callAuthGateway<PlayerProfile & { ok?: boolean; error?: string }>(
+      {
+        action: 'register_player',
+        group_code: groupCode,
+        name,
+        email: email || null,
+        email_opt_in: Boolean(emailOptIn),
+        invited_by: invitedBy || null,
+      },
+      'Registrierung fehlgeschlagen.'
+    );
     if (!payload || payload.ok === false) {
       throw new Error(payload?.error || 'Registrierung fehlgeschlagen.');
     }
@@ -109,11 +124,10 @@ export const api = {
   },
 
   async recoverPlayer(recoveryCode: string): Promise<PlayerProfile> {
-    const { data, error } = await getSupabaseClient().rpc('recover_player', {
-      p_recovery_code: recoveryCode,
-    });
-    if (error) handleError(error, 'Wiederherstellung fehlgeschlagen.');
-    const payload = data as (PlayerProfile & { ok?: boolean; error?: string }) | null;
+    const payload = await callAuthGateway<PlayerProfile & { ok?: boolean; error?: string }>(
+      { action: 'recover_player', recovery_code: recoveryCode },
+      'Wiederherstellung fehlgeschlagen.'
+    );
     if (!payload || payload.ok === false) {
       throw new Error(payload?.error || 'Wiederherstellung fehlgeschlagen.');
     }
@@ -447,13 +461,40 @@ export const api = {
     };
   },
 
+  async markQuestionIssued(
+    userId: string,
+    questionId: string,
+    duelId: string | null,
+    mode: QuizMode
+  ): Promise<void> {
+    await getSupabaseClient().rpc('mark_question_issued', {
+      p_user_id: userId,
+      p_question_id: questionId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_duel_id: duelId,
+      p_mode: mode,
+    });
+  },
+
+  async recordDuelAnswerTime(
+    duelId: string,
+    userId: string,
+    questionId: string
+  ): Promise<void> {
+    await getSupabaseClient().rpc('record_duel_answer_time', {
+      p_duel_id: duelId,
+      p_user_id: userId,
+      p_question_id: questionId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+  },
+
   // --- Admin ---
   async adminLogin(password: string): Promise<string> {
-    const { data, error } = await getSupabaseClient().rpc('admin_login', {
-      p_password: password,
-    });
-    if (error) handleError(error, 'Admin-Anmeldung fehlgeschlagen.');
-    const payload = data as { ok?: boolean; session_token?: string; error?: string } | null;
+    const payload = await callAuthGateway<{ ok?: boolean; session_token?: string; error?: string }>(
+      { action: 'admin_login', password },
+      'Admin-Anmeldung fehlgeschlagen.'
+    );
     if (!payload || payload.ok !== true || !payload.session_token) {
       throw new Error(payload?.error || 'Das Admin-Passwort ist nicht korrekt.');
     }
