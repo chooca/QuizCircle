@@ -37,6 +37,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Challenger',
   'Der Orden des Wissens',
   'Englischtest',
+  'Griechische Mythologie',
   'Hoops & Strings',
   'Jugendsprache',
   'Kneipenquiz',
