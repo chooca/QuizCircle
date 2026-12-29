@@ -232,7 +232,12 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   };
 
   return (
-    <div className="space-y-2.5 sm:space-y-3 animate-fade-in">
+    <>
+      <div
+        className={`space-y-2.5 sm:space-y-3 animate-fade-in ${
+          submitPerQuestion && currentResult ? 'pb-20 md:pb-0' : ''
+        }`}
+      >
       {poolReset && index === 0 && (
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amberwarm-soft px-3 py-2 text-xs text-amberwarm">
           <RotateCcw className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -437,19 +442,21 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               </div>
             )}
 
-            <button
-              type="button"
-              disabled={finishing}
-              onClick={() => void handleNext()}
-              className="btn-primary w-full py-2.5 sm:py-3"
-            >
-              <span>
-                {index + 1 >= questions.length
-                  ? 'Ergebnis anzeigen'
-                  : 'Nächste Frage'}
-              </span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
+            <div className="hidden md:block">
+              <button
+                type="button"
+                disabled={finishing}
+                onClick={() => void handleNext()}
+                className="btn-primary w-full py-3"
+              >
+                <span>
+                  {index + 1 >= questions.length
+                    ? 'Ergebnis anzeigen'
+                    : 'Nächste Frage'}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         )}
 
@@ -460,5 +467,26 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         )}
       </div>
     </div>
+
+      {submitPerQuestion && currentResult && (
+        <div className="fixed bottom-[64px] left-0 right-0 z-20 border-t border-borderline bg-canvas/95 px-4 py-2.5 shadow-[0_-4px_12px_rgba(15,23,42,0.08)] backdrop-blur-sm md:hidden">
+          <div className="mx-auto max-w-4xl">
+            <button
+              type="button"
+              disabled={finishing}
+              onClick={() => void handleNext()}
+              className="btn-primary w-full py-2.5"
+            >
+              <span>
+                {index + 1 >= questions.length
+                  ? 'Ergebnis anzeigen'
+                  : 'Nächste Frage'}
+              </span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
