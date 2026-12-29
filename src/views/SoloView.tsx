@@ -265,17 +265,6 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
           onChange={setSelectedDifficulty}
           disabled={loadingRound}
         />
-        {selectedDifficulty === null && (
-          <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-200">
-            <Flame className="h-4 w-4 shrink-0 text-amber-500" />
-            <span>
-              <strong>Streak-Modus aktiv</strong> bei „Gemischte Schwierigkeit und Themen (Alle)“: Bei 5 Richtigen in Folge gibt es <strong>+25 % Extrapunkte</strong> auf die 5er-Serie!
-              {streakInfo && streakInfo.current_streak > 0 && (
-                <> (Aktuell: <strong>{streakInfo.progress_in_block}/5</strong>)</>
-              )}
-            </span>
-          </div>
-        )}
       </section>
 
       {error && (
