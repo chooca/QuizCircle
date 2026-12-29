@@ -1,11 +1,15 @@
 -- =============================================================================
--- QUIZRULE / QUIZDUEL-GRUPPE – SUPABASE SCHEMA, RLS, RPCs & BEISPIELDATEN
+-- QUIZCIRCLE – SUPABASE BASIS-SCHEMA, RLS & RPCs
 -- =============================================================================
--- Dieses Skript kann komplett per Copy & Paste im Supabase SQL-Editor
--- ausgeführt werden (idempotent, mehrfach ausführbar).
+-- Dieses Skript bildet das Basis-Schema ab. Für ein vollständiges, aktuelles
+-- Produktions-Setup müssen anschließend alle Dateien in `supabase/migrations/`
+-- in chronologischer Reihenfolge ausgeführt werden – insbesondere:
+--   • 2026-12-28_rpc_player_auth_hardening.sql
+--   • 2026-12-28_player_hearts.sql / 2026-12-28_delete_account.sql / 2026-12-28_streak_mode.sql
+--   • 2026-12-29_standard_mixed_and_mix10.sql
+--   • 2026-12-29_security_hardening_v2.sql (Rate Limiting, Anti-Doppelbuchung, Bounds)
 --
--- Initiale Zugangsdaten (bitte nach der Einrichtung im Admin-Bereich bzw.
--- direkt in app_settings ändern!):
+-- Initiale Zugangsdaten (sofort nach der Einrichtung im Admin-Bereich ändern!):
 --   • Gruppen-Zugangscode: FAMILIE2026
 --   • Admin-Passwort:      Admin2026!
 -- =============================================================================
