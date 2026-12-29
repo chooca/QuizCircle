@@ -253,8 +253,8 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
                     type="text"
                     value={recoveryInput}
                     onChange={(e) => setRecoveryInput(e.target.value.toUpperCase())}
-                    placeholder="z. B. ABCD-EF23"
-                    className="input-field pl-10 font-mono uppercase tracking-wider"
+                    placeholder="Hier Code eingeben"
+                    className="input-field pl-10 uppercase tracking-wider"
                     autoComplete="off"
                   />
                 </div>
