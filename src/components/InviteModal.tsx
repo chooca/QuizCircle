@@ -105,7 +105,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({ player, onClose }) => 
                 Freunde einladen
               </h2>
               <p className="text-xs text-ink-muted">
-                Über deinen persönlichen Link sehen wir automatisch, wen du eingeladen hast.
+                Dein Link gilt dauerhaft für alle, die ihn öffnen – jeder kann sich darüber anmelden und wird dir automatisch zugeordnet.
               </p>
             </div>
           </div>
