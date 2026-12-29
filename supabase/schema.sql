@@ -9,9 +9,9 @@
 --   • 2026-12-29_standard_mixed_and_mix10.sql
 --   • 2026-12-29_security_hardening_v2.sql (Rate Limiting, Anti-Doppelbuchung, Bounds)
 --
--- Initiale Zugangsdaten (sofort nach der Einrichtung im Admin-Bereich ändern!):
---   • Gruppen-Zugangscode: FAMILIE2026
---   • Admin-Passwort:      Admin2026!
+-- Initiale Zugangsdaten (vor dem Ausführen eigene Werte eintragen!):
+--   • Gruppen-Zugangscode: unten in Abschnitt 10 selbst festlegen
+--   • Admin-Passwort:      Admin2026! (sofort nach dem ersten Login ändern!)
 -- =============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -1376,9 +1376,9 @@ $$;
 -- 10. INITIALE EINSTELLUNGEN & BEISPIELDATEN (SEED)
 -- -----------------------------------------------------------------------------
 
--- Initialer Gruppen-Zugangscode: FAMILIE2026
+-- Initialer Gruppen-Zugangscode: vor dem Ausführen durch einen eigenen Code ersetzen!
 INSERT INTO public.app_settings (key, value)
-VALUES ('group_access_code', 'FAMILIE2026')
+VALUES ('group_access_code', 'BITTE-EIGENEN-CODE-SETZEN')
 ON CONFLICT (key) DO NOTHING;
 
 -- Initiales Admin-Passwort: Admin2026! (gespeichert als bcrypt-Hash)
