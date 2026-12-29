@@ -27,6 +27,7 @@ import type {
   QuizQuestion,
   ReferralPlayer,
   StreakInfo,
+  DuelStats,
   Topic,
 } from '../types';
 
@@ -261,6 +262,22 @@ export const api = {
       block_points: Number(payload.block_points ?? 0),
       best_streak: Number(payload.best_streak ?? 0),
       total_streaks: Number(payload.total_streaks ?? 0),
+    };
+  },
+
+  async getMyDuelStats(userId: string): Promise<DuelStats> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_duel_stats', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Duell-Statistik konnte nicht geladen werden.');
+    const payload = (data ?? {}) as Partial<DuelStats>;
+    return {
+      played: Number(payload.played ?? 0),
+      won: Number(payload.won ?? 0),
+      lost: Number(payload.lost ?? 0),
+      drawn: Number(payload.drawn ?? 0),
+      win_rate: Number(payload.win_rate ?? 0),
     };
   },
 

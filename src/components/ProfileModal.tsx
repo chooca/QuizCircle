@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame } from 'lucide-react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
-import type { HeartsSummary, PlayerProfile, StreakInfo } from '../types';
+import type { DuelStats, HeartsSummary, PlayerProfile, StreakInfo } from '../types';
 
 interface ProfileModalProps {
   player: PlayerProfile;
@@ -29,17 +29,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [localHearts, setLocalHearts] = useState<HeartsSummary | null>(heartsSummary ?? null);
   const [streakInfo, setStreakInfo] = useState<StreakInfo | null>(null);
+  const [duelStats, setDuelStats] = useState<DuelStats | null>(null);
 
   useEffect(() => {
     let active = true;
     const syncProfileData = async () => {
       try {
-        const [fresh, streak] = await Promise.all([
+        const [fresh, streak, stats] = await Promise.all([
           api.getMyHearts(player.id),
           api.getMyStreak(player.id).catch(() => null),
+          api.getMyDuelStats(player.id).catch(() => null),
         ]);
         if (!active) return;
         if (streak) setStreakInfo(streak);
+        if (stats) setDuelStats(stats);
         setLocalHearts(fresh);
         if (fresh.unread_count > 0) {
           await api.markHeartsRead(player.id);
@@ -455,6 +458,47 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 {streakInfo?.total_streaks ?? 0}
               </div>
               <div className="text-[10px] font-medium text-ink-subtle">5er-Streaks</div>
+            </div>
+          </div>
+        </div>
+
+        {/* ⚔️ Duell-Bilanz */}
+        <div className="mt-3 rounded-xl border border-brand/25 bg-brand-soft/40 p-4 dark:border-brand/35 dark:bg-slate-800/50">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-dark dark:text-brand">
+              <Swords className="h-3.5 w-3.5 text-brand" />
+              <span>Duell-Bilanz</span>
+            </div>
+            {(duelStats?.played ?? 0) > 0 && (
+              <span className="text-[11px] font-semibold text-brand-dark/80 dark:text-brand/90 tabular-nums">
+                {duelStats?.win_rate ?? 0} % Siege
+              </span>
+            )}
+          </div>
+          <div className="mt-2.5 grid grid-cols-4 gap-2 text-center">
+            <div className="rounded-lg border border-brand/20 bg-white/90 px-1.5 py-2 dark:border-slate-700 dark:bg-slate-900/60">
+              <div className="text-lg font-extrabold tabular-nums text-ink">
+                {duelStats?.played ?? 0}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">Gespielt</div>
+            </div>
+            <div className="rounded-lg border border-emerald-200/80 bg-white/90 px-1.5 py-2 dark:border-emerald-500/30 dark:bg-slate-900/60">
+              <div className="text-lg font-extrabold tabular-nums text-correct">
+                {duelStats?.won ?? 0}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">Gewonnen</div>
+            </div>
+            <div className="rounded-lg border border-slate-200/80 bg-white/90 px-1.5 py-2 dark:border-slate-700 dark:bg-slate-900/60">
+              <div className="text-lg font-extrabold tabular-nums text-ink-muted">
+                {duelStats?.drawn ?? 0}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">Unent.</div>
+            </div>
+            <div className="rounded-lg border border-rose-200/80 bg-white/90 px-1.5 py-2 dark:border-rose-500/30 dark:bg-slate-900/60">
+              <div className="text-lg font-extrabold tabular-nums text-wrong">
+                {duelStats?.lost ?? 0}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">Verloren</div>
             </div>
           </div>
         </div>

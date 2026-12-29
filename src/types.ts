@@ -70,6 +70,14 @@ export interface StreakInfo {
   total_streaks: number;
 }
 
+export interface DuelStats {
+  played: number;
+  won: number;
+  lost: number;
+  drawn: number;
+  win_rate: number;
+}
+
 export interface RecordedAnswer {
   question_id: string;
   selected_option: AnswerOption | null;
