@@ -33,6 +33,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Allet Berlin!',
   'Alltag & Kurioses',
   'Challenger',
+  'Der Orden des Wissens',
   'Englischtest',
   'Hoops & Strings',
   'Jugendsprache',
