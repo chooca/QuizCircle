@@ -19,6 +19,7 @@ import { Layout } from './components/Layout';
 import { ProfileModal } from './components/ProfileModal';
 import { InviteModal } from './components/InviteModal';
 import { FeedbackModal } from './components/FeedbackModal';
+import { HelpModal } from './components/HelpModal';
 import { OnboardingView } from './views/OnboardingView';
 import { HomeView } from './views/HomeView';
 import { SoloView } from './views/SoloView';
@@ -50,6 +51,7 @@ export const App: React.FC = () => {
   const [profileOpen, setProfileOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [activeDuelTurns, setActiveDuelTurns] = useState(0);
   const [heartsSummary, setHeartsSummary] = useState<HeartsSummary | null>(null);
   const [themePref, setThemePref] = useState<ThemePreference>(() => getStoredTheme());
@@ -182,6 +184,7 @@ export const App: React.FC = () => {
     setProfileOpen(false);
     setInviteOpen(false);
     setFeedbackOpen(false);
+    setHelpOpen(false);
     setHeartsSummary(null);
     window.history.replaceState(null, '', '#/');
     window.location.hash = '#/';
@@ -196,6 +199,7 @@ export const App: React.FC = () => {
         unreadHearts={heartsSummary?.unread_count ?? 0}
         isDark={isDark}
         onToggleTheme={handleToggleTheme}
+        onOpenHelp={() => setHelpOpen(true)}
         onOpenProfile={() => setProfileOpen(true)}
       >
         <Routes>
@@ -248,6 +252,8 @@ export const App: React.FC = () => {
       {feedbackOpen && (
         <FeedbackModal player={player} onClose={() => setFeedbackOpen(false)} />
       )}
+
+      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
     </HashRouter>
   );
 };

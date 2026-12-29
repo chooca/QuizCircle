@@ -9,6 +9,7 @@ import {
   Zap,
   Moon,
   Sun,
+  HelpCircle,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { AppLogo } from './AppLogo';
@@ -17,6 +18,7 @@ import type { PlayerProfile } from '../types';
 interface LayoutProps {
   player: PlayerProfile;
   onOpenProfile: () => void;
+  onOpenHelp?: () => void;
   activeDuelTurns?: number;
   unreadHearts?: number;
   isDark?: boolean;
@@ -34,6 +36,7 @@ const NAV_ITEMS = [
 export const Layout: React.FC<LayoutProps> = ({
   player,
   onOpenProfile,
+  onOpenHelp,
   activeDuelTurns = 0,
   unreadHearts = 0,
   isDark = false,
@@ -116,14 +119,26 @@ export const Layout: React.FC<LayoutProps> = ({
               </button>
             )}
 
+            {onOpenHelp && (
+              <button
+                type="button"
+                onClick={onOpenHelp}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-borderline bg-white text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+                title="Spielanleitung"
+                aria-label="Spielanleitung öffnen"
+              >
+                <HelpCircle className="h-4 w-4" strokeWidth={2} />
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onOpenProfile}
-              className="relative inline-flex items-center gap-2 rounded-xl border border-borderline bg-white px-2.5 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface sm:px-3"
+              className="relative inline-flex items-center gap-1.5 rounded-xl border border-borderline bg-white px-2.5 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface sm:gap-2 sm:px-3"
               title="Profil, Herzen & Wiederherstellungscode"
             >
-              <User className="h-4 w-4 text-ink-muted" strokeWidth={2} />
-              <span className="max-w-[90px] truncate sm:max-w-[150px]">{player.name}</span>
+              <User className="h-4 w-4 shrink-0 text-ink-muted" strokeWidth={2} />
+              <span className="max-w-[70px] truncate sm:max-w-[150px]">{player.name}</span>
               {unreadHearts > 0 && (
                 <span
                   className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-slate-900"

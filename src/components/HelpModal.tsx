@@ -1,0 +1,191 @@
+import React from 'react';
+import {
+  X,
+  HelpCircle,
+  Zap,
+  Flame,
+  Swords,
+  Timer,
+  Trophy,
+  Heart,
+  Share2,
+  KeyRound,
+  Moon,
+} from 'lucide-react';
+import { APP_CONFIG } from '../config';
+
+interface HelpModalProps {
+  onClose: () => void;
+}
+
+export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="help-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-borderline bg-white p-5 shadow-xl sm:p-6 animate-fade-in">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
+              <HelpCircle className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 id="help-modal-title" className="text-lg font-extrabold text-ink">
+                Spielanleitung
+              </h2>
+              <p className="text-xs text-ink-muted">
+                {APP_CONFIG.appName} – {APP_CONFIG.appTagline}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-ink-subtle transition-colors hover:bg-slate-100 hover:text-ink"
+            aria-label="Anleitung schließen"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="mt-5 space-y-4 text-xs leading-relaxed text-ink-muted sm:text-sm">
+          {/* Anmelden */}
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <h3 className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink">
+              <KeyRound className="h-4 w-4 text-brand" />
+              <span>Anmelden & Code</span>
+            </h3>
+            <p>
+              Mit dem <strong>Gruppen-Zugangscode</strong> und deinem Namen startest du sofort.
+              Hebe deinen <strong>Wiederherstellungscode</strong> gut auf – damit kommst du auf
+              jedem Gerät wieder in dein Profil. Falls du ihn vergisst, melde dich beim Admin.
+            </p>
+          </section>
+
+          {/* Solo & Streak */}
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <h3 className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink">
+              <Zap className="h-4 w-4 text-brand" />
+              <span>Solo-Modus</span>
+            </h3>
+            <ul className="list-disc space-y-1 pl-4">
+              <li>
+                <strong>{APP_CONFIG.soloQuestionCount} Fragen</strong> sofort ohne Wartezeit – mit
+                frei wählbarer Schwierigkeit und Kategorie.
+              </li>
+              <li>
+                Multiplikatoren: Einzelthema <strong>1.0×</strong>, Mix aus 8{' '}
+                <strong>1.2×</strong>, Alle Themen <strong>1.5×</strong>.
+              </li>
+            </ul>
+            <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/45 dark:text-amber-200">
+              <Flame className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
+              <span>
+                <strong>Streak-Modus:</strong> Bei <em>Gemischte Schwierigkeit + Alle Themen</em>{' '}
+                geben 5 Richtige in Folge (rundenübergreifend){' '}
+                <strong>+25 % Extrapunkte</strong> auf die 5er-Serie!
+              </span>
+            </div>
+          </section>
+
+          {/* Duell */}
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <h3 className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink">
+              <Swords className="h-4 w-4 text-brand" />
+              <span>Duell (1:1)</span>
+            </h3>
+            <ul className="list-disc space-y-1 pl-4">
+              <li>
+                <strong>Individuell:</strong> 3 Runden à 5 Fragen (Themen wählbar)
+              </li>
+              <li>
+                <strong>Rundreise:</strong> 3 Runden à 5 Fragen (Zufallsthemen,{' '}
+                <strong>1.5×</strong>)
+              </li>
+              <li>
+                <strong>Blitz-Duell:</strong> 1 Runde à 8 Fragen (1 Thema)
+              </li>
+            </ul>
+            <p className="mt-2">
+              Das Duell startet erst nach Annahme (vorher kannst du es zurückziehen). Beide spielen{' '}
+              <strong>unabhängig voneinander</strong>. Ein 🟢 grüner Punkt zeigt, wer gerade online
+              ist. Nach <strong>48 Std.</strong> Inaktivität kannst du den Abschluss ankündigen
+              (dann hat dein Gegner noch <strong>24 Std.</strong>). Der Sieger erhält{' '}
+              <strong>+{APP_CONFIG.duelWinnerBonus} Bonus-Punkte</strong> für die Highscore-Wertung.
+            </p>
+          </section>
+
+          {/* Punkte & Timer */}
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <h3 className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink">
+              <Timer className="h-4 w-4 text-brand" />
+              <span>Punkte & Timer</span>
+            </h3>
+            <ul className="list-disc space-y-1 pl-4">
+              <li>
+                <strong>{APP_CONFIG.questionTimeLimitSec} Sekunden</strong> Zeit pro Frage.
+              </li>
+              <li>
+                Basispunkte: Leicht <strong>10</strong>, Mittel <strong>20</strong>, Schwer{' '}
+                <strong>30</strong>.
+              </li>
+              <li>
+                <strong>Speed-Bonus:</strong> Antwort in unter{' '}
+                {APP_CONFIG.speedBonusThresholdSec} Sek. bringt bis zu{' '}
+                <strong>+{APP_CONFIG.maxSpeedBonus} Punkte</strong>.
+              </li>
+            </ul>
+          </section>
+
+          {/* Extras */}
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink">
+              <Trophy className="h-4 w-4 text-brand" />
+              <span>Highscore, Herzen & Extras</span>
+            </h3>
+            <ul className="space-y-1.5">
+              <li className="flex items-start gap-2">
+                <Trophy className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                <span>
+                  Ranglisten für <strong>Tag, Woche, Monat, Jahr</strong> und{' '}
+                  <strong>Gesamt</strong>.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Heart className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
+                <span>
+                  Sende anderen Spielern als Anerkennung ein <strong>Herz</strong> mit Nachricht.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Share2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+                <span>
+                  Im <strong>Profil</strong> findest du deinen Einladungslink (WhatsApp/E-Mail),
+                  deine Streak- & Herzen-Übersicht sowie <em>Account löschen</em>.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Moon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-subtle" />
+                <span>
+                  Oben rechts wechselst du per <strong>Sonne/Mond-Icon</strong> zwischen Hell- und
+                  Dunkelmodus.
+                </span>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <button type="button" onClick={onClose} className="btn-primary mt-5 w-full">
+          Alles klar!
+        </button>
+      </div>
+    </div>
+  );
+};
