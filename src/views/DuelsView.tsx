@@ -421,37 +421,55 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
   const handlePlayNextRound = async (duel: Duel, overrideNextRound?: number | null) => {
     setError(null);
     setNotice(null);
-    setActiveDuel(duel);
-    const nextRoundNum =
-      overrideNextRound ?? duel.my_next_round ?? getPlayerNextRound(duel, player.id);
-    if (nextRoundNum === null) {
-      setMode('list');
-      return;
-    }
-
-    const existingRound = (duel.rounds_json ?? []).find(
-      (r) => r.round_number === nextRoundNum
-    );
-
-    if (existingRound || duel.duel_mode === 'random') {
-      // Opponent already created this round OR Rundreise (random): start immediately!
-      setBusy(true);
+    setBusy(true);
+    try {
+      // Fetch fresh duel state first so we never ask the opponent to pick a topic
+      // when the first player has already created this round.
+      let freshDuel = duel;
       try {
+        const refreshed = await api.listUserDuels(player.id);
+        setDuels(refreshed);
+        const found = refreshed.find((d) => d.id === duel.id);
+        if (found) freshDuel = found;
+      } catch {
+        // Fall back to the passed duel if silent refresh fails
+      }
+
+      setActiveDuel(freshDuel);
+
+      if (freshDuel.status !== 'active') {
+        setMode('list');
+        return;
+      }
+
+      const nextRoundNum =
+        freshDuel.my_next_round ?? getPlayerNextRound(freshDuel, player.id) ?? overrideNextRound ?? null;
+      if (nextRoundNum === null) {
+        setMode('list');
+        return;
+      }
+
+      const existingRound = (freshDuel.rounds_json ?? []).find(
+        (r) => r.round_number === nextRoundNum
+      );
+
+      if (existingRound || freshDuel.duel_mode === 'random') {
+        // Opponent already created this round OR Rundreise (random): start immediately!
         const payload = await api.startDuelRound(
-          duel.id,
+          freshDuel.id,
           player.id,
           existingRound ? existingRound.topic_id : null
         );
         setRoundPayload(payload);
         setMode('playing');
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Runde konnte nicht geladen werden.');
-      } finally {
-        setBusy(false);
+      } else {
+        // No round created yet: let this player pick the topic
+        setMode('pick_topic');
       }
-    } else {
-      // Pick topic for this round
-      setMode('pick_topic');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Runde konnte nicht geladen werden.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -463,6 +481,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       const payload = await api.startDuelRound(activeDuel.id, player.id, topicId, null);
       setRoundPayload(payload);
       setMode('playing');
+      void refreshDuelsSilent(activeDuel.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Runde konnte nicht gestartet werden.');
     } finally {
@@ -478,6 +497,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       const payload = await api.startDuelRound(activeDuel.id, player.id, null, topicIds);
       setRoundPayload(payload);
       setMode('playing');
+      void refreshDuelsSilent(activeDuel.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Runde konnte nicht gestartet werden.');
     } finally {
