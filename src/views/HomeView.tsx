@@ -1,9 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Zap, Swords, Trophy, ArrowRight, Clock, BellRing, MessageSquarePlus, Heart } from 'lucide-react';
+import {
+  Zap,
+  Swords,
+  Trophy,
+  ArrowRight,
+  Clock,
+  BellRing,
+  MessageSquarePlus,
+  Heart,
+  Library,
+} from 'lucide-react';
 import { api } from '../lib/api';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
-import type { Duel, HeartsSummary, LeaderboardEntry, PlayerProfile } from '../types';
+import { isKidsTopic, isSpecialTopic } from '../components/TopicPicker';
+import type { Duel, HeartsSummary, LeaderboardEntry, PlayerProfile, Topic } from '../types';
 
 interface HomeViewProps {
   player: PlayerProfile;
@@ -22,19 +33,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
 }) => {
   const [duels, setDuels] = useState<Duel[]>([]);
   const [dailyTop, setDailyTop] = useState<LeaderboardEntry[]>([]);
+  const [topics, setTopics] = useState<Topic[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     const load = async () => {
       try {
-        const [duelList, board] = await Promise.all([
+        const [duelList, board, topicList] = await Promise.all([
           api.listUserDuels(player.id),
           api.getLeaderboard('daily'),
+          api.getTopics().catch(() => null),
         ]);
         if (!active) return;
         setDuels(duelList);
         setDailyTop(board.slice(0, 3));
+        if (topicList) setTopics(topicList);
         const turns = duelList.filter((d) => {
           if (d.status === 'pending' && d.opponent_id === player.id) return true;
           if (d.status === 'active') {
@@ -86,6 +100,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const myTurns = duels.filter(
     (d) => d.status === 'active' && d.my_next_round !== null && d.my_next_round !== undefined
   );
+
+  const kidsTopics = topics.filter((t) => isKidsTopic(t.name));
+  const specialOnlyTopics = topics.filter(
+    (t) => isSpecialTopic(t.name) && !isKidsTopic(t.name)
+  );
+  const standardTopics = topics.filter((t) => !isSpecialTopic(t.name));
+
+  const sumQuestions = (list: Topic[]) => list.reduce((sum, t) => sum + t.question_count, 0);
+  const totalQuestionCount = sumQuestions(topics);
+  const kidsQuestionCount = sumQuestions(kidsTopics);
+  const specialQuestionCount = sumQuestions(specialOnlyTopics);
+  const standardQuestionCount = sumQuestions(standardTopics);
 
   const unreadHearts = (heartsSummary?.items ?? []).filter((h) => !h.is_read);
   const unreadHeartsCount = heartsSummary?.unread_count ?? unreadHearts.length;
@@ -343,6 +369,59 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         )}
       </section>
+
+      {/* Question Inventory Stats */}
+      {topics.length > 0 && (
+        <section className="card p-5">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Library className="h-5 w-5 text-brand" />
+              <h3 className="text-base font-bold text-ink">Aktueller Fragenbestand</h3>
+            </div>
+            <span className="text-xs font-semibold text-ink-subtle tabular-nums">
+              {topics.length} Kategorien
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="rounded-xl border border-brand/25 bg-brand-soft/35 p-3 text-center">
+              <div className="text-xl font-extrabold tabular-nums text-brand-dark">
+                {formatGermanNumber(totalQuestionCount)}
+              </div>
+              <div className="mt-0.5 text-[11px] font-semibold text-ink-muted">Gesamt</div>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+              <div className="text-xl font-extrabold tabular-nums text-ink">
+                {formatGermanNumber(standardQuestionCount)}
+              </div>
+              <div className="mt-0.5 text-[11px] font-semibold text-ink-muted">
+                Standard ({standardTopics.length})
+              </div>
+            </div>
+            <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-3 text-center">
+              <div className="text-xl font-extrabold tabular-nums text-amber-800">
+                {formatGermanNumber(specialQuestionCount)}
+              </div>
+              <div className="mt-0.5 text-[11px] font-semibold text-amber-900/80">
+                Spezial ({specialOnlyTopics.length})
+              </div>
+            </div>
+            <div className="rounded-xl border border-sky-200 bg-sky-50/80 p-3 text-center">
+              <div className="text-xl font-extrabold tabular-nums text-sky-800">
+                {formatGermanNumber(kidsQuestionCount)}
+              </div>
+              <div className="mt-0.5 text-[11px] font-semibold text-sky-900/80">
+                Kinder ({kidsTopics.length})
+              </div>
+            </div>
+          </div>
+
+          <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+            Der Bestand wird ständig erweitert – so bekommst du dank Anti-Wiederholung bestenfalls
+            nie zweimal die gleiche Frage.
+          </p>
+        </section>
+      )}
 
       {onOpenFeedback && (
         <button
