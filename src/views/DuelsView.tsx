@@ -22,6 +22,9 @@ import {
   Shuffle,
   Zap,
   Heart,
+  ChevronDown,
+  ChevronUp,
+  RotateCcw,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
@@ -35,15 +38,31 @@ import {
 import { QuizEngine } from '../components/QuizEngine';
 import { SendHeartModal } from '../components/SendHeartModal';
 import type {
+  AnswerOption,
   Duel,
   DuelModeKey,
   DuelRoundAnswer,
   DuelRoundStartPayload,
   PlayerProfile,
   PublicPlayer,
+  QuizQuestion,
   RecordedAnswer,
   Topic,
 } from '../types';
+
+function getDuelOptionLabel(q: QuizQuestion, opt: AnswerOption | null | undefined): string {
+  if (!opt) return 'Keine Antwort (Zeit abgelaufen)';
+  switch (opt) {
+    case 'A':
+      return `${opt}: ${q.option_a}`;
+    case 'B':
+      return `${opt}: ${q.option_b}`;
+    case 'C':
+      return `${opt}: ${q.option_c}`;
+    case 'D':
+      return `${opt}: ${q.option_d}`;
+  }
+}
 
 interface DuelsViewProps {
   player: PlayerProfile;
@@ -185,6 +204,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     nextRound: number | null;
     opponentDone: boolean;
   } | null>(null);
+  const [lastRoundAnswers, setLastRoundAnswers] = useState<RecordedAnswer[]>([]);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -518,6 +539,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
         elapsed_ms: a.elapsed_ms,
       }))
     );
+    setLastRoundAnswers(answers);
+    setReviewOpen(false);
     setLastRoundResult({
       roundPoints: res.round_points,
       results: res.results,
@@ -532,6 +555,35 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
 
     // Refresh duels list silently and sync activeDuel + lastRoundResult with the latest server state
     void refreshDuelsSilent(activeDuel.id);
+  };
+
+  const handleRematch = async (duel: Duel) => {
+    const isChallenger = duel.challenger_id === player.id;
+    const opponentId = isChallenger ? duel.opponent_id : duel.challenger_id;
+    const opponentName = isChallenger ? duel.opponent_name : duel.challenger_name;
+    if (!opponentId) return;
+
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const modeKey: DuelModeKey = duel.duel_mode ?? 'custom';
+      const rounds = duel.total_rounds ?? 3;
+      const qpr = duel.questions_per_round ?? 5;
+      const diff = duel.difficulty ?? null;
+      await api.createDuel(player.id, opponentId, modeKey, rounds, qpr, diff);
+      await loadData();
+      setRoundPayload(null);
+      setLastRoundResult(null);
+      setMode('list');
+      setNotice(
+        `Revanche gegen ${opponentName} gestartet (${getDifficultyFilterLabel(diff)})! Sobald angenommen wurde, geht es los.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Revanche konnte nicht gestartet werden.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const buildDeadlineWhatsAppUrl = (duel: Duel, opponentName: string) => {
@@ -648,36 +700,77 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
             )}
           </div>
 
-          <div className="mt-5 space-y-2 text-left">
-            {lastRoundResult.results.map((r, i) => (
-              <div
-                key={r.question_id}
-                className="rounded-xl border border-slate-200 bg-white p-3 text-xs"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 font-semibold">
-                    {r.is_correct ? (
-                      <CheckCircle2 className="h-4 w-4 text-correct" />
-                    ) : (
-                      <XCircle className="h-4 w-4 text-wrong" />
-                    )}
-                    <span>
-                      Frage {i + 1}:{' '}
-                      {r.is_correct
-                        ? 'Richtig'
-                        : `Falsch (Lösung: ${r.correct_option})`}
-                    </span>
-                  </div>
-                  <span className="font-bold tabular-nums text-ink">+{r.points_earned} P.</span>
-                </div>
-                {r.explanation && (
-                  <p className="mt-1.5 flex items-start gap-1.5 text-ink-muted">
-                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    <span>{r.explanation}</span>
-                  </p>
-                )}
+          <div className="mt-5 text-left">
+            <button
+              type="button"
+              onClick={() => setReviewOpen((prev) => !prev)}
+              aria-expanded={reviewOpen}
+              className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-ink transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:bg-slate-800"
+            >
+              <span>
+                Fragen-Review ({lastRoundResult.results.length}{' '}
+                {lastRoundResult.results.length === 1 ? 'Frage' : 'Fragen'})
+              </span>
+              {reviewOpen ? (
+                <ChevronUp className="h-4 w-4 text-ink-subtle" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-ink-subtle" />
+              )}
+            </button>
+
+            {reviewOpen && (
+              <div className="mt-2.5 space-y-2">
+                {lastRoundResult.results.map((r, i) => {
+                  const q = roundPayload.questions.find((item) => item.id === r.question_id);
+                  const ans = lastRoundAnswers.find((a) => a.question_id === r.question_id);
+                  const selectedOpt = ans?.selected_option ?? r.selected_option ?? null;
+                  return (
+                    <div
+                      key={r.question_id}
+                      className={`rounded-xl border p-3 text-xs ${
+                        r.is_correct
+                          ? 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-950/20'
+                          : 'border-rose-200/80 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-950/20'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2 font-semibold text-ink">
+                          {r.is_correct ? (
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-correct" />
+                          ) : (
+                            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-wrong" />
+                          )}
+                          <span>
+                            {i + 1}. {q?.question_text ?? `Frage ${i + 1}`}
+                          </span>
+                        </div>
+                        <span className="shrink-0 font-bold tabular-nums text-ink">
+                          +{r.points_earned} P.
+                        </span>
+                      </div>
+                      {q && (
+                        <div className="mt-2 space-y-1 pl-6">
+                          {!r.is_correct && (
+                            <div className="text-wrong">
+                              Deine Antwort: {getDuelOptionLabel(q, selectedOpt)}
+                            </div>
+                          )}
+                          <div className="font-semibold text-correct">
+                            Richtig: {getDuelOptionLabel(q, r.correct_option)}
+                          </div>
+                        </div>
+                      )}
+                      {r.explanation && (
+                        <p className="mt-1.5 flex items-start gap-1.5 pl-6 text-ink-muted">
+                          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span>{r.explanation}</span>
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+            )}
           </div>
 
           <div className="mt-6 flex flex-col gap-2">
@@ -696,6 +789,20 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 <ArrowRight className="h-4 w-4" />
               </button>
             )}
+            {isCompleted &&
+              (activeDuel.challenger_id === player.id
+                ? activeDuel.opponent_id
+                : activeDuel.challenger_id) && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleRematch(activeDuel)}
+                  className="btn-primary w-full"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  <span>Revanche (gleicher Modus &amp; Schwierigkeit)</span>
+                </button>
+              )}
             {(activeDuel.challenger_id === player.id
               ? activeDuel.opponent_id
               : activeDuel.challenger_id) && (
@@ -1386,6 +1493,18 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      {!opponentDeleted && opponentId && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleRematch(duel)}
+                          className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand/20"
+                          title={`Revanche gegen ${opponentName} (gleicher Modus & Schwierigkeit)`}
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>Revanche</span>
+                        </button>
+                      )}
                       {!opponentDeleted && opponentId && (
                         <button
                           type="button"

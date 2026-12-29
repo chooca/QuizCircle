@@ -29,6 +29,7 @@ import type {
   StreakInfo,
   DuelStats,
   PlayerDifficultyStats,
+  PlayerProfileInsights,
   Topic,
 } from '../types';
 
@@ -301,6 +302,28 @@ export const api = {
       total_answered: Number(payload.total_answered ?? 0),
       total_correct: Number(payload.total_correct ?? 0),
       total_accuracy: Number(payload.total_accuracy ?? 0),
+    };
+  },
+
+  async getMyProfileInsights(userId: string): Promise<PlayerProfileInsights> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_profile_insights', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Profil-Insights konnten nicht geladen werden.');
+    const payload = (data ?? {}) as Partial<PlayerProfileInsights>;
+    return {
+      strengths: Array.isArray(payload.strengths) ? payload.strengths : [],
+      weaknesses: Array.isArray(payload.weaknesses) ? payload.weaknesses : [],
+      timed_answers_count: Number(payload.timed_answers_count ?? 0),
+      avg_response_ms:
+        payload.avg_response_ms === null || payload.avg_response_ms === undefined
+          ? null
+          : Number(payload.avg_response_ms),
+      fastest_correct_ms:
+        payload.fastest_correct_ms === null || payload.fastest_correct_ms === undefined
+          ? null
+          : Number(payload.fastest_correct_ms),
     };
   },
 

@@ -1,9 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target } from 'lucide-react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
-import type { DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, StreakInfo } from '../types';
+import type { DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, StreakInfo } from '../types';
+
+function formatSeconds(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined || Number.isNaN(ms)) return '–';
+  return `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
+}
 
 interface ProfileModalProps {
   player: PlayerProfile;
@@ -31,21 +36,25 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [streakInfo, setStreakInfo] = useState<StreakInfo | null>(null);
   const [duelStats, setDuelStats] = useState<DuelStats | null>(null);
   const [difficultyStats, setDifficultyStats] = useState<PlayerDifficultyStats | null>(null);
+  const [insights, setInsights] = useState<PlayerProfileInsights | null>(null);
+  const [heartsOpen, setHeartsOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
     const syncProfileData = async () => {
       try {
-        const [fresh, streak, stats, diffStats] = await Promise.all([
+        const [fresh, streak, stats, diffStats, profInsights] = await Promise.all([
           api.getMyHearts(player.id),
           api.getMyStreak(player.id).catch(() => null),
           api.getMyDuelStats(player.id).catch(() => null),
           api.getMyDifficultyStats(player.id).catch(() => null),
+          api.getMyProfileInsights(player.id).catch(() => null),
         ]);
         if (!active) return;
         if (streak) setStreakInfo(streak);
         if (stats) setDuelStats(stats);
         if (diffStats) setDifficultyStats(diffStats);
+        if (profInsights) setInsights(profInsights);
         setLocalHearts(fresh);
         if (fresh.unread_count > 0) {
           await api.markHeartsRead(player.id);
@@ -556,45 +565,150 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
         </div>
 
-        {/* ❤️ Herzen-History */}
-        <div className="mt-3 rounded-xl border border-rose-200/80 bg-rose-50/40 p-4">
+        {/* ⏱️ Antworten (Tempo) */}
+        <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700 dark:bg-slate-800/40">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-rose-700">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+              <Clock className="h-3.5 w-3.5 text-brand" />
+              <span>Antworten</span>
+            </div>
+            {(insights?.timed_answers_count ?? 0) > 0 && (
+              <span className="text-[11px] font-semibold text-ink-muted tabular-nums">
+                {insights?.timed_answers_count} gemessen
+              </span>
+            )}
+          </div>
+          <div className="mt-2.5 grid grid-cols-2 gap-2 text-center">
+            <div className="rounded-lg border border-emerald-200/80 bg-white/90 px-2 py-2 dark:border-emerald-500/30 dark:bg-slate-900/60">
+              <div className="text-base font-extrabold tabular-nums text-correct">
+                {formatSeconds(insights?.fastest_correct_ms)}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">
+                Schnellste richtige Antwort
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200/80 bg-white/90 px-2 py-2 dark:border-slate-700 dark:bg-slate-900/60">
+              <div className="text-base font-extrabold tabular-nums text-ink">
+                {formatSeconds(insights?.avg_response_ms)}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">
+                Durchschnittszeit
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 📊 Themen: Stärken & Schwächen */}
+        {insights && (insights.strengths.length > 0 || insights.weaknesses.length > 0) && (
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700 dark:bg-slate-800/40">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+              <TrendingUp className="h-3.5 w-3.5 text-brand" />
+              <span>Themen – Stärken &amp; Schwächen</span>
+            </div>
+            <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="rounded-lg border border-emerald-200/80 bg-white/90 p-2.5 dark:border-emerald-500/30 dark:bg-slate-900/60">
+                <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <TrendingUp className="h-3.5 w-3.5" />
+                  <span>Stärken</span>
+                </div>
+                {insights.strengths.length === 0 ? (
+                  <p className="text-[11px] text-ink-subtle">Noch keine Daten</p>
+                ) : (
+                  <ul className="space-y-1">
+                    {insights.strengths.map((item) => (
+                      <li
+                        key={item.topic_id}
+                        className="flex items-center justify-between gap-2 text-[11px]"
+                      >
+                        <span className="truncate font-medium text-ink">{item.topic_name}</span>
+                        <span className="shrink-0 font-bold tabular-nums text-correct">
+                          {item.accuracy} %
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="rounded-lg border border-rose-200/80 bg-white/90 p-2.5 dark:border-rose-500/30 dark:bg-slate-900/60">
+                <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                  <TrendingDown className="h-3.5 w-3.5" />
+                  <span>Schwächen</span>
+                </div>
+                {insights.weaknesses.length === 0 ? (
+                  <p className="text-[11px] text-ink-subtle">Spiele mehr Themen!</p>
+                ) : (
+                  <ul className="space-y-1">
+                    {insights.weaknesses.map((item) => (
+                      <li
+                        key={item.topic_id}
+                        className="flex items-center justify-between gap-2 text-[11px]"
+                      >
+                        <span className="truncate font-medium text-ink">{item.topic_name}</span>
+                        <span className="shrink-0 font-bold tabular-nums text-wrong">
+                          {item.accuracy} %
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ❤️ Herzen-History (zuklappbar) */}
+        <div className="mt-3 rounded-xl border border-rose-200/80 bg-rose-50/40 p-4 dark:border-rose-500/30 dark:bg-rose-950/20">
+          <button
+            type="button"
+            onClick={() => setHeartsOpen((prev) => !prev)}
+            aria-expanded={heartsOpen}
+            className="flex w-full items-center justify-between gap-2 text-left"
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-rose-700 dark:text-rose-300">
               <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
               <span>Erhaltene Herzen</span>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700 tabular-nums">
-              <Heart className="h-3 w-3 fill-rose-500 text-rose-500" />
-              {localHearts?.total_received ?? 0}
-            </span>
-          </div>
-
-          {!localHearts || localHearts.items.length === 0 ? (
-            <p className="mt-2 text-xs text-ink-muted">
-              Noch keine Herzen erhalten. Sende anderen Spielern nach einem Duell oder in den
-              Highscores ein Herz als Anerkennung!
-            </p>
-          ) : (
-            <div className="mt-2.5 max-h-44 space-y-2 overflow-y-auto pr-1">
-              {localHearts.items.map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-lg border border-rose-100 bg-white px-3 py-2 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-ink">
-                      {item.sender_name} <span aria-hidden="true">❤️</span>
-                    </span>
-                    <span className="shrink-0 text-[10px] text-ink-subtle">
-                      {formatGermanDate(item.created_at)}
-                    </span>
-                  </div>
-                  {item.message && (
-                    <p className="mt-1 italic text-ink-muted">„{item.message}“</p>
-                  )}
-                </div>
-              ))}
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700 tabular-nums dark:bg-rose-900/50 dark:text-rose-200">
+                <Heart className="h-3 w-3 fill-rose-500 text-rose-500" />
+                {localHearts?.total_received ?? 0}
+              </span>
+              {heartsOpen ? (
+                <ChevronUp className="h-4 w-4 text-rose-600 dark:text-rose-300" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-rose-600 dark:text-rose-300" />
+              )}
             </div>
+          </button>
+
+          {heartsOpen && (
+            !localHearts || localHearts.items.length === 0 ? (
+              <p className="mt-2.5 text-xs text-ink-muted">
+                Noch keine Herzen erhalten. Sende anderen Spielern nach einem Duell oder in den
+                Highscores ein Herz als Anerkennung!
+              </p>
+            ) : (
+              <div className="mt-2.5 max-h-44 space-y-2 overflow-y-auto pr-1">
+                {localHearts.items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-lg border border-rose-100 bg-white px-3 py-2 text-xs dark:border-rose-500/20 dark:bg-slate-900/60"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-ink">
+                        {item.sender_name} <span aria-hidden="true">❤️</span>
+                      </span>
+                      <span className="shrink-0 text-[10px] text-ink-subtle">
+                        {formatGermanDate(item.created_at)}
+                      </span>
+                    </div>
+                    {item.message && (
+                      <p className="mt-1 italic text-ink-muted">„{item.message}“</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )
           )}
         </div>
 

@@ -93,6 +93,22 @@ export interface PlayerDifficultyStats {
   total_accuracy: number;
 }
 
+export interface TopicStatItem {
+  topic_id: string;
+  topic_name: string;
+  answered: number;
+  correct: number;
+  accuracy: number;
+}
+
+export interface PlayerProfileInsights {
+  strengths: TopicStatItem[];
+  weaknesses: TopicStatItem[];
+  timed_answers_count: number;
+  avg_response_ms: number | null;
+  fastest_correct_ms: number | null;
+}
+
 export interface RecordedAnswer {
   question_id: string;
   selected_option: AnswerOption | null;
