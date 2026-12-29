@@ -36,6 +36,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Alltag & Kurioses',
   'Booktok',
   'Challenger',
+  'Deep-Lore',
   'Der Orden des Wissens',
   'Englischtest',
   'Griechische Mythologie',
@@ -45,6 +46,7 @@ const SPECIAL_TOPIC_NAMES = [
   'König Fußball',
   'Let’s Party',
   'NaWi für Profis',
+  'Nostalgie-Quiz',
   'Weltreise',
   'Werbung & Marken-Mythen',
 ];
