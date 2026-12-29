@@ -223,7 +223,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               )}
             </div>
             <p className="text-sm text-ink-muted">
-              Individuell (3×5), Rundreise (3×5 Zufall) oder Blitz-Duell (1×8). +25 Bonus für den Sieg.
+              Individuell (3×5), Rundreise (3×5 Standardthemen) oder Blitz-Duell (1×8). +25 Bonus für den Sieg.
             </p>
           </div>
           <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand">

@@ -21,12 +21,12 @@ Willkommen bei **QuizCircle**! Spiele alleine oder fordere Freunde & Familie im 
 - **6 Fragen** sofort und ohne Wartezeit spielen.
 - Du wählst **Schwierigkeit** (*Alle, Leicht, Mittel, Schwer*) und **Thema**:
   - **Einzelthema** → `1.0×` Punkte
-  - **Mix aus 8 Themen** → `1.2×` Punkte
-  - **Gemischte Themen (Alle)** → `1.5×` Punkte
+  - **Mix aus 10 Themen** → `1.2×` Punkte
+  - **Gemischte Fragen (Alle Standardthemen)** → `1.5×` Punkte
 
 ### 🔥 Streak-Modus (nur im Solo)
 
-- Automatisch aktiv bei **„Gemischte Schwierigkeit“ + „Alle Themen“**.
+- Automatisch aktiv bei **„Gemischte Schwierigkeit“ + „Alle Standardthemen“**.
 - **5 richtige Antworten in Folge** (auch rundenübergreifend) ergeben einen **Streak** und bringen **+25 % Extrapunkte** auf die 5er-Serie!
 - Deinen aktuellen und besten Streak findest du in deinem **Spielerprofil**.
 
@@ -34,8 +34,8 @@ Willkommen bei **QuizCircle**! Spiele alleine oder fordere Freunde & Familie im 
 
 Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die Schwierigkeit und deinen Gegner (🟢 **grüner Punkt** = gerade online, ⚪ **grauer Punkt** = offline):
 
-- **Individuell:** 3 Runden à 5 Fragen – mehrere Themen frei wählbar (`1.0×` bzw. `1.2×` beim 8er-Mix)
-- **Rundreise:** 3 Runden à 5 Fragen – Zufallsthemen aus allem (`1.5×` Punkte)
+- **Individuell:** 3 Runden à 5 Fragen – mehrere Themen frei wählbar (`1.0×` bzw. `1.2×` beim 10er-Mix)
+- **Rundreise:** 3 Runden à 5 Fragen – Zufallsthemen aus allen Standardthemen (`1.5×` Punkte)
 - **Blitz-Duell:** 1 Runde à 8 Fragen – 1 Thema auswählen & sofort entscheiden
 
 **Ablauf eines Duells:**
@@ -56,7 +56,7 @@ Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die
   - 🟡 **Mittel:** 20 Punkte
   - 🔴 **Schwer:** 30 Punkte
 - **Speed-Bonus:** Bei Antwort innerhalb von **5 Sekunden** gibt es bis zu **+5 Extrapunkte**.
-- **Themen-Multiplikator:** Einzelthema `1.0×`, Mix aus 8 `1.2×`, Alle Themen `1.5×`.
+- **Themen-Multiplikator:** Einzelthema `1.0×`, Mix aus 10 `1.2×`, Alle Standardthemen `1.5×`.
 - **Anti-Wiederholung:** Du bekommst möglichst Fragen, die du noch nicht gespielt hast.
 
 ---

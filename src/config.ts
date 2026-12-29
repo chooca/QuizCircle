@@ -19,7 +19,7 @@ export const APP_CONFIG = {
   duelWinnerBonus: 25,
   mixedMultiplier: 1.5,
   mixed8Multiplier: 1.2,
-  mixed8TopicCount: 8,
+  mixed8TopicCount: 10,
   singleMultiplier: 1.0,
   timezone: 'Europe/Berlin',
 } as const;

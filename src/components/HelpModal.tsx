@@ -81,16 +81,17 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                 frei wählbarer Schwierigkeit und Kategorie.
               </li>
               <li>
-                Multiplikatoren: Einzelthema <strong>1.0×</strong>, Mix aus 8{' '}
-                <strong>1.2×</strong>, Alle Themen <strong>1.5×</strong>.
+                Multiplikatoren: Einzelthema <strong>1.0×</strong>, Mix aus{' '}
+                <strong>{APP_CONFIG.mixed8TopicCount}</strong> (<strong>1.2×</strong>), Alle
+                Standardthemen (<strong>1.5×</strong>).
               </li>
             </ul>
             <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/45 dark:text-amber-200">
               <Flame className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
               <span>
-                <strong>Streak-Modus:</strong> Bei <em>Gemischte Schwierigkeit + Alle Themen</em>{' '}
-                geben 5 Richtige in Folge (rundenübergreifend){' '}
-                <strong>+25 % Extrapunkte</strong> auf die 5er-Serie!
+                <strong>Streak-Modus:</strong> Bei{' '}
+                <em>Gemischte Schwierigkeit + Alle Standardthemen</em> geben 5 Richtige in Folge
+                (rundenübergreifend) <strong>+25 % Extrapunkte</strong> auf die 5er-Serie!
               </span>
             </div>
           </section>
@@ -106,7 +107,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                 <strong>Individuell:</strong> 3 Runden à 5 Fragen (Themen wählbar)
               </li>
               <li>
-                <strong>Rundreise:</strong> 3 Runden à 5 Fragen (Zufallsthemen,{' '}
+                <strong>Rundreise:</strong> 3 Runden à 5 Fragen (Zufall aus Standardthemen,{' '}
                 <strong>1.5×</strong>)
               </li>
               <li>

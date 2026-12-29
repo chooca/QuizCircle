@@ -4,7 +4,7 @@ import { Trophy, RotateCcw, ArrowLeft, CheckCircle2, Flame } from 'lucide-react'
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
 import { formatGermanNumber } from '../lib/scoring';
-import { TopicPicker } from '../components/TopicPicker';
+import { TopicPicker, isSpecialTopic } from '../components/TopicPicker';
 import {
   DifficultyPicker,
   getDifficultyFilterLabel,
@@ -67,13 +67,17 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
     setError(null);
     setLoadingRound(true);
     try {
+      const standardTopicIds =
+        topicId === null
+          ? topics.filter((t) => !isSpecialTopic(t.name)).map((t) => t.id)
+          : null;
       const [pool, freshStreak] = await Promise.all([
         api.getUnplayedQuestions(
           player.id,
           topicId,
           APP_CONFIG.soloQuestionCount,
           selectedDifficulty,
-          null
+          standardTopicIds && standardTopicIds.length > 0 ? standardTopicIds : null
         ),
         api.getMyStreak(player.id).catch(() => null),
       ]);
@@ -111,7 +115,7 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
       );
       if (pool.questions.length === 0) {
         setError(
-          `Für diese 8 Kategorien gibt es aktuell keine Fragen für „${getDifficultyFilterLabel(selectedDifficulty)}“.`
+          `Für diese ${APP_CONFIG.mixed8TopicCount} Kategorien gibt es aktuell keine Fragen für „${getDifficultyFilterLabel(selectedDifficulty)}“.`
         );
         return;
       }

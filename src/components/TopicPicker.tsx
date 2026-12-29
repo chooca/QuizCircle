@@ -43,7 +43,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Werbung & Marken-Mythen',
 ];
 
-function isKidsTopic(name: string): boolean {
+export function isKidsTopic(name: string): boolean {
   const norm = name.trim().toLowerCase();
   return (
     norm.includes('for kids') ||
@@ -52,7 +52,7 @@ function isKidsTopic(name: string): boolean {
   );
 }
 
-function isSpecialTopic(name: string): boolean {
+export function isSpecialTopic(name: string): boolean {
   const norm = name.trim().toLowerCase();
   return isKidsTopic(norm) || SPECIAL_TOPIC_NAMES.some((s) => s.toLowerCase() === norm);
 }
@@ -63,7 +63,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
   topics,
   minQuestions = 3,
   title = 'Thema wählen',
-  subtitle = 'Einzelthema (1.0×), Mix aus 8 Themen (1.2×) oder alle Themen gemischt (1.5×).',
+  subtitle = `Einzelthema (1.0×), Mix aus ${TARGET_MULTI_COUNT} Themen (1.2×) oder Standardthemen gemischt (1.5×).`,
   onSelect,
   onSelectMulti,
   disabled = false,
@@ -71,7 +71,6 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
   const [multiMode, setMultiMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  const totalQuestions = topics.reduce((sum, t) => sum + t.question_count, 0);
   const canUseMulti = Boolean(onSelectMulti) && topics.length >= TARGET_MULTI_COUNT;
 
   const specialTopics = topics
@@ -89,6 +88,8 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
     .filter((t) => !isSpecialTopic(t.name))
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
+  const standardTotalQuestions = standardTopics.reduce((sum, t) => sum + t.question_count, 0);
+
   const toggleTopic = (id: string) => {
     setSelectedIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
@@ -97,7 +98,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
     });
   };
 
-  const handlePickRandom8 = () => {
+  const handlePickRandomMix = () => {
     const shuffled = [...topics].sort(() => Math.random() - 0.5);
     setSelectedIds(shuffled.slice(0, TARGET_MULTI_COUNT).map((t) => t.id));
   };
@@ -295,11 +296,11 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
       {/* Mode Highlight Cards */}
       {!multiMode ? (
         <div className="mb-5 space-y-2.5">
-          {/* All Mixed Topics Highlight */}
+          {/* Standard Mixed Topics Highlight */}
           <button
             type="button"
-            disabled={disabled || totalQuestions < minQuestions}
-            onClick={() => onSelect(null, 'Gemischte Fragen')}
+            disabled={disabled || standardTotalQuestions < minQuestions}
+            onClick={() => onSelect(null, 'Gemischte Fragen (Standard)')}
             className="card group flex w-full items-center justify-between gap-4 border-brand/30 bg-brand-soft/30 p-4 text-left transition-colors hover:border-brand hover:bg-brand-soft/50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <div className="flex items-center gap-3.5">
@@ -308,20 +309,23 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold text-ink">Gemischte Fragen (Alle Themen)</span>
+                  <span className="font-bold text-ink">
+                    Gemischte Fragen (Alle Standardthemen)
+                  </span>
                   <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white">
                     1.5× Punkte
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-ink-muted">
-                  Zufälliger Mix aus {totalQuestions} aktiven Fragen • +50 % Bonuspunkte
+                  Zufälliger Mix aus {standardTotalQuestions} Fragen der {standardTopics.length}{' '}
+                  Standardthemen • +50 % Bonuspunkte
                 </p>
               </div>
             </div>
             <ArrowRight className="h-5 w-5 shrink-0 text-brand transition-transform group-hover:translate-x-0.5" />
           </button>
 
-          {/* 8 Selected Topics Mix Highlight */}
+          {/* 10 Selected Topics Mix Highlight */}
           {canUseMulti && (
             <button
               type="button"
@@ -374,11 +378,11 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={handlePickRandom8}
+                onClick={handlePickRandomMix}
                 className="btn-secondary px-2.5 py-1.5 text-xs"
               >
                 <Shuffle className="h-3.5 w-3.5" />
-                <span>8 zufällig</span>
+                <span>{TARGET_MULTI_COUNT} zufällig</span>
               </button>
               <button
                 type="button"

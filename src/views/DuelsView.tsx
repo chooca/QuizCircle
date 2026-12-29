@@ -73,7 +73,7 @@ const DUEL_MODES: {
     key: 'random',
     label: 'Rundreise',
     shortDesc: '3 Runden à 5 Fragen',
-    detail: 'Zufallsthemen – alles ist möglich',
+    detail: 'Zufallsthemen (Standardthemen)',
     rounds: 3,
     questionsPerRound: 5,
     badge: '1.5× Punkte',
