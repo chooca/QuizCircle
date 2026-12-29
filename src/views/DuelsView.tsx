@@ -123,6 +123,21 @@ function getPlayerNextRound(duel: Duel, userId: string | null): number | null {
   return null;
 }
 
+function getPlayerCompletedRounds(duel: Duel, userId: string | null): number {
+  if (!userId) return 0;
+  const total = getDuelTotalRounds(duel);
+  const isChallenger = userId === duel.challenger_id;
+  const rounds = duel.rounds_json ?? [];
+  let done = 0;
+  for (let r = 1; r <= total; r++) {
+    const found = rounds.find((x) => x.round_number === r);
+    if (!found) continue;
+    const ans = isChallenger ? found.challenger_answers : found.opponent_answers;
+    if (Array.isArray(ans)) done++;
+  }
+  return done;
+}
+
 function getHoursElapsed(iso?: string | null): number {
   if (!iso) return 0;
   return (Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60);
@@ -203,6 +218,92 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const refreshDuelsSilent = useCallback(
+    async (targetDuelId?: string) => {
+      try {
+        const refreshed = await api.listUserDuels(player.id);
+        setDuels(refreshed);
+        const badgeCount = refreshed.filter((d) => {
+          if (d.status === 'pending' && d.opponent_id === player.id) return true;
+          if (d.status === 'active') {
+            const myNext = d.my_next_round ?? getPlayerNextRound(d, player.id);
+            if (myNext !== null) return true;
+            if (d.close_deadline_at && d.close_announced_by !== player.id) return true;
+          }
+          return false;
+        }).length;
+        onDuelsChanged?.(badgeCount);
+
+        const matchId = targetDuelId ?? activeDuel?.id;
+        if (matchId) {
+          const updated = refreshed.find((d) => d.id === matchId);
+          if (updated) {
+            setActiveDuel(updated);
+            setLastRoundResult((prev) => {
+              if (!prev) return prev;
+              const isCompleted = updated.status === 'completed';
+              let winnerId = prev.winnerId;
+              if (isCompleted) {
+                if (updated.challenger_score > updated.opponent_score) {
+                  winnerId = updated.challenger_id;
+                } else if (updated.opponent_score > updated.challenger_score) {
+                  winnerId = updated.opponent_id;
+                } else {
+                  winnerId = null;
+                }
+              }
+              const isChallenger = updated.challenger_id === player.id;
+              const oppId = isChallenger ? updated.opponent_id : updated.challenger_id;
+              const oppNext = getPlayerNextRound(updated, oppId);
+              return {
+                ...prev,
+                status: isCompleted ? 'completed' : 'active',
+                winnerId,
+                challengerScore: updated.challenger_score,
+                opponentScore: updated.opponent_score,
+                opponentDone: oppNext === null,
+              };
+            });
+          }
+        }
+      } catch {
+        // Non-fatal silent refresh
+      }
+    },
+    [player.id, activeDuel?.id, onDuelsChanged]
+  );
+
+  // Refresh scores automatically when user returns to the tab/app
+  useEffect(() => {
+    if (mode !== 'list' && mode !== 'round_summary') return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshDuelsSilent();
+      }
+    };
+    const onFocus = () => {
+      void refreshDuelsSilent();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [mode, refreshDuelsSilent]);
+
+  // While waiting for the opponent after finishing all own rounds, poll gently every 15s
+  useEffect(() => {
+    if (mode !== 'round_summary' || !lastRoundResult) return;
+    if (lastRoundResult.status === 'completed' || lastRoundResult.nextRound !== null) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshDuelsSilent();
+      }
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, [mode, lastRoundResult, refreshDuelsSilent]);
 
   const handleCreateDuel = async (opponentId: string) => {
     setBusy(true);
@@ -404,25 +505,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     });
     setMode('round_summary');
 
-    // Refresh duels list silently and keep activeDuel updated for instant next round!
-    try {
-      const refreshed = await api.listUserDuels(player.id);
-      setDuels(refreshed);
-      const updated = refreshed.find((d) => d.id === activeDuel.id);
-      if (updated) setActiveDuel(updated);
-      const badgeCount = refreshed.filter((d) => {
-        if (d.status === 'pending' && d.opponent_id === player.id) return true;
-        if (d.status === 'active') {
-          const myNext = d.my_next_round ?? getPlayerNextRound(d, player.id);
-          if (myNext !== null) return true;
-          if (d.close_deadline_at && d.close_announced_by !== player.id) return true;
-        }
-        return false;
-      }).length;
-      onDuelsChanged?.(badgeCount);
-    } catch {
-      // Non-fatal
-    }
+    // Refresh duels list silently and sync activeDuel + lastRoundResult with the latest server state
+    void refreshDuelsSilent(activeDuel.id);
   };
 
   const buildDeadlineWhatsAppUrl = (duel: Duel, opponentName: string) => {
@@ -501,13 +585,17 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
 
           <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
-              Aktueller Gesamtstand
+              {isCompleted ? 'Endstand' : 'Zwischenstand'}
             </div>
             <div className="mt-2 flex items-center justify-center gap-6 text-lg font-extrabold">
               <div className="text-center">
                 <div className="text-xs font-medium text-ink-muted">{activeDuel.challenger_name}</div>
                 <div className="tabular-nums text-ink">
                   {formatGermanNumber(lastRoundResult.challengerScore)}
+                </div>
+                <div className="mt-0.5 text-[11px] font-medium text-ink-subtle">
+                  {getPlayerCompletedRounds(activeDuel, activeDuel.challenger_id)}/{totalR}{' '}
+                  {totalR === 1 ? 'Runde' : 'Runden'}
                 </div>
               </div>
               <span className="text-slate-300">:</span>
@@ -516,8 +604,22 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 <div className="tabular-nums text-ink">
                   {formatGermanNumber(lastRoundResult.opponentScore)}
                 </div>
+                <div className="mt-0.5 text-[11px] font-medium text-ink-subtle">
+                  {getPlayerCompletedRounds(activeDuel, activeDuel.opponent_id)}/{totalR}{' '}
+                  {totalR === 1 ? 'Runde' : 'Runden'}
+                </div>
               </div>
             </div>
+            {isCompleted && !isDraw && (
+              <p className="mt-2.5 text-[11px] text-ink-subtle">
+                +25 Sieger-Bonus wurden zusätzlich für die Highscore-Wertung gutgeschrieben.
+              </p>
+            )}
+            {!isCompleted && !canContinue && !lastRoundResult.opponentDone && (
+              <p className="mt-2.5 text-[11px] text-ink-subtle">
+                Aktualisiert sich automatisch, sobald dein Gegner abgeschlossen hat.
+              </p>
+            )}
           </div>
 
           <div className="mt-5 space-y-2 text-left">
