@@ -42,6 +42,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Kneipenquiz',
   'König Fußball',
   'Let’s Party',
+  'NaWi für Profis',
   'Weltreise',
   'Werbung & Marken-Mythen',
 ];
