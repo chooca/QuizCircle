@@ -78,6 +78,21 @@ export interface DuelStats {
   win_rate: number;
 }
 
+export interface DifficultyBucketStats {
+  answered: number;
+  correct: number;
+  accuracy: number;
+}
+
+export interface PlayerDifficultyStats {
+  easy: DifficultyBucketStats;
+  medium: DifficultyBucketStats;
+  hard: DifficultyBucketStats;
+  total_answered: number;
+  total_correct: number;
+  total_accuracy: number;
+}
+
 export interface RecordedAnswer {
   question_id: string;
   selected_option: AnswerOption | null;

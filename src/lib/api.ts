@@ -28,6 +28,7 @@ import type {
   ReferralPlayer,
   StreakInfo,
   DuelStats,
+  PlayerDifficultyStats,
   Topic,
 } from '../types';
 
@@ -278,6 +279,28 @@ export const api = {
       lost: Number(payload.lost ?? 0),
       drawn: Number(payload.drawn ?? 0),
       win_rate: Number(payload.win_rate ?? 0),
+    };
+  },
+
+  async getMyDifficultyStats(userId: string): Promise<PlayerDifficultyStats> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_difficulty_stats', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Fragen-Statistik konnte nicht geladen werden.');
+    const payload = (data ?? {}) as Partial<PlayerDifficultyStats>;
+    const toBucket = (b?: Partial<{ answered: number; correct: number; accuracy: number }>) => ({
+      answered: Number(b?.answered ?? 0),
+      correct: Number(b?.correct ?? 0),
+      accuracy: Number(b?.accuracy ?? 0),
+    });
+    return {
+      easy: toBucket(payload.easy),
+      medium: toBucket(payload.medium),
+      hard: toBucket(payload.hard),
+      total_answered: Number(payload.total_answered ?? 0),
+      total_correct: Number(payload.total_correct ?? 0),
+      total_accuracy: Number(payload.total_accuracy ?? 0),
     };
   },
 

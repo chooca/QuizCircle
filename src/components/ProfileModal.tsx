@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords } from 'lucide-react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
-import type { DuelStats, HeartsSummary, PlayerProfile, StreakInfo } from '../types';
+import type { DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, StreakInfo } from '../types';
 
 interface ProfileModalProps {
   player: PlayerProfile;
@@ -30,19 +30,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [localHearts, setLocalHearts] = useState<HeartsSummary | null>(heartsSummary ?? null);
   const [streakInfo, setStreakInfo] = useState<StreakInfo | null>(null);
   const [duelStats, setDuelStats] = useState<DuelStats | null>(null);
+  const [difficultyStats, setDifficultyStats] = useState<PlayerDifficultyStats | null>(null);
 
   useEffect(() => {
     let active = true;
     const syncProfileData = async () => {
       try {
-        const [fresh, streak, stats] = await Promise.all([
+        const [fresh, streak, stats, diffStats] = await Promise.all([
           api.getMyHearts(player.id),
           api.getMyStreak(player.id).catch(() => null),
           api.getMyDuelStats(player.id).catch(() => null),
+          api.getMyDifficultyStats(player.id).catch(() => null),
         ]);
         if (!active) return;
         if (streak) setStreakInfo(streak);
         if (stats) setDuelStats(stats);
+        if (diffStats) setDifficultyStats(diffStats);
         setLocalHearts(fresh);
         if (fresh.unread_count > 0) {
           await api.markHeartsRead(player.id);
@@ -499,6 +502,56 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 {duelStats?.lost ?? 0}
               </div>
               <div className="text-[10px] font-medium text-ink-subtle">Verloren</div>
+            </div>
+          </div>
+        </div>
+
+        {/* 🎯 Fragen nach Schwierigkeit */}
+        <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700 dark:bg-slate-800/40">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+              <Target className="h-3.5 w-3.5 text-brand" />
+              <span>Fragen nach Schwierigkeit</span>
+            </div>
+            {(difficultyStats?.total_answered ?? 0) > 0 && (
+              <span className="text-[11px] font-semibold text-ink-muted tabular-nums">
+                {difficultyStats?.total_correct ?? 0}/{difficultyStats?.total_answered ?? 0} ({difficultyStats?.total_accuracy ?? 0} %)
+              </span>
+            )}
+          </div>
+          <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg border border-emerald-200/80 bg-white/90 px-2 py-2 dark:border-emerald-500/30 dark:bg-slate-900/60">
+              <div className="text-base font-extrabold tabular-nums text-correct">
+                {difficultyStats?.easy.answered ?? 0}
+              </div>
+              <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">Leicht</div>
+              <div className="text-[10px] text-ink-subtle tabular-nums">
+                {difficultyStats && difficultyStats.easy.answered > 0
+                  ? `${difficultyStats.easy.correct} richtig (${difficultyStats.easy.accuracy} %)`
+                  : '–'}
+              </div>
+            </div>
+            <div className="rounded-lg border border-amber-200/80 bg-white/90 px-2 py-2 dark:border-amber-500/30 dark:bg-slate-900/60">
+              <div className="text-base font-extrabold tabular-nums text-amber-600 dark:text-amber-300">
+                {difficultyStats?.medium.answered ?? 0}
+              </div>
+              <div className="text-[10px] font-semibold text-amber-700 dark:text-amber-300">Mittel</div>
+              <div className="text-[10px] text-ink-subtle tabular-nums">
+                {difficultyStats && difficultyStats.medium.answered > 0
+                  ? `${difficultyStats.medium.correct} richtig (${difficultyStats.medium.accuracy} %)`
+                  : '–'}
+              </div>
+            </div>
+            <div className="rounded-lg border border-rose-200/80 bg-white/90 px-2 py-2 dark:border-rose-500/30 dark:bg-slate-900/60">
+              <div className="text-base font-extrabold tabular-nums text-wrong">
+                {difficultyStats?.hard.answered ?? 0}
+              </div>
+              <div className="text-[10px] font-semibold text-rose-700 dark:text-rose-300">Schwer</div>
+              <div className="text-[10px] text-ink-subtle tabular-nums">
+                {difficultyStats && difficultyStats.hard.answered > 0
+                  ? `${difficultyStats.hard.correct} richtig (${difficultyStats.hard.accuracy} %)`
+                  : '–'}
+              </div>
             </div>
           </div>
         </div>
