@@ -32,6 +32,7 @@ const SPECIAL_TOPIC_NAMES = [
   '90s Tones',
   'Allet Berlin!',
   'Alltag & Kurioses',
+  'Booktok',
   'Challenger',
   'Der Orden des Wissens',
   'Englischtest',
