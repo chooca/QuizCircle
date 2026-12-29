@@ -1229,7 +1229,7 @@ export const AdminView: React.FC = () => {
 
           <form
             onSubmit={(e) => void handleHardReset(e)}
-            className="card space-y-4 border-red-200 bg-red-50/30 p-5"
+            className="card space-y-4 border-red-200 bg-red-50/30 p-5 dark:border-red-500/40 dark:bg-red-950/30"
           >
             <div>
               <h2 className="flex items-center gap-2 text-base font-bold text-wrong">
@@ -1244,13 +1244,13 @@ export const AdminView: React.FC = () => {
               </p>
             </div>
 
-            <div className="space-y-2.5 rounded-xl border border-red-100 bg-white/80 p-3.5 text-xs">
+            <div className="space-y-2.5 rounded-xl border border-red-100 bg-white/80 p-3.5 text-xs dark:border-red-500/30 dark:bg-slate-900/70">
               <label className="flex cursor-pointer items-start gap-2.5">
                 <input
                   type="checkbox"
                   checked={resetDeleteActiveDuels}
                   onChange={(e) => setResetDeleteActiveDuels(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-wrong focus:ring-wrong"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-wrong focus:ring-wrong dark:border-slate-500"
                 />
                 <span>
                   <strong className="text-ink">Auch laufende Duelle löschen?</strong>
@@ -1265,7 +1265,7 @@ export const AdminView: React.FC = () => {
                   type="checkbox"
                   checked={resetQuestionHistory}
                   onChange={(e) => setResetQuestionHistory(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-wrong focus:ring-wrong"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-wrong focus:ring-wrong dark:border-slate-500"
                 />
                 <span>
                   <strong className="text-ink">Auch Fragen-Verlauf zurücksetzen?</strong>

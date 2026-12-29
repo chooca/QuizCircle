@@ -231,7 +231,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({ player, onClose }) => 
               Noch hat sich niemand über deinen Einladungslink registriert.
             </p>
           ) : (
-            <div className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/70">
+            <div className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/70 dark:divide-slate-700/70 dark:border-slate-700 dark:bg-slate-900/70">
               {referrals.map((r) => (
                 <div
                   key={r.id}

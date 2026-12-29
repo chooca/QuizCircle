@@ -215,7 +215,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
                             onClick={() =>
                               setHeartTarget({ id: entry.user_id, name: entry.player_name })
                             }
-                            className="ml-auto inline-flex shrink-0 items-center justify-center rounded-lg p-1 text-rose-300 transition-colors hover:bg-rose-50 hover:text-rose-500"
+                            className="ml-auto inline-flex shrink-0 items-center justify-center rounded-lg p-1 text-rose-300 transition-colors hover:bg-rose-50 hover:text-rose-500 dark:text-rose-400/75 dark:hover:text-rose-300"
                             title={`Herz an ${entry.player_name} senden`}
                             aria-label={`Herz an ${entry.player_name} senden`}
                           >
