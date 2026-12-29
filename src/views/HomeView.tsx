@@ -51,13 +51,37 @@ export const HomeView: React.FC<HomeViewProps> = ({
       }
     };
     void load();
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void load();
+      }
+    };
+    const onFocus = () => {
+      void load();
+    };
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void load();
+      }
+    }, 25_000);
+
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onFocus);
+
     return () => {
       active = false;
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onFocus);
     };
   }, [player.id, onDuelsChanged]);
 
   const urgentWarnings = duels.filter(
     (d) => d.status === 'active' && d.close_deadline_at && d.close_announced_by !== player.id
+  );
+  const pendingInvites = duels.filter(
+    (d) => d.status === 'pending' && d.opponent_id === player.id
   );
   const myTurns = duels.filter(
     (d) => d.status === 'active' && d.my_next_round !== null && d.my_next_round !== undefined
@@ -133,6 +157,29 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </Link>
         );
       })}
+
+      {/* Pending Duel Invites */}
+      {pendingInvites.length > 0 && (
+        <Link
+          to="/duels"
+          className="flex items-start gap-3 rounded-2xl border border-amber-300/80 bg-amber-50 p-4 text-xs text-amber-900 transition-colors hover:bg-amber-100/80 dark:border-amber-500/45 dark:bg-amber-950/45 dark:text-amber-100 dark:hover:bg-amber-900/50"
+        >
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white">
+            <Swords className="h-4 w-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-bold text-amber-900 dark:text-amber-100">
+              {pendingInvites.length === 1
+                ? `${pendingInvites[0].challenger_name} fordert dich zum Duell heraus!`
+                : `${pendingInvites.length} neue Duell-Herausforderungen`}
+            </div>
+            <p className="mt-0.5 leading-relaxed text-amber-800 dark:text-amber-200/90">
+              Tippe hier, um die Einladung anzunehmen oder abzulehnen.
+            </p>
+          </div>
+          <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
+        </Link>
+      )}
 
       {/* Primary Mode Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

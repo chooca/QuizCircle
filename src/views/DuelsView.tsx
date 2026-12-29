@@ -293,15 +293,20 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     };
   }, [mode, refreshDuelsSilent]);
 
-  // While waiting for the opponent after finishing all own rounds, poll gently every 15s
+  // Poll gently while visible: every 15s when waiting in round_summary, every 25s in list view
   useEffect(() => {
-    if (mode !== 'round_summary' || !lastRoundResult) return;
-    if (lastRoundResult.status === 'completed' || lastRoundResult.nextRound !== null) return;
+    const waitingInSummary =
+      mode === 'round_summary' &&
+      lastRoundResult &&
+      lastRoundResult.status !== 'completed' &&
+      lastRoundResult.nextRound === null;
+    if (!waitingInSummary && mode !== 'list') return;
+    const ms = waitingInSummary ? 15_000 : 25_000;
     const id = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void refreshDuelsSilent();
       }
-    }, 15000);
+    }, ms);
     return () => window.clearInterval(id);
   }, [mode, lastRoundResult, refreshDuelsSilent]);
 

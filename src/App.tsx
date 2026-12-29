@@ -80,43 +80,77 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!player || !APP_CONFIG.isConfigured) return;
     let active = true;
-    const syncPlayer = async () => {
-      const [ts, hearts] = await Promise.all([
-        api.touchPlayerActivity(player.id),
+
+    const countActionableDuels = (
+      duelList: Awaited<ReturnType<typeof api.listUserDuels>>
+    ) =>
+      duelList.filter((d) => {
+        if (d.status === 'pending' && d.opponent_id === player.id) return true;
+        if (d.status === 'active') {
+          if (d.my_next_round !== null && d.my_next_round !== undefined) return true;
+          if (d.close_deadline_at && d.close_announced_by !== player.id) return true;
+        }
+        return false;
+      }).length;
+
+    const syncNotifications = async () => {
+      const [hearts, duelList] = await Promise.all([
         api.getMyHearts(player.id).catch(() => null),
+        api.listUserDuels(player.id).catch(() => null),
       ]);
       if (!active) return;
-      if (ts) {
-        setPlayer((prev) => {
-          if (!prev || prev.id !== player.id) return prev;
-          const updated = { ...prev, last_active_at: ts };
-          saveStoredPlayer(updated);
-          return updated;
-        });
-      }
       if (hearts) {
         setHeartsSummary(hearts);
       }
+      if (duelList) {
+        setActiveDuelTurns(countActionableDuels(duelList));
+      }
     };
-    void syncPlayer();
 
-    const interval = window.setInterval(() => {
+    const syncActivity = async () => {
+      const ts = await api.touchPlayerActivity(player.id);
+      if (!active || !ts) return;
+      setPlayer((prev) => {
+        if (!prev || prev.id !== player.id) return prev;
+        const updated = { ...prev, last_active_at: ts };
+        saveStoredPlayer(updated);
+        return updated;
+      });
+    };
+
+    void syncActivity();
+    void syncNotifications();
+
+    const activityInterval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void api.touchPlayerActivity(player.id);
       }
     }, 120_000);
 
+    const notifInterval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void syncNotifications();
+      }
+    }, 25_000);
+
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
         void api.touchPlayerActivity(player.id);
+        void syncNotifications();
       }
     };
+    const onFocus = () => {
+      void syncNotifications();
+    };
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onFocus);
 
     return () => {
       active = false;
-      window.clearInterval(interval);
+      window.clearInterval(activityInterval);
+      window.clearInterval(notifInterval);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onFocus);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player?.id]);
