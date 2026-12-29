@@ -8,10 +8,11 @@
 --   • 2026-12-28_player_hearts.sql / 2026-12-28_delete_account.sql / 2026-12-28_streak_mode.sql
 --   • 2026-12-29_standard_mixed_and_mix10.sql
 --   • 2026-12-29_security_hardening_v2.sql (Rate Limiting, Anti-Doppelbuchung, Bounds)
+--   • 2026-12-29_security_hardening_v3.sql (Hashes, Admin-Sessions, 5-Versuche-Sperre)
 --
--- Initiale Zugangsdaten (vor dem Ausführen eigene Werte eintragen!):
---   • Gruppen-Zugangscode: unten in Abschnitt 10 selbst festlegen
---   • Admin-Passwort:      Admin2026! (sofort nach dem ersten Login ändern!)
+-- Initiale Zugangsdaten (vor dem Ausführen eigene Werte in Abschnitt 10 eintragen!):
+--   • Gruppen-Zugangscode: selbst festlegen
+--   • Admin-Passwort:      selbst festlegen
 -- =============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -1381,9 +1382,9 @@ INSERT INTO public.app_settings (key, value)
 VALUES ('group_access_code', 'BITTE-EIGENEN-CODE-SETZEN')
 ON CONFLICT (key) DO NOTHING;
 
--- Initiales Admin-Passwort: Admin2026! (gespeichert als bcrypt-Hash)
+-- Initiales Admin-Passwort: vor dem Ausführen durch ein eigenes Passwort ersetzen! (gespeichert als bcrypt-Hash)
 INSERT INTO public.app_settings (key, value)
-VALUES ('admin_password_hash', crypt('Admin2026!', gen_salt('bf')))
+VALUES ('admin_password_hash', crypt('BITTE-EIGENES-PASSWORT-SETZEN!', gen_salt('bf')))
 ON CONFLICT (key) DO NOTHING;
 
 -- 4 Start-Themen

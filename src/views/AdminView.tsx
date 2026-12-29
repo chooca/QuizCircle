@@ -128,7 +128,7 @@ export const AdminView: React.FC = () => {
       api.adminListFeedback(pw).catch(() => [] as FeedbackItem[]),
     ]);
     setSettings(s);
-    setNewGroupCode(s.group_access_code);
+    setNewGroupCode('');
     setQuestions(q);
     setUsers(u);
     if (season) setSeasonInfo(season);
@@ -147,13 +147,9 @@ export const AdminView: React.FC = () => {
     setError(null);
     setLoading(true);
     try {
-      const ok = await api.verifyAdminPassword(passwordInput);
-      if (!ok) {
-        setError('Das Admin-Passwort ist nicht korrekt.');
-        return;
-      }
-      setAdminPassword(passwordInput);
-      await refreshAll(passwordInput);
+      const sessionToken = await api.adminLogin(passwordInput);
+      setAdminPassword(sessionToken);
+      await refreshAll(sessionToken);
       setAuthenticated(true);
       setPasswordInput('');
     } catch (err) {
@@ -287,8 +283,9 @@ export const AdminView: React.FC = () => {
 
     setLoading(true);
     try {
-      await api.adminUpdatePassword(currentPwInput, newPwInput);
-      setAdminPassword(newPwInput);
+      const freshToken = await api.adminLogin(currentPwInput);
+      await api.adminUpdatePassword(freshToken, newPwInput);
+      setAdminPassword(freshToken);
       setCurrentPwInput('');
       setNewPwInput('');
       setConfirmPwInput('');
@@ -366,17 +363,19 @@ export const AdminView: React.FC = () => {
 
     setLoading(true);
     try {
+      const freshToken = await api.adminLogin(resetPasswordInput);
       const result = await api.adminHardReset(
-        resetPasswordInput,
+        freshToken,
         resetDeleteActiveDuels,
         resetQuestionHistory
       );
+      setAdminPassword(freshToken);
       setResetConfirmText('');
       setResetPasswordInput('');
       setResetDeleteActiveDuels(false);
       setResetQuestionHistory(false);
       setSeasonInfo({ season_started_at: null, season_name: null });
-      await refreshAll(adminPassword);
+      await refreshAll(freshToken);
       const parts = [
         `${result.deleted_scores} Punkte-Einträge`,
         `${result.deleted_duels} Duelle`,
@@ -456,10 +455,14 @@ export const AdminView: React.FC = () => {
     if (template === 'recovery') {
       setEmailSubject('Dein QuizCircle-Zugang / Wiederherstellungscode');
       setEmailBody(
-        `Hallo ${user.name},\n\nhier ist dein persönlicher Wiederherstellungscode für unser Gruppen-Quiz:\n\n` +
-          `Wiederherstellungscode: ${user.recovery_code}\n\n` +
-          `Du kannst deinen Spielstand damit jederzeit auf jedem Gerät wiederherstellen:\n${appUrl}\n\n` +
-          `Viele Grüße`
+        user.recovery_code
+          ? `Hallo ${user.name},\n\nhier ist dein persönlicher Wiederherstellungscode für unser Gruppen-Quiz:\n\n` +
+              `Wiederherstellungscode: ${user.recovery_code}\n\n` +
+              `Du kannst deinen Spielstand damit jederzeit auf jedem Gerät wiederherstellen:\n${appUrl}\n\n` +
+              `Viele Grüße`
+          : `Hallo ${user.name},\n\naus Sicherheitsgründen wird dein bisheriger Wiederherstellungscode nur noch verschlüsselt (gehasht) gespeichert.\n\n` +
+              `Falls du ihn nicht mehr hast, erzeuge ich dir gerne einen neuen Code.\n${appUrl}\n\n` +
+              `Viele Grüße`
       );
     } else if (template === 'reminder') {
       setEmailSubject('Neue Fragen & Duelle in QuizCircle');
@@ -475,6 +478,7 @@ export const AdminView: React.FC = () => {
   };
 
   const handleCopyRecoveryCode = async (user: AdminUser) => {
+    if (!user.recovery_code) return;
     try {
       await navigator.clipboard.writeText(user.recovery_code);
       setCopiedCodeId(user.id);
@@ -487,7 +491,7 @@ export const AdminView: React.FC = () => {
   const handleRegenerateCode = async (user: AdminUser) => {
     if (
       !window.confirm(
-        `Neuen Wiederherstellungscode für „${user.name}“ generieren? Der bisherige Code (${user.recovery_code}) wird dadurch ungültig.`
+        `Neuen Wiederherstellungscode für „${user.name}“ generieren? Der bisherige Code wird dadurch ungültig.`
       )
     ) {
       return;
@@ -649,6 +653,7 @@ export const AdminView: React.FC = () => {
         <button
           type="button"
           onClick={() => {
+            void api.adminLogout(adminPassword).catch(() => {});
             setAuthenticated(false);
             setAdminPassword('');
           }}
@@ -1079,13 +1084,14 @@ export const AdminView: React.FC = () => {
           <form onSubmit={(e) => void handleUpdateGroupCode(e)} className="card space-y-3 p-5">
             <h2 className="text-base font-bold text-ink">Gruppen-Zugangscode</h2>
             <p className="text-xs text-ink-muted">
-              Neue Spieler benötigen diesen Code beim ersten Aufruf der App.
+              Neue Spieler benötigen diesen Code beim ersten Aufruf der App. Aus Sicherheitsgründen wird er nur verschlüsselt (bcrypt-Hash) gespeichert und nicht im Klartext angezeigt.
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 type="text"
                 required
                 minLength={4}
+                placeholder="Neuen Zugangscode eingeben …"
                 value={newGroupCode}
                 onChange={(e) => setNewGroupCode(e.target.value.toUpperCase())}
                 className="input-field font-mono uppercase tracking-wider sm:max-w-xs"
@@ -1498,26 +1504,28 @@ export const AdminView: React.FC = () => {
                           <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs">
                             <KeyRound className="h-3.5 w-3.5 shrink-0 text-ink-subtle" />
                             <code className="font-mono font-bold tracking-wider text-ink">
-                              {u.recovery_code}
+                              {u.recovery_code || '••••-•••• (gehasht)'}
                             </code>
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => void handleCopyRecoveryCode(u)}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-ink-muted hover:bg-slate-100 hover:text-ink"
-                          >
-                            {copiedCodeId === u.id ? (
-                              <>
-                                <Check className="h-3.5 w-3.5 text-correct" />
-                                <span className="text-correct">Kopiert</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3.5 w-3.5" />
-                                <span>Kopieren</span>
-                              </>
-                            )}
-                          </button>
+                          {u.recovery_code && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyRecoveryCode(u)}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-ink-muted hover:bg-slate-100 hover:text-ink"
+                            >
+                              {copiedCodeId === u.id ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-correct" />
+                                  <span className="text-correct">Kopiert</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3.5 w-3.5" />
+                                  <span>Kopieren</span>
+                                </>
+                              )}
+                            </button>
+                          )}
                         </div>
                       </div>
 
@@ -1777,7 +1785,10 @@ export const AdminView: React.FC = () => {
               <div>
                 <h2 className="text-lg font-bold text-ink">Spielerzugang bearbeiten</h2>
                 <p className="text-xs text-ink-muted">
-                  Code: <code className="font-mono font-semibold">{editingUser.recovery_code}</code>
+                  Code:{' '}
+                  <code className="font-mono font-semibold">
+                    {editingUser.recovery_code || '••••-•••• (gehasht)'}
+                  </code>
                 </p>
               </div>
               <button

@@ -179,6 +179,7 @@ export interface DuelRoundStartPayload {
 
 export interface AdminSettings {
   group_access_code: string;
+  has_group_code?: boolean;
   user_count: number;
   opt_in_count: number;
   question_count: number;
@@ -195,6 +196,7 @@ export interface OptInUser {
 
 export interface AdminUser extends OptInUser {
   recovery_code: string;
+  has_recovery_code?: boolean;
   total_points: number;
   answered_count: number;
   last_active_at?: string | null;

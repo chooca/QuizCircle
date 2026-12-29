@@ -65,7 +65,11 @@ export const api = {
       p_invited_by: invitedBy || null,
     });
     if (error) handleError(error, 'Registrierung fehlgeschlagen.');
-    return data as PlayerProfile;
+    const payload = data as (PlayerProfile & { ok?: boolean; error?: string }) | null;
+    if (!payload || payload.ok === false) {
+      throw new Error(payload?.error || 'Registrierung fehlgeschlagen.');
+    }
+    return payload as PlayerProfile;
   },
 
   async getInviteInfo(refUserId: string): Promise<InviteInfo | null> {
@@ -109,7 +113,11 @@ export const api = {
       p_recovery_code: recoveryCode,
     });
     if (error) handleError(error, 'Wiederherstellung fehlgeschlagen.');
-    return data as PlayerProfile;
+    const payload = data as (PlayerProfile & { ok?: boolean; error?: string }) | null;
+    if (!payload || payload.ok === false) {
+      throw new Error(payload?.error || 'Wiederherstellung fehlgeschlagen.');
+    }
+    return payload as PlayerProfile;
   },
 
   async updatePlayerName(
@@ -440,6 +448,25 @@ export const api = {
   },
 
   // --- Admin ---
+  async adminLogin(password: string): Promise<string> {
+    const { data, error } = await getSupabaseClient().rpc('admin_login', {
+      p_password: password,
+    });
+    if (error) handleError(error, 'Admin-Anmeldung fehlgeschlagen.');
+    const payload = data as { ok?: boolean; session_token?: string; error?: string } | null;
+    if (!payload || payload.ok !== true || !payload.session_token) {
+      throw new Error(payload?.error || 'Das Admin-Passwort ist nicht korrekt.');
+    }
+    return payload.session_token;
+  },
+
+  async adminLogout(sessionToken: string): Promise<void> {
+    if (!sessionToken) return;
+    await getSupabaseClient().rpc('admin_logout', {
+      p_session_token: sessionToken,
+    });
+  },
+
   async verifyAdminPassword(password: string): Promise<boolean> {
     const { data, error } = await getSupabaseClient().rpc('verify_admin_password', {
       p_password: password,
