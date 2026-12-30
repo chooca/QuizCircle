@@ -364,3 +364,19 @@ export interface FeedbackItem {
   created_at: string;
   updated_at: string;
 }
+
+export interface TimeJokerInfo {
+  time_jokers: number;
+  max_jokers: number;
+  bonus_seconds: number;
+  total_daily_wins: number;
+  recent_win_dates: string[];
+}
+
+export interface UseTimeJokerResult {
+  success: boolean;
+  bonus_seconds: number;
+  time_jokers_left: number;
+  max_jokers: number;
+}
+

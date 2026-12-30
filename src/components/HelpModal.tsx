@@ -169,6 +169,14 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                 {APP_CONFIG.speedBonusThresholdSec} Sek. bringt bis zu{' '}
                 <strong>+{APP_CONFIG.maxSpeedBonus} Punkte</strong>.
               </li>
+              <li>
+                <strong>Zeitjoker (+{APP_CONFIG.timeJokerBonusSec} Sek.):</strong> Jeder{' '}
+                <strong>Tagessieger in der Tagesrangliste</strong> (bei Gleichstand alle
+                Erstplatzierten) erhält automatisch 1 Zeitjoker (max.{' '}
+                <strong>{APP_CONFIG.maxTimeJokers}</strong>). Einmalig pro Frage in{' '}
+                <strong>Solo, Duell &amp; Tageschallenge</strong> einsetzbar – der Speed-Bonus
+                bleibt erhalten. Deinen Vorrat findest du im <strong>Spielerprofil</strong>.
+              </li>
             </ul>
             <p className="mt-2 flex items-start gap-2">
               <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />

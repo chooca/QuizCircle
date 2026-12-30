@@ -8,6 +8,7 @@ import {
   Info,
   RotateCcw,
   Flame,
+  Timer,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { DIFFICULTY_META } from '../lib/scoring';
@@ -72,21 +73,45 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   const [liveStreakCurrent, setLiveStreakCurrent] = useState<number>(
     initialStreak?.current_streak ?? 0
   );
+  const [timeJokersLeft, setTimeJokersLeft] = useState<number | null>(null);
+  const [jokerUsedForQuestion, setJokerUsedForQuestion] = useState(false);
+  const [jokerBusy, setJokerBusy] = useState(false);
 
   const startTimeRef = useRef<number>(Date.now());
   const lockedRef = useRef<boolean>(false);
   const issuedPromiseRef = useRef<Promise<void> | null>(null);
+  const baseTotalTimeMs = APP_CONFIG.questionTimeLimitSec * 1000;
+  const totalTimeMsRef = useRef<number>(baseTotalTimeMs);
 
   const currentQuestion = questions[index];
-  const totalTimeMs = APP_CONFIG.questionTimeLimitSec * 1000;
+  const totalTimeMs = totalTimeMsRef.current;
+  const elapsedMsNow = Math.max(0, totalTimeMs - timeLeftMs);
   const secondsLeft = Math.ceil(timeLeftMs / 1000);
   const progressPct = Math.max(0, Math.min(100, (timeLeftMs / totalTimeMs) * 100));
+
+  useEffect(() => {
+    let active = true;
+    api
+      .getMyTimeJokers(userId)
+      .then((info) => {
+        if (active) setTimeJokersLeft(info.time_jokers);
+      })
+      .catch(() => {
+        if (active) setTimeJokersLeft(0);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     startTimeRef.current = Date.now();
     lockedRef.current = false;
-    setTimeLeftMs(totalTimeMs);
+    totalTimeMsRef.current = baseTotalTimeMs;
+    setJokerUsedForQuestion(false);
+    setJokerBusy(false);
+    setTimeLeftMs(baseTotalTimeMs);
     setSelected(null);
     setCurrentResult(null);
     setErrorMsg(null);
@@ -102,7 +127,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     const interval = window.setInterval(() => {
       if (lockedRef.current) return;
       const elapsed = Date.now() - startTimeRef.current;
-      const remaining = Math.max(0, totalTimeMs - elapsed);
+      const remaining = Math.max(0, totalTimeMsRef.current - elapsed);
       setTimeLeftMs(remaining);
       if (remaining <= 0) {
         window.clearInterval(interval);
@@ -114,10 +139,47 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, currentQuestion?.id]);
 
+  const handleUseTimeJoker = async () => {
+    if (
+      !currentQuestion ||
+      lockedRef.current ||
+      selected !== null ||
+      submitting ||
+      finishing ||
+      jokerBusy ||
+      jokerUsedForQuestion ||
+      !timeJokersLeft ||
+      timeJokersLeft <= 0
+    ) {
+      return;
+    }
+
+    setJokerBusy(true);
+    setErrorMsg(null);
+    try {
+      if (issuedPromiseRef.current) {
+        await issuedPromiseRef.current;
+      }
+      const res = await api.useTimeJoker(userId, currentQuestion.id, duelId, mode);
+      const bonusMs = res.bonus_seconds * 1000;
+      totalTimeMsRef.current += bonusMs;
+      setTimeJokersLeft(res.time_jokers_left);
+      setJokerUsedForQuestion(true);
+      const elapsed = Date.now() - startTimeRef.current;
+      setTimeLeftMs(Math.max(0, totalTimeMsRef.current - elapsed));
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Zeitjoker konnte nicht eingesetzt werden.'
+      );
+    } finally {
+      setJokerBusy(false);
+    }
+  };
+
   const handleAnswer = async (option: AnswerOption | null) => {
     if (lockedRef.current || !currentQuestion) return;
     lockedRef.current = true;
-    const elapsedMs = Math.min(totalTimeMs, Math.max(0, Date.now() - startTimeRef.current));
+    const elapsedMs = Math.min(totalTimeMsRef.current, Math.max(0, Date.now() - startTimeRef.current));
     setSelected(option);
 
     if (!submitPerQuestion) {
@@ -343,11 +405,44 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               style={{ width: `${progressPct}%` }}
             />
           </div>
-          {secondsLeft > APP_CONFIG.questionTimeLimitSec - APP_CONFIG.speedBonusThresholdSec && (
+          {elapsedMsNow < APP_CONFIG.speedBonusThresholdSec * 1000 && (
             <span className="hidden items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 sm:inline-flex">
               <Zap className="h-3 w-3" />
               Speed-Bonus
             </span>
+          )}
+          {timeJokersLeft !== null && (timeJokersLeft > 0 || jokerUsedForQuestion) && (
+            <button
+              type="button"
+              disabled={
+                selected !== null ||
+                submitting ||
+                finishing ||
+                jokerBusy ||
+                jokerUsedForQuestion ||
+                timeJokersLeft <= 0
+              }
+              onClick={() => void handleUseTimeJoker()}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
+                jokerUsedForQuestion
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-950/50 dark:text-emerald-300'
+                  : 'border-brand/40 bg-brand-soft text-brand-dark hover:bg-brand hover:text-white disabled:opacity-50'
+              }`}
+              title={
+                jokerUsedForQuestion
+                  ? 'Zeitjoker für diese Frage aktiviert (+20 Sek.)'
+                  : `Zeitjoker einsetzen: +${APP_CONFIG.timeJokerBonusSec} Sekunden für diese Frage (${timeJokersLeft} verfügbar)`
+              }
+            >
+              <Timer className="h-3 w-3" />
+              <span>
+                {jokerUsedForQuestion
+                  ? `+${APP_CONFIG.timeJokerBonusSec}s aktiv`
+                  : jokerBusy
+                  ? '…'
+                  : `+${APP_CONFIG.timeJokerBonusSec}s (${timeJokersLeft})`}
+              </span>
+            </button>
           )}
         </div>
 

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart3, CalendarCheck2, Eye, EyeOff } from 'lucide-react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart3, CalendarCheck2, Eye, EyeOff, Timer } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
-import type { DailyChallengeStats, DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, StreakInfo } from '../types';
+import type { DailyChallengeStats, DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, StreakInfo, TimeJokerInfo } from '../types';
 
 function formatSeconds(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || Number.isNaN(ms)) return '–';
@@ -39,6 +39,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [difficultyStats, setDifficultyStats] = useState<PlayerDifficultyStats | null>(null);
   const [insights, setInsights] = useState<PlayerProfileInsights | null>(null);
   const [dailyStats, setDailyStats] = useState<DailyChallengeStats | null>(null);
+  const [timeJokerInfo, setTimeJokerInfo] = useState<TimeJokerInfo | null>(null);
   const [statsOpen, setStatsOpen] = useState(false);
   const [heartsOpen, setHeartsOpen] = useState(false);
 
@@ -46,13 +47,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     let active = true;
     const syncProfileData = async () => {
       try {
-        const [fresh, streak, stats, diffStats, profInsights, dcStats] = await Promise.all([
+        const [fresh, streak, stats, diffStats, profInsights, dcStats, jokerInfo] = await Promise.all([
           api.getMyHearts(player.id),
           api.getMyStreak(player.id).catch(() => null),
           api.getMyDuelStats(player.id).catch(() => null),
           api.getMyDifficultyStats(player.id).catch(() => null),
           api.getMyProfileInsights(player.id).catch(() => null),
           api.getMyDailyChallengeStats(player.id).catch(() => null),
+          api.getMyTimeJokers(player.id).catch(() => null),
         ]);
         if (!active) return;
         if (streak) setStreakInfo(streak);
@@ -60,6 +62,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         if (diffStats) setDifficultyStats(diffStats);
         if (profInsights) setInsights(profInsights);
         if (dcStats) setDailyStats(dcStats);
+        if (jokerInfo) setTimeJokerInfo(jokerInfo);
         setLocalHearts(fresh);
         if (fresh.unread_count > 0) {
           await api.markHeartsRead(player.id);
@@ -461,6 +464,31 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </div>
             </form>
           )}
+        </div>
+
+        {/* ⏱️ Zeitjoker (+20 Sek.) */}
+        <div className="mt-3 rounded-xl border border-teal-200 bg-teal-50/70 p-4 dark:border-teal-500/40 dark:bg-teal-950/35">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-teal-800 dark:text-teal-200">
+              <Timer className="h-3.5 w-3.5 text-brand" />
+              <span>Zeitjoker (+20 Sek.)</span>
+            </div>
+            <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-brand-dark shadow-sm dark:bg-slate-900/70 dark:text-teal-300">
+              {timeJokerInfo?.time_jokers ?? 0} / {timeJokerInfo?.max_jokers ?? 10}
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed text-teal-900/80 dark:text-teal-100/80">
+            Für jeden <strong>Tagessieg in der Tagesrangliste</strong> (bei Gleichstand für alle
+            Erstplatzierten) erhältst du automatisch 1 Zeitjoker (max. 10). Einmalig pro Frage in
+            Solo, Duell &amp; Tageschallenge einsetzbar – der Speed-Bonus bleibt erhalten.
+            {timeJokerInfo && timeJokerInfo.total_daily_wins > 0 && (
+              <>
+                {' '}
+                Bisherige Tagessiege:{' '}
+                <strong className="tabular-nums">{timeJokerInfo.total_daily_wins}</strong>.
+              </>
+            )}
+          </p>
         </div>
 
         {/* 📊 Deine Statistik (zusammen zuklappbar) */}

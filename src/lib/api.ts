@@ -665,6 +665,67 @@ export const api = {
     });
   },
 
+  async getMyTimeJokers(userId: string): Promise<{
+    time_jokers: number;
+    max_jokers: number;
+    bonus_seconds: number;
+    total_daily_wins: number;
+    recent_win_dates: string[];
+  }> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_time_jokers', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Zeitjoker konnten nicht geladen werden.');
+    const payload = (data ?? {}) as {
+      time_jokers?: number;
+      max_jokers?: number;
+      bonus_seconds?: number;
+      total_daily_wins?: number;
+      recent_win_dates?: string[];
+    };
+    return {
+      time_jokers: Number(payload.time_jokers ?? 0),
+      max_jokers: Number(payload.max_jokers ?? 10),
+      bonus_seconds: Number(payload.bonus_seconds ?? 20),
+      total_daily_wins: Number(payload.total_daily_wins ?? 0),
+      recent_win_dates: Array.isArray(payload.recent_win_dates) ? payload.recent_win_dates : [],
+    };
+  },
+
+  async useTimeJoker(
+    userId: string,
+    questionId: string,
+    duelId: string | null,
+    mode: QuizMode
+  ): Promise<{
+    success: boolean;
+    bonus_seconds: number;
+    time_jokers_left: number;
+    max_jokers: number;
+  }> {
+    const { data, error } = await getSupabaseClient().rpc('use_time_joker', {
+      p_user_id: userId,
+      p_question_id: questionId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_duel_id: duelId,
+      p_mode: mode,
+    });
+    if (error) handleError(error, 'Zeitjoker konnte nicht eingesetzt werden.');
+    const payload = (data ?? {}) as {
+      success?: boolean;
+      bonus_seconds?: number;
+      time_jokers_left?: number;
+      max_jokers?: number;
+    };
+    return {
+      success: Boolean(payload.success),
+      bonus_seconds: Number(payload.bonus_seconds ?? 20),
+      time_jokers_left: Number(payload.time_jokers_left ?? 0),
+      max_jokers: Number(payload.max_jokers ?? 10),
+    };
+  },
+
   // --- Admin ---
   async adminLogin(password: string): Promise<string> {
     const payload = await callAuthGateway<{ ok?: boolean; session_token?: string; error?: string }>(
