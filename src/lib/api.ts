@@ -37,7 +37,18 @@ import type {
   Topic,
 } from '../types';
 
+function notifyIfPlayerAuthInvalid(message?: string | null): void {
+  if (!message) return;
+  if (
+    message.includes('Authentifizierung fehlgeschlagen') ||
+    message.includes('Ungültiger Wiederherstellungscode')
+  ) {
+    window.dispatchEvent(new CustomEvent('qc:player-auth-invalid'));
+  }
+}
+
 function handleError(error: { message: string } | null, fallback: string): never {
+  notifyIfPlayerAuthInvalid(error?.message);
   throw new Error(error?.message || fallback);
 }
 
@@ -126,7 +137,11 @@ export const api = {
       p_user_id: userId,
       p_recovery_code: recoveryCode,
     });
-    if (error || !data) return null;
+    if (error) {
+      notifyIfPlayerAuthInvalid(error.message);
+      return null;
+    }
+    if (!data) return null;
     return String(data);
   },
 

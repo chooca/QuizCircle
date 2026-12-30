@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { KeyRound, LogOut } from 'lucide-react';
 import { APP_CONFIG } from './config';
 import { api } from './lib/api';
 import {
@@ -53,6 +54,7 @@ export const App: React.FC = () => {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [codeChangedNotice, setCodeChangedNotice] = useState(false);
   const [activeDuelTurns, setActiveDuelTurns] = useState(0);
   const [heartsSummary, setHeartsSummary] = useState<HeartsSummary | null>(null);
   const [themePref, setThemePref] = useState<ThemePreference>(() => getStoredTheme());
@@ -145,8 +147,12 @@ export const App: React.FC = () => {
     const onFocus = () => {
       void syncNotifications();
     };
+    const onAuthInvalid = () => {
+      if (active) setCodeChangedNotice(true);
+    };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onFocus);
+    window.addEventListener('qc:player-auth-invalid', onAuthInvalid);
 
     return () => {
       active = false;
@@ -154,6 +160,7 @@ export const App: React.FC = () => {
       window.clearInterval(notifInterval);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('qc:player-auth-invalid', onAuthInvalid);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player?.id]);
@@ -167,6 +174,7 @@ export const App: React.FC = () => {
   }, []);
 
   const handleAuthenticated = (profile: PlayerProfile) => {
+    setCodeChangedNotice(false);
     window.history.replaceState(null, '', '#/');
     window.location.hash = '#/';
     setPlayer(profile);
@@ -182,6 +190,7 @@ export const App: React.FC = () => {
 
   const handleLogout = () => {
     clearStoredPlayer();
+    setCodeChangedNotice(false);
     setProfileOpen(false);
     setInviteOpen(false);
     setFeedbackOpen(false);
@@ -256,6 +265,32 @@ export const App: React.FC = () => {
       )}
 
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+
+      {codeChangedNotice && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="code-changed-title"
+        >
+          <div className="card w-full max-w-md space-y-4 p-6 text-center shadow-xl animate-fade-in">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300">
+              <KeyRound className="h-6 w-6" />
+            </div>
+            <h2 id="code-changed-title" className="text-lg font-extrabold text-ink">
+              Wiederherstellungscode geändert
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-muted">
+              Dein Wiederherstellungscode wurde geändert. Bitte logge dich aus und melde dich mit
+              deinem neuen Code wieder an, damit dein Profil neu geladen wird.
+            </p>
+            <button type="button" onClick={handleLogout} className="btn-primary w-full">
+              <LogOut className="h-4 w-4" />
+              <span>Jetzt ausloggen &amp; neu anmelden</span>
+            </button>
+          </div>
+        </div>
+      )}
     </HashRouter>
   );
 };
