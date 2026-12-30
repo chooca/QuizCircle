@@ -97,10 +97,24 @@ export async function downloadReviewPdf(options: ReviewPdfOptions): Promise<void
 
   // Question items
   for (const item of options.items) {
+    // Measure status badge width with its exact font
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    const statusLabel = `${item.isCorrect ? 'Richtig' : 'Falsch'}  +${item.pointsEarned} P.`;
+    const statusWidth = doc.getTextWidth(statusLabel);
+
+    // Question text: measure with exact 10pt bold font and leave room for the badge
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    const qMaxWidth = Math.max(60, maxWidth - 8 - statusWidth - 6);
     const qLines = doc.splitTextToSize(
       `${item.index}. ${sanitizePdfText(item.questionText)}`,
-      maxWidth - 26
+      qMaxWidth
     ) as string[];
+
+    // Wrong user answer: measure with exact 9pt normal font
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
     const userLines =
       !item.isCorrect && item.userAnswerLabel
         ? (doc.splitTextToSize(
@@ -108,10 +122,18 @@ export async function downloadReviewPdf(options: ReviewPdfOptions): Promise<void
             maxWidth - 8
           ) as string[])
         : [];
+
+    // Correct answer: measure with exact 9pt bold font
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
     const correctLines = doc.splitTextToSize(
       `Richtig: ${sanitizePdfText(item.correctAnswerLabel)}`,
       maxWidth - 8
     ) as string[];
+
+    // Explanation: measure with exact 8.5pt italic font
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(8.5);
     const explLines = item.explanation
       ? (doc.splitTextToSize(
           `Erklärung: ${sanitizePdfText(item.explanation)}`,
@@ -155,7 +177,6 @@ export async function downloadReviewPdf(options: ReviewPdfOptions): Promise<void
     } else {
       doc.setTextColor(225, 29, 72);
     }
-    const statusLabel = `${item.isCorrect ? 'Richtig' : 'Falsch'}  +${item.pointsEarned} P.`;
     doc.text(statusLabel, pageWidth - marginX - 4, curY, { align: 'right' });
 
     // Question text
