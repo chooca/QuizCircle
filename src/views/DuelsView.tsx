@@ -577,7 +577,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       setLastRoundResult(null);
       setMode('list');
       setNotice(
-        `Revanche gegen ${opponentName} gestartet (${getDifficultyFilterLabel(diff)})! Sobald angenommen wurde, geht es los.`
+        `Revanche gegen ${opponentName} gestartet (${getDuelModeLabel(modeKey)} • ${getDifficultyFilterLabel(diff)})! Sobald angenommen wurde, geht es los.`
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Revanche konnte nicht gestartet werden.');
@@ -1463,6 +1463,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 const iForfeited = isAborted && duel.forfeited_by === player.id;
                 const won = !isAborted && myScore > oppScore;
                 const draw = !isAborted && myScore === oppScore;
+                const modeLabel = getDuelModeLabel(duel.duel_mode);
+                const diffLabel = getDifficultyFilterLabel(duel.difficulty);
 
                 return (
                   <div
@@ -1473,7 +1475,15 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                       <div className="font-semibold text-ink">
                         vs. {opponentDeleted ? 'Spieler ausgetreten' : opponentName}
                       </div>
-                      <div className="mt-0.5 text-xs text-ink-muted">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-ink-muted dark:border-slate-700 dark:bg-slate-800">
+                          {modeLabel}
+                        </span>
+                        <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-ink-muted dark:border-slate-700 dark:bg-slate-800">
+                          {diffLabel}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-xs text-ink-muted">
                         Endstand:{' '}
                         <strong className="tabular-nums text-ink">
                           {myScore} : {oppScore}
