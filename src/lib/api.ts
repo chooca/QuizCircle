@@ -8,6 +8,7 @@ import type {
   AnswerSubmissionResult,
   DifficultyKey,
   Duel,
+  DuelFullReview,
   DuelModeKey,
   DuelRoundAnswer,
   DuelRoundStartPayload,
@@ -589,6 +590,16 @@ export const api = {
     });
     if (error) handleError(error, 'Duellrunde konnte nicht gestartet werden.');
     return data as DuelRoundStartPayload;
+  },
+
+  async getDuelFullReview(duelId: string, userId: string): Promise<DuelFullReview> {
+    const { data, error } = await getSupabaseClient().rpc('get_duel_full_review', {
+      p_duel_id: duelId,
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Gesamt-Review des Duells konnte nicht geladen werden.');
+    return data as DuelFullReview;
   },
 
   async submitDuelRound(

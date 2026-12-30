@@ -207,6 +207,39 @@ export interface DuelRoundAnswer {
   speed_bonus: number;
 }
 
+export interface DuelFullReviewItem {
+  index: number;
+  question_id: string;
+  question_text: string;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  selected_option: AnswerOption | null;
+  correct_option: AnswerOption;
+  is_correct: boolean;
+  points_earned: number;
+  explanation?: string | null;
+}
+
+export interface DuelFullReviewRound {
+  round_number: number;
+  topic_name: string;
+  items: DuelFullReviewItem[];
+}
+
+export interface DuelFullReview {
+  duel_id: string;
+  challenger_name: string;
+  opponent_name: string;
+  challenger_score: number;
+  opponent_score: number;
+  duel_mode?: DuelModeKey;
+  difficulty?: DifficultyKey | null;
+  total_rounds: number;
+  rounds: DuelFullReviewRound[];
+}
+
 export interface DuelRound {
   round_number: number;
   picker_id: string;

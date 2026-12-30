@@ -588,6 +588,67 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     }
   };
 
+  const handleDownloadFullDuelPdf = async (duel: Duel) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const review = await api.getDuelFullReview(duel.id, player.id);
+      const getTextForOption = (
+        item: { option_a: string; option_b: string; option_c: string; option_d: string },
+        opt: AnswerOption | null
+      ): string => {
+        if (!opt) return 'Keine Antwort (Zeit abgelaufen)';
+        switch (opt) {
+          case 'A':
+            return `A: ${item.option_a}`;
+          case 'B':
+            return `B: ${item.option_b}`;
+          case 'C':
+            return `C: ${item.option_c}`;
+          case 'D':
+            return `D: ${item.option_d}`;
+        }
+      };
+
+      const flatItems = review.rounds.flatMap((round) =>
+        round.items.map((item) => ({
+          index: item.index,
+          questionText: `[R${round.round_number} - ${round.topic_name}] ${item.question_text}`,
+          isCorrect: item.is_correct,
+          userAnswerLabel: getTextForOption(item, item.selected_option),
+          correctAnswerLabel: getTextForOption(item, item.correct_option),
+          explanation: item.explanation,
+          pointsEarned: item.points_earned,
+        }))
+      );
+
+      if (flatItems.length === 0) {
+        setError('Für dieses Duell sind keine gespeicherten Fragen vorhanden.');
+        return;
+      }
+
+      const modeLabel = getDuelModeLabel(review.duel_mode);
+      const diffLabel = getDifficultyFilterLabel(review.difficulty);
+      const totalCorrect = flatItems.filter((x) => x.isCorrect).length;
+
+      await downloadReviewPdf({
+        title: `Duell (alle Runden): ${review.challenger_name} vs. ${review.opponent_name}`,
+        subtitle: `${modeLabel} - ${diffLabel} - Endstand ${review.challenger_score} : ${review.opponent_score}`,
+        summaryText: `${totalCorrect}/${flatItems.length} richtig`,
+        fileNamePrefix: 'quizcircle-duell-gesamt',
+        items: flatItems,
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Gesamt-Review konnte nicht als PDF erstellt werden.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const buildDeadlineWhatsAppUrl = (duel: Duel, opponentName: string) => {
     const appUrl = `${window.location.origin}${window.location.pathname}#/duels`;
     const deadlineText = duel.close_deadline_at
@@ -820,6 +881,17 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                   Nächste Runde ({lastRoundResult.nextRound}/{totalR}) sofort spielen
                 </span>
                 <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
+            {isCompleted && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleDownloadFullDuelPdf(activeDuel)}
+                className="btn-secondary w-full"
+              >
+                <FileDown className="h-4 w-4 text-brand" />
+                <span>Gesamt-Review (alle Runden) als PDF</span>
               </button>
             )}
             {isCompleted &&
@@ -1536,6 +1608,18 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      {!isAborted && duel.status === 'completed' && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleDownloadFullDuelPdf(duel)}
+                          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-ink-muted transition-colors hover:bg-slate-100 hover:text-ink dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+                          title="Gesamt-Review (alle Runden) als PDF herunterladen"
+                        >
+                          <FileDown className="h-3.5 w-3.5 text-brand" />
+                          <span>PDF</span>
+                        </button>
+                      )}
                       {!opponentDeleted && opponentId && (
                         <button
                           type="button"

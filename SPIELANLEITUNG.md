@@ -67,7 +67,7 @@ Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die
 - **Themen-Multiplikator:** Einzelthema `1.0×`, Mix aus 10 `1.2×`, Alle Standardthemen / Tägliche Challenge `1.5×`.
 - **Anti-Wiederholung:** Du bekommst möglichst Fragen, die du noch nicht gespielt hast.
 - **Fragen-Review & PDF-Export:** Direkt nach jeder Solo-Runde, Duell-Runde und Täglichen Challenge kannst du das **Fragen-Review** aufklappen (Fragetext, deine Antwort falls falsch, richtige Lösung & kurze Erklärung) und über **„Als PDF speichern“** direkt herunterladen.
-  - *Wichtig:* Das Review ist nur **direkt nach Abschluss der Runde** verfügbar und kann später nicht erneut aufgerufen werden. Die PDF-Datei wird **100 % lokal in deinem Browser** erzeugt – auf dem Server werden keine Dateien gespeichert.
+  - *Wichtig:* Bei Solo und Tägliche Challenge ist das Review nur **direkt nach Abschluss der Runde** verfügbar. Bei **abgeschlossenen Duellen** kannst du das **Gesamt-Review (alle Runden)** auch später jederzeit über den **PDF**-Button in der Duell-Liste herunterladen. Alle PDF-Dateien werden **100 % lokal in deinem Browser** erzeugt – auf dem Server werden keine Dateien gespeichert.
 
 ---
 

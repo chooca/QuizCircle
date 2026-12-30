@@ -174,8 +174,10 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                 Direkt nach jeder Solo-Runde, Duell-Runde und Täglichen Challenge kannst du das{' '}
                 <strong>Fragen-Review</strong> aufklappen (Frage, eigene Antwort, Lösung &amp;
                 Erklärung) und <strong>als PDF speichern</strong>.{' '}
-                <em>Hinweis:</em> Das Review wird nur direkt nach der Runde angezeigt – es wird
-                lokal im Browser erzeugt, ohne Dateien auf dem Server zu speichern.
+                <em>Hinweis:</em> Bei Solo und Tägliche Challenge ist das Review nur direkt nach
+                der Runde sichtbar; bei <strong>abgeschlossenen Duellen</strong> kannst du das
+                Gesamt-Review (alle Runden) auch später jederzeit als PDF herunterladen. Die PDF
+                wird lokal im Browser erzeugt (keine Speicherung auf dem Server).
               </span>
             </p>
           </section>
