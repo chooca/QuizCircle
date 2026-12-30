@@ -33,6 +33,7 @@ import type {
   DailyChallengeStatus,
   DailyChallengeStartPayload,
   DailyChallengeSubmitResult,
+  DailyChallengeStats,
   Topic,
 } from '../types';
 
@@ -395,6 +396,22 @@ export const api = {
     });
     if (error) handleError(error, 'Tägliche Challenge konnte nicht gespeichert werden.');
     return data as DailyChallengeSubmitResult;
+  },
+
+  async getMyDailyChallengeStats(userId: string): Promise<DailyChallengeStats> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_daily_challenge_stats', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Challenge-Statistik konnte nicht geladen werden.');
+    const payload = (data ?? {}) as Partial<DailyChallengeStats>;
+    return {
+      participations: Number(payload.participations ?? 0),
+      completed_streaks: Number(payload.completed_streaks ?? 0),
+      total_bonus_points: Number(payload.total_bonus_points ?? 0),
+      total_correct: Number(payload.total_correct ?? 0),
+      current_streak: Number(payload.current_streak ?? 0),
+    };
   },
 
   // --- Highscores & Saisons ---

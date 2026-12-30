@@ -149,6 +149,14 @@ export interface DailyChallengeSubmitResult {
   results: DailyChallengeAnswerResult[];
 }
 
+export interface DailyChallengeStats {
+  participations: number;
+  completed_streaks: number;
+  total_bonus_points: number;
+  total_correct: number;
+  current_streak: number;
+}
+
 export interface RecordedAnswer {
   question_id: string;
   selected_option: AnswerOption | null;

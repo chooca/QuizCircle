@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart3 } from 'lucide-react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart3, CalendarCheck2 } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
-import type { DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, StreakInfo } from '../types';
+import type { DailyChallengeStats, DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, StreakInfo } from '../types';
 
 function formatSeconds(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || Number.isNaN(ms)) return '–';
@@ -37,6 +37,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [duelStats, setDuelStats] = useState<DuelStats | null>(null);
   const [difficultyStats, setDifficultyStats] = useState<PlayerDifficultyStats | null>(null);
   const [insights, setInsights] = useState<PlayerProfileInsights | null>(null);
+  const [dailyStats, setDailyStats] = useState<DailyChallengeStats | null>(null);
   const [statsOpen, setStatsOpen] = useState(false);
   const [heartsOpen, setHeartsOpen] = useState(false);
 
@@ -44,18 +45,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     let active = true;
     const syncProfileData = async () => {
       try {
-        const [fresh, streak, stats, diffStats, profInsights] = await Promise.all([
+        const [fresh, streak, stats, diffStats, profInsights, dcStats] = await Promise.all([
           api.getMyHearts(player.id),
           api.getMyStreak(player.id).catch(() => null),
           api.getMyDuelStats(player.id).catch(() => null),
           api.getMyDifficultyStats(player.id).catch(() => null),
           api.getMyProfileInsights(player.id).catch(() => null),
+          api.getMyDailyChallengeStats(player.id).catch(() => null),
         ]);
         if (!active) return;
         if (streak) setStreakInfo(streak);
         if (stats) setDuelStats(stats);
         if (diffStats) setDifficultyStats(diffStats);
         if (profInsights) setInsights(profInsights);
+        if (dcStats) setDailyStats(dcStats);
         setLocalHearts(fresh);
         if (fresh.unread_count > 0) {
           await api.markHeartsRead(player.id);
@@ -677,6 +680,43 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
           </div>
         )}
+
+        {/* 📅 Tägliche Challenge */}
+        <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-4 dark:border-amber-500/35 dark:bg-amber-950/30">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+              <CalendarCheck2 className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              <span>Tägliche Challenge</span>
+            </div>
+            <span className="text-[11px] font-semibold text-amber-800/80 dark:text-amber-200/80 tabular-nums">
+              Tag {dailyStats?.current_streak ?? 0}/3
+            </span>
+          </div>
+          <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg border border-amber-200/80 bg-white/90 px-2 py-2 dark:border-amber-500/30 dark:bg-slate-900/60">
+              <div className="text-lg font-extrabold tabular-nums text-ink">
+                {dailyStats?.participations ?? 0}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">Teilnahmen</div>
+            </div>
+            <div className="rounded-lg border border-amber-200/80 bg-white/90 px-2 py-2 dark:border-amber-500/30 dark:bg-slate-900/60">
+              <div className="text-lg font-extrabold tabular-nums text-amber-600 dark:text-amber-300">
+                {dailyStats?.completed_streaks ?? 0}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">
+                3er-Serien
+              </div>
+            </div>
+            <div className="rounded-lg border border-amber-200/80 bg-white/90 px-2 py-2 dark:border-amber-500/30 dark:bg-slate-900/60">
+              <div className="text-lg font-extrabold tabular-nums text-correct">
+                {dailyStats?.total_correct ?? 0}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">
+                Richtig
+              </div>
+            </div>
+          </div>
+        </div>
             </div>
           )}
         </div>
