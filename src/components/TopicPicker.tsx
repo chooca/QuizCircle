@@ -8,6 +8,8 @@ import {
   Check,
   ListChecks,
   X,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import type { Topic } from '../types';
@@ -81,19 +83,28 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
 }) => {
   const [multiMode, setMultiMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [kidsOpen, setKidsOpen] = useState(true);
+  const [specialOpen, setSpecialOpen] = useState(true);
+  const [standardOpen, setStandardOpen] = useState(true);
 
   const canUseMulti = Boolean(onSelectMulti) && topics.length >= TARGET_MULTI_COUNT;
 
+  const sortBySpecialOrder = (a: Topic, b: Topic) => {
+    const idxA = SPECIAL_TOPIC_NAMES.findIndex((s) => s.toLowerCase() === a.name.trim().toLowerCase());
+    const idxB = SPECIAL_TOPIC_NAMES.findIndex((s) => s.toLowerCase() === b.name.trim().toLowerCase());
+    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    if (idxA !== -1) return -1;
+    if (idxB !== -1) return 1;
+    return a.name.localeCompare(b.name, 'de');
+  };
+
+  const kidsTopics = topics
+    .filter((t) => isKidsTopic(t.name))
+    .sort(sortBySpecialOrder);
+
   const specialTopics = topics
-    .filter((t) => isSpecialTopic(t.name))
-    .sort((a, b) => {
-      const idxA = SPECIAL_TOPIC_NAMES.findIndex((s) => s.toLowerCase() === a.name.trim().toLowerCase());
-      const idxB = SPECIAL_TOPIC_NAMES.findIndex((s) => s.toLowerCase() === b.name.trim().toLowerCase());
-      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-      if (idxA !== -1) return -1;
-      if (idxB !== -1) return 1;
-      return a.name.localeCompare(b.name, 'de');
-    });
+    .filter((t) => isSpecialTopic(t.name) && !isKidsTopic(t.name))
+    .sort(sortBySpecialOrder);
 
   const standardTopics = topics
     .filter((t) => !isSpecialTopic(t.name))
@@ -383,7 +394,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-ink-muted">
-                Tippe genau {TARGET_MULTI_COUNT} Themen unten an – egal ob Spezial oder Standard.
+                Tippe genau {TARGET_MULTI_COUNT} Themen unten an – egal ob Kinder, Spezial oder Standard.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -420,18 +431,65 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
         </div>
       )}
 
-      {/* Special Topics Section (before Standard Topics, visually accented) */}
-      {specialTopics.length > 0 && (
+      {/* Kids Topics Section */}
+      {kidsTopics.length > 0 && (
         <section className="space-y-2.5">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent" />
-            <h3 className="text-xs font-bold uppercase tracking-wide text-amber-800">
-              Spezialthemen ({specialTopics.length})
-            </h3>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {specialTopics.map((topic) => renderTopicButton(topic, true))}
-          </div>
+          <button
+            type="button"
+            onClick={() => setKidsOpen((prev) => !prev)}
+            aria-expanded={kidsOpen}
+            className="flex w-full items-center justify-between gap-2 rounded-xl px-1 py-1 text-left transition-colors hover:bg-sky-50/70 dark:hover:bg-sky-950/30"
+          >
+            <span className="flex items-center gap-2">
+              <Smile className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+              <h3 className="text-xs font-bold uppercase tracking-wide text-sky-800 dark:text-sky-300">
+                Kinderthemen ({kidsTopics.length})
+              </h3>
+            </span>
+            {kidsOpen ? (
+              <ChevronUp className="h-4 w-4 text-sky-700/70 dark:text-sky-300/70" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-sky-700/70 dark:text-sky-300/70" />
+            )}
+          </button>
+          {kidsOpen && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {kidsTopics.map((topic) => renderTopicButton(topic, true))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Special Topics Section */}
+      {specialTopics.length > 0 && (
+        <section
+          className={`space-y-2.5 ${
+            kidsTopics.length > 0 ? 'mt-5 border-t border-borderline pt-4' : ''
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setSpecialOpen((prev) => !prev)}
+            aria-expanded={specialOpen}
+            className="flex w-full items-center justify-between gap-2 rounded-xl px-1 py-1 text-left transition-colors hover:bg-amber-50/70 dark:hover:bg-amber-950/30"
+          >
+            <span className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-accent" />
+              <h3 className="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+                Spezialthemen ({specialTopics.length})
+              </h3>
+            </span>
+            {specialOpen ? (
+              <ChevronUp className="h-4 w-4 text-amber-700/70 dark:text-amber-300/70" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-amber-700/70 dark:text-amber-300/70" />
+            )}
+          </button>
+          {specialOpen && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {specialTopics.map((topic) => renderTopicButton(topic, true))}
+            </div>
+          )}
         </section>
       )}
 
@@ -439,18 +497,34 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
       {standardTopics.length > 0 && (
         <section
           className={`space-y-2.5 ${
-            specialTopics.length > 0 ? 'mt-6 border-t border-borderline pt-5' : ''
+            kidsTopics.length > 0 || specialTopics.length > 0
+              ? 'mt-5 border-t border-borderline pt-4'
+              : ''
           }`}
         >
-          <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-brand" />
-            <h3 className="text-xs font-bold uppercase tracking-wide text-ink-subtle">
-              Standardthemen ({standardTopics.length})
-            </h3>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {standardTopics.map((topic) => renderTopicButton(topic, false))}
-          </div>
+          <button
+            type="button"
+            onClick={() => setStandardOpen((prev) => !prev)}
+            aria-expanded={standardOpen}
+            className="flex w-full items-center justify-between gap-2 rounded-xl px-1 py-1 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40"
+          >
+            <span className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-brand" />
+              <h3 className="text-xs font-bold uppercase tracking-wide text-ink-subtle">
+                Standardthemen ({standardTopics.length})
+              </h3>
+            </span>
+            {standardOpen ? (
+              <ChevronUp className="h-4 w-4 text-ink-subtle" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-ink-subtle" />
+            )}
+          </button>
+          {standardOpen && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {standardTopics.map((topic) => renderTopicButton(topic, false))}
+            </div>
+          )}
         </section>
       )}
     </div>
