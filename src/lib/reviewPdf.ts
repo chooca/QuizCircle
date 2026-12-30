@@ -1,3 +1,5 @@
+import { jsPDF } from 'jspdf';
+
 export interface ReviewPdfItem {
   index: number;
   questionText: string;
@@ -47,7 +49,6 @@ function buildFileName(prefix: string): string {
  * 100% locally in the browser. No files are created or stored on any server.
  */
 export async function downloadReviewPdf(options: ReviewPdfOptions): Promise<void> {
-  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   const pageWidth = doc.internal.pageSize.getWidth();
