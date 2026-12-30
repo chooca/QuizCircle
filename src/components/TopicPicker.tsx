@@ -50,6 +50,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Nostalgie-Quiz',
   'Weltreise',
   'Werbung & Marken-Mythen',
+  'WWM-Style',
 ];
 
 export function isKidsTopic(name: string): boolean {
