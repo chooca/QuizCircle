@@ -183,13 +183,22 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     setSelected(option);
 
     if (!submitPerQuestion) {
-      // Duel / Daily Challenge mode: atomically lock answer + server-side elapsed time on tap
+      // Duel / Daily Challenge mode: atomically lock answer + server-side elapsed time IMMEDIATELY on tap
       const lockPromise =
         duelId || recordServerTimeOnTap
-          ? (issuedPromiseRef.current ?? Promise.resolve()).then(() =>
-              api.lockQuestionAnswer(userId, currentQuestion.id, option, duelId)
-            )
-          : Promise.resolve(null);
+          ? (async () => {
+              if (issuedPromiseRef.current) {
+                await issuedPromiseRef.current;
+              }
+              try {
+                await api.lockQuestionAnswer(userId, currentQuestion.id, option, duelId);
+              } catch {
+                // Einmaliger Retry, falls markQuestionIssued zuvor kurz fehlgeschlagen war
+                await api.markQuestionIssued(userId, currentQuestion.id, duelId, mode);
+                await api.lockQuestionAnswer(userId, currentQuestion.id, option, duelId);
+              }
+            })()
+          : Promise.resolve();
 
       const entry: RecordedAnswer = {
         question_id: currentQuestion.id,
@@ -197,7 +206,6 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         elapsed_ms: elapsedMs,
       };
       const nextRecorded = [...recordedAnswers, entry];
-      setRecordedAnswers(nextRecorded);
 
       window.setTimeout(async () => {
         try {
@@ -212,6 +220,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           setSelected(null);
           return;
         }
+
+        setRecordedAnswers(nextRecorded);
         if (index + 1 >= questions.length) {
           setFinishing(true);
           try {
