@@ -11,7 +11,7 @@ export const APP_CONFIG = {
   supabaseAnonKey: rawAnonKey,
   isConfigured: Boolean(rawUrl && rawAnonKey && !rawUrl.includes('dein-projekt')),
   questionTimeLimitSec: 45,
-  speedBonusThresholdSec: 5,
+  speedBonusThresholdSec: 10,
   maxSpeedBonus: 5,
   soloQuestionCount: 6,
   duelRounds: 4,

@@ -58,7 +58,7 @@ Das Frontend ist eine **100 % statische Single-Page-Application (Vite + React + 
 
 - **Wertung, Timer, Highscores & Wünsche**
   - **45 Sekunden** pro Frage mit visuellem Countdown-Balken und **serverseitiger Zeitmessung** (`public.question_attempts`, inkl. fairer Netzwerk-Toleranz).
-  - **Speed-Bonus:** bis zu **+5 Punkte** bei richtiger Antwort unter 5 Sekunden.
+  - **Speed-Bonus:** bis zu **+5 Punkte** bei richtiger Antwort unter 10 Sekunden.
   - **Highscores (`Europe/Berlin`):** Tabs für **Tag**, **Woche**, **Monat** (Standard), **Jahr**, **Gesamt** + **Saison-System** (Soft-Reset ohne Datenverlust, „Ewige Bestenliste“ bleibt abrufbar).
   - **Herzen ❤️:** Einmal pro Tag pro Spieler mit kurzer Nachricht versendbar.
   - **Wünsche & Verbesserungen:** Direkt aus der App einreichen & Status verfolgen.

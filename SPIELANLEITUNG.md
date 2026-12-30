@@ -63,7 +63,7 @@ Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die
   - 🟢 **Leicht:** 10 Punkte
   - 🟡 **Mittel:** 20 Punkte
   - 🔴 **Schwer:** 30 Punkte
-- **Speed-Bonus:** Bei Antwort innerhalb von **5 Sekunden** gibt es bis zu **+5 Extrapunkte**.
+- **Speed-Bonus:** Bei Antwort innerhalb von **10 Sekunden** gibt es bis zu **+5 Extrapunkte**.
 - **Themen-Multiplikator:** Einzelthema `1.0×`, Mix aus 10 `1.2×`, Alle Standardthemen / Tägliche Challenge `1.5×`.
 - **Anti-Wiederholung:** Du bekommst möglichst Fragen, die du noch nicht gespielt hast.
 - **Fragen-Review & PDF-Export:** Direkt nach jeder Solo-Runde, Duell-Runde und Täglichen Challenge kannst du das **Fragen-Review** aufklappen (Fragetext, deine Antwort falls falsch, richtige Lösung & kurze Erklärung) und über **„Als PDF speichern“** direkt herunterladen.
