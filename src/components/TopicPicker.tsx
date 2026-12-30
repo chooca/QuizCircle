@@ -35,6 +35,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Allet Berlin!',
   'Alltag & Kurioses',
   'Booktok',
+  'Business English',
   'Challenger',
   'Deep-Lore',
   'Der Orden des Wissens',
