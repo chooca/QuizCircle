@@ -303,7 +303,7 @@ export const AdminView: React.FC = () => {
       setNotice(
         updated
           ? 'Qu·Ci (Bot) ist jetzt aktiv.'
-          : 'Qu·Ci (Bot) wurde pausiert. Es werden keine neuen Duelle oder Herzen verschickt.'
+          : 'Qu·Ci (Bot) wurde pausiert: keine neuen automatischen Duelle oder Herzen. Laufende und manuell gestartete Duelle laufen regulär weiter.'
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Bot-Status konnte nicht geändert werden.');
@@ -1232,9 +1232,10 @@ export const AdminView: React.FC = () => {
               </button>
             </div>
             <p className="text-xs leading-relaxed text-ink-muted">
-              Wenn pausiert, verschickt Qu·Ci keine neuen Herzen oder Duell-Einladungen und nimmt
-              Herausforderungen nicht automatisch an. Die 72-Stunden-Aufräumregel für abgelaufene
-              Duelle läuft im Hintergrund weiter.
+              Wenn pausiert, stoppt Qu·Ci nur ihre <strong>automatischen Aktivitäten</strong>{' '}
+              (keine neuen automatischen Duelle oder Herzen). Bereits laufende Duelle können regulär
+              beendet werden, und Spieler können Qu·Ci weiterhin manuell herausfordern. Die
+              72-Stunden-Aufräumregel läuft im Hintergrund weiter.
             </p>
           </div>
 

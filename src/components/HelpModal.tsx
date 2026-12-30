@@ -226,13 +226,13 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                 <Bot className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500" />
                 <span>
                   <strong>Qu·Ci (Bot):</strong> Kannst du jederzeit &amp; unbegrenzt zum Duell
-                  herausfordern – startet sofort und spielt locker-ausgewogen mit. Von sich aus
-                  fordert Qu·Ci <strong>max. 1× täglich</strong> heraus und schickt gelegentlich
-                  ein Herz (<strong>max. 1× pro Woche</strong>). Nach <strong>72 Std.</strong>{' '}
+                  herausfordern (auch wenn pausiert) – startet sofort und spielt locker-ausgewogen
+                  mit. Von sich aus fordert Qu·Ci <strong>max. 1× täglich</strong> heraus (im Pause-Modus
+                  gar nicht) und schickt gelegentlich ein Herz (<strong>max. 1× pro Woche</strong>).
+                  Laufende Duelle können immer regulär beendet werden. Nach <strong>72 Std.</strong>{' '}
                   werden unbeantwortete Einladungen gelöscht und inaktive Duelle gegen Qu·Ci{' '}
                   <strong>ohne Punktverlust</strong> abgebrochen (erspielte Punkte bleiben
-                  erhalten). Nicht in Rangliste oder
-                  Zeitjoker-Wertung enthalten.
+                  erhalten). Nicht in Rangliste oder Zeitjoker-Wertung enthalten.
                 </span>
               </li>
               <li className="flex items-start gap-2">
