@@ -73,6 +73,9 @@ export const AdminView: React.FC = () => {
   const [tab, setTab] = useState<AdminTab>('questions');
   const [settings, setSettings] = useState<AdminSettings | null>(null);
   const [questions, setQuestions] = useState<AdminQuestion[]>([]);
+  const [questionsLoaded, setQuestionsLoaded] = useState(false);
+  const [questionsLoading, setQuestionsLoading] = useState(false);
+  const [visibleQuestionsCount, setVisibleQuestionsCount] = useState(50);
   const [users, setUsers] = useState<AdminUser[]>([]);
 
   const [loading, setLoading] = useState(false);
@@ -120,17 +123,28 @@ export const AdminView: React.FC = () => {
   const [feedbackPriorityFilter, setFeedbackPriorityFilter] = useState<'all' | FeedbackPriority>('all');
   const [feedbackNoteDrafts, setFeedbackNoteDrafts] = useState<Record<string, string>>({});
 
+  const loadQuestions = useCallback(async (pw: string): Promise<AdminQuestion[]> => {
+    setQuestionsLoading(true);
+    try {
+      const q = await api.adminListQuestions(pw);
+      setQuestions(q);
+      setQuestionsLoaded(true);
+      setVisibleQuestionsCount(50);
+      return q;
+    } finally {
+      setQuestionsLoading(false);
+    }
+  }, []);
+
   const refreshAll = useCallback(async (pw: string) => {
-    const [s, q, u, season, fb] = await Promise.all([
+    const [s, u, season, fb] = await Promise.all([
       api.adminGetSettings(pw),
-      api.adminListQuestions(pw),
       api.adminListUsers(pw),
       api.getSeasonInfo().catch(() => null),
       api.adminListFeedback(pw).catch(() => [] as FeedbackItem[]),
     ]);
     setSettings(s);
     setNewGroupCode('');
-    setQuestions(q);
     setUsers(u);
     if (season) setSeasonInfo(season);
     setFeedbackItems(fb);
@@ -183,6 +197,9 @@ export const AdminView: React.FC = () => {
       setForm(EMPTY_FORM);
       setShowForm(false);
       await refreshAll(adminPassword);
+      if (questionsLoaded) {
+        await loadQuestions(adminPassword);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Speichern fehlgeschlagen.');
     } finally {
@@ -215,6 +232,7 @@ export const AdminView: React.FC = () => {
     try {
       await api.adminDeleteQuestion(adminPassword, id);
       setNotice('Frage gelöscht.');
+      setQuestions((prev) => prev.filter((q) => q.id !== id));
       await refreshAll(adminPassword);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Löschen fehlgeschlagen.');
@@ -248,6 +266,9 @@ export const AdminView: React.FC = () => {
       setImportDrafts([]);
       setImportErrors([]);
       await refreshAll(adminPassword);
+      if (questionsLoaded) {
+        await loadQuestions(adminPassword);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Import fehlgeschlagen.');
     } finally {
@@ -742,14 +763,20 @@ export const AdminView: React.FC = () => {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setVisibleQuestionsCount(50);
+                }}
                 placeholder="Frage oder Thema suchen…"
                 className="input-field py-2 pl-9 text-xs"
               />
             </div>
             <select
               value={filterTopic}
-              onChange={(e) => setFilterTopic(e.target.value)}
+              onChange={(e) => {
+                setFilterTopic(e.target.value);
+                setVisibleQuestionsCount(50);
+              }}
               className="input-field w-auto py-2 text-xs"
             >
               <option value="">Alle Themen</option>
@@ -761,7 +788,10 @@ export const AdminView: React.FC = () => {
             </select>
             <select
               value={filterDifficulty}
-              onChange={(e) => setFilterDifficulty(e.target.value)}
+              onChange={(e) => {
+                setFilterDifficulty(e.target.value);
+                setVisibleQuestionsCount(50);
+              }}
               className="input-field w-auto py-2 text-xs"
             >
               <option value="">Alle Stufen</option>
@@ -921,49 +951,110 @@ export const AdminView: React.FC = () => {
             </form>
           )}
 
-          <div className="space-y-2">
-            {filteredQuestions.map((q) => (
-              <div
-                key={q.id}
-                className="card flex flex-wrap items-start justify-between gap-3 p-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-semibold text-ink-subtle">{q.topic_name}</span>
-                    <span
-                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                        DIFFICULTY_META[q.difficulty].badgeClass
-                      }`}
-                    >
-                      {DIFFICULTY_META[q.difficulty].label}
-                    </span>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-ink">
-                      Lösung: {q.correct_option}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm font-semibold text-ink">{q.question_text}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleEdit(q)}
-                    className="rounded-lg border border-slate-200 p-2 text-ink-muted hover:bg-slate-50 hover:text-ink"
-                    aria-label="Bearbeiten"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleDelete(q.id)}
-                    className="rounded-lg border border-red-200 p-2 text-wrong hover:bg-red-50"
-                    aria-label="Löschen"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
+          {!questionsLoaded ? (
+            <div className="card space-y-3 p-6 text-center">
+              <p className="text-sm font-semibold text-ink">
+                {formatGermanNumber(settings?.question_count ?? 0)} Fragen in{' '}
+                {settings?.topics.length ?? 0} Themen vorhanden
+              </p>
+              <p className="mx-auto max-w-md text-xs text-ink-muted">
+                Für schnelleres Laden im Adminbereich werden die Fragen erst auf Klick geladen. Du
+                kannst oben trotzdem direkt eine <strong>neue Frage</strong> anlegen oder zu den
+                anderen Tabs wechseln.
+              </p>
+              <div>
+                <button
+                  type="button"
+                  disabled={questionsLoading}
+                  onClick={() => void loadQuestions(adminPassword)}
+                  className="btn-primary py-2.5 text-xs"
+                >
+                  <Search className="h-4 w-4" />
+                  <span>
+                    {questionsLoading ? 'Lade Fragen…' : 'Alle Fragen laden'}
+                  </span>
+                </button>
               </div>
-            ))}
-          </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-ink-muted">
+                <span>
+                  Zeige{' '}
+                  <strong className="tabular-nums text-ink">
+                    {Math.min(visibleQuestionsCount, filteredQuestions.length)}
+                  </strong>{' '}
+                  von{' '}
+                  <strong className="tabular-nums text-ink">
+                    {formatGermanNumber(filteredQuestions.length)}
+                  </strong>{' '}
+                  {filteredQuestions.length === 1 ? 'Frage' : 'Fragen'}
+                </span>
+                <button
+                  type="button"
+                  disabled={questionsLoading}
+                  onClick={() => void loadQuestions(adminPassword)}
+                  className="font-semibold text-brand hover:underline"
+                >
+                  {questionsLoading ? 'Aktualisiere…' : 'Fragenliste aktualisieren'}
+                </button>
+              </div>
+
+              {filteredQuestions.slice(0, visibleQuestionsCount).map((q) => (
+                <div
+                  key={q.id}
+                  className="card flex flex-wrap items-start justify-between gap-3 p-4"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-semibold text-ink-subtle">{q.topic_name}</span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                          DIFFICULTY_META[q.difficulty].badgeClass
+                        }`}
+                      >
+                        {DIFFICULTY_META[q.difficulty].label}
+                      </span>
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-ink">
+                        Lösung: {q.correct_option}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm font-semibold text-ink">{q.question_text}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleEdit(q)}
+                      className="rounded-lg border border-slate-200 p-2 text-ink-muted hover:bg-slate-50 hover:text-ink"
+                      aria-label="Bearbeiten"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(q.id)}
+                      className="rounded-lg border border-red-200 p-2 text-wrong hover:bg-red-50"
+                      aria-label="Löschen"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              {filteredQuestions.length > visibleQuestionsCount && (
+                <div className="pt-2 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleQuestionsCount((prev) => prev + 50)}
+                    className="btn-secondary py-2 text-xs"
+                  >
+                    Weitere {Math.min(50, filteredQuestions.length - visibleQuestionsCount)} anzeigen
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -977,30 +1068,37 @@ export const AdminView: React.FC = () => {
                   Fragen sichern (Backup-Export)
                 </h2>
                 <p className="text-xs text-ink-muted">
-                  Exportiert alle <strong>{questions.length} Fragen</strong> inkl. Thema,
-                  Antworten, Lösung, Schwierigkeitsgrad und Erklärung. Beide Formate lassen
-                  sich hier jederzeit wieder importieren.
+                  Exportiert alle{' '}
+                  <strong>{formatGermanNumber(settings?.question_count ?? questions.length)} Fragen</strong>{' '}
+                  inkl. Thema, Antworten, Lösung, Schwierigkeitsgrad und Erklärung. Beide Formate
+                  lassen sich hier jederzeit wieder importieren.
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled={questions.length === 0}
-                onClick={() => downloadQuestionsCsvBackup(questions)}
+                disabled={questionsLoading || (settings?.question_count ?? questions.length) === 0}
+                onClick={async () => {
+                  const data = questionsLoaded ? questions : await loadQuestions(adminPassword);
+                  downloadQuestionsCsvBackup(data);
+                }}
                 className="btn-primary py-2 text-xs"
               >
                 <Download className="h-4 w-4" />
-                <span>Als CSV sichern (Excel)</span>
+                <span>{questionsLoading ? 'Lade Backup…' : 'Als CSV sichern (Excel)'}</span>
               </button>
               <button
                 type="button"
-                disabled={questions.length === 0}
-                onClick={() => downloadQuestionsJsonBackup(questions)}
+                disabled={questionsLoading || (settings?.question_count ?? questions.length) === 0}
+                onClick={async () => {
+                  const data = questionsLoaded ? questions : await loadQuestions(adminPassword);
+                  downloadQuestionsJsonBackup(data);
+                }}
                 className="btn-secondary py-2 text-xs"
               >
                 <Download className="h-4 w-4" />
-                <span>Als JSON sichern</span>
+                <span>{questionsLoading ? 'Lade Backup…' : 'Als JSON sichern'}</span>
               </button>
             </div>
           </div>
