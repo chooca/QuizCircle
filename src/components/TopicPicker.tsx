@@ -83,8 +83,8 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
 }) => {
   const [multiMode, setMultiMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [kidsOpen, setKidsOpen] = useState(true);
-  const [specialOpen, setSpecialOpen] = useState(true);
+  const [kidsOpen, setKidsOpen] = useState(false);
+  const [specialOpen, setSpecialOpen] = useState(false);
   const [standardOpen, setStandardOpen] = useState(true);
 
   const canUseMulti = Boolean(onSelectMulti) && topics.length >= TARGET_MULTI_COUNT;
