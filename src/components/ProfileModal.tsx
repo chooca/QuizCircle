@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart3, CalendarCheck2 } from 'lucide-react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart3, CalendarCheck2, Eye, EyeOff } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
@@ -32,6 +32,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onOpenFeedback,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [showRecoveryCode, setShowRecoveryCode] = useState(false);
   const [localHearts, setLocalHearts] = useState<HeartsSummary | null>(heartsSummary ?? null);
   const [streakInfo, setStreakInfo] = useState<StreakInfo | null>(null);
   const [duelStats, setDuelStats] = useState<DuelStats | null>(null);
@@ -312,27 +313,44 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <KeyRound className="h-3.5 w-3.5" />
             <span>Persönlicher Wiederherstellungscode</span>
           </div>
-          <div className="mt-2 flex items-center justify-between gap-3">
+          <div className="mt-2 flex items-center justify-between gap-2">
             <code className="font-mono text-xl font-bold tracking-widest text-ink">
-              {player.recovery_code}
+              {showRecoveryCode
+                ? player.recovery_code
+                : player.recovery_code.replace(/[^-]/g, '•')}
             </code>
-            <button
-              type="button"
-              onClick={() => void handleCopy()}
-              className="btn-secondary px-3 py-2 text-xs"
-            >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-correct" />
-                  <span>Kopiert</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>Kopieren</span>
-                </>
-              )}
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowRecoveryCode((prev) => !prev)}
+                className="btn-secondary px-2.5 py-2 text-xs"
+                aria-label={showRecoveryCode ? 'Code verbergen' : 'Code anzeigen'}
+                title={showRecoveryCode ? 'Code verbergen' : 'Code anzeigen'}
+              >
+                {showRecoveryCode ? (
+                  <EyeOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopy()}
+                className="btn-secondary px-3 py-2 text-xs"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-correct" />
+                    <span>Kopiert</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>Kopieren</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-ink-muted">
             Bewahre diesen Code gut auf. Damit kannst du deinen Spielstand jederzeit auf

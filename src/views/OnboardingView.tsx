@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, UserPlus, KeyRound, ArrowRight, Check, Copy } from 'lucide-react';
+import { Lock, UserPlus, KeyRound, ArrowRight, Check, Copy, Eye, EyeOff } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { AppLogo } from '../components/AppLogo';
 import { api } from '../lib/api';
@@ -20,6 +20,7 @@ type OnboardingTab = 'new' | 'recover';
 export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated }) => {
   const [tab, setTab] = useState<OnboardingTab>('new');
   const [groupCode, setGroupCode] = useState('');
+  const [showGroupCode, setShowGroupCode] = useState(false);
   const [codeVerified, setCodeVerified] = useState(false);
 
   const [name, setName] = useState('');
@@ -27,6 +28,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
   const [emailOptIn, setEmailOptIn] = useState(false);
 
   const [recoveryInput, setRecoveryInput] = useState('');
+  const [showRecoveryCode, setShowRecoveryCode] = useState(false);
   const [createdPlayer, setCreatedPlayer] = useState<PlayerProfile | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -250,13 +252,26 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
                   <KeyRound className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-subtle" />
                   <input
                     id="recovery-code"
-                    type="text"
+                    type={showRecoveryCode ? 'text' : 'password'}
                     value={recoveryInput}
                     onChange={(e) => setRecoveryInput(e.target.value.toUpperCase())}
                     placeholder="Hier Code eingeben"
-                    className="input-field pl-10 uppercase tracking-wider"
+                    className="input-field pl-10 pr-10 uppercase tracking-wider"
                     autoComplete="off"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowRecoveryCode((prev) => !prev)}
+                    className="absolute right-2.5 top-2 rounded-lg p-1 text-ink-subtle hover:bg-slate-100 hover:text-ink dark:hover:bg-slate-800"
+                    aria-label={showRecoveryCode ? 'Code verbergen' : 'Code anzeigen'}
+                    title={showRecoveryCode ? 'Code verbergen' : 'Code anzeigen'}
+                  >
+                    {showRecoveryCode ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
                 </div>
                 <p className="mt-1.5 text-xs text-ink-subtle">
                   Überträgt deinen bisherigen Spielstand und alle Duelle auf dieses Gerät.
@@ -281,14 +296,27 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
                   <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-subtle" />
                   <input
                     id="group-code"
-                    type="text"
+                    type={showGroupCode ? 'text' : 'password'}
                     value={groupCode}
                     onChange={(e) => setGroupCode(e.target.value)}
                     placeholder="Code eingeben…"
-                    className="input-field pl-10 uppercase tracking-wider"
+                    className="input-field pl-10 pr-10 uppercase tracking-wider"
                     autoComplete="off"
                     autoFocus
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowGroupCode((prev) => !prev)}
+                    className="absolute right-2.5 top-2 rounded-lg p-1 text-ink-subtle hover:bg-slate-100 hover:text-ink dark:hover:bg-slate-800"
+                    aria-label={showGroupCode ? 'Code verbergen' : 'Code anzeigen'}
+                    title={showGroupCode ? 'Code verbergen' : 'Code anzeigen'}
+                  >
+                    {showGroupCode ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
                 </div>
                 <p className="mt-1.5 text-xs text-ink-subtle">
                   Den Zugangscode erhältst du vom Gruppen-Admin.
