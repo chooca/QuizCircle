@@ -761,11 +761,21 @@ export const api = {
     const payload = data as AdminSettings;
     return {
       ...payload,
+      bot_enabled: payload.bot_enabled ?? true,
       topics: (payload.topics ?? []).map((t) => ({
         ...t,
         question_count: Number(t.question_count ?? 0),
       })),
     };
+  },
+
+  async adminSetBotEnabled(password: string, enabled: boolean): Promise<boolean> {
+    const { data, error } = await getSupabaseClient().rpc('admin_set_bot_enabled', {
+      p_admin_password: password,
+      p_enabled: enabled,
+    });
+    if (error) handleError(error, 'Bot-Status konnte nicht aktualisiert werden.');
+    return Boolean(data);
   },
 
   async adminUpdateGroupCode(password: string, newCode: string): Promise<boolean> {

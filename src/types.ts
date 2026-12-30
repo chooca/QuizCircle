@@ -300,6 +300,7 @@ export interface DuelRoundStartPayload {
 export interface AdminSettings {
   group_access_code: string;
   has_group_code?: boolean;
+  bot_enabled?: boolean;
   user_count: number;
   opt_in_count: number;
   question_count: number;

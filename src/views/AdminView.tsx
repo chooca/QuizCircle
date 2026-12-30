@@ -23,6 +23,7 @@ import {
   MessageSquarePlus,
   CheckCircle2,
   Circle,
+  Bot,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import {
@@ -264,6 +265,29 @@ export const AdminView: React.FC = () => {
       await refreshAll(adminPassword);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Änderung fehlgeschlagen.');
+    }
+  };
+
+  const [botBusy, setBotBusy] = useState(false);
+
+  const handleToggleBot = async () => {
+    if (!settings) return;
+    const nextEnabled = !(settings.bot_enabled ?? true);
+    setBotBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const updated = await api.adminSetBotEnabled(adminPassword, nextEnabled);
+      setSettings((prev) => (prev ? { ...prev, bot_enabled: updated } : prev));
+      setNotice(
+        updated
+          ? 'Qu·Ci (Bot) ist jetzt aktiv.'
+          : 'Qu·Ci (Bot) wurde pausiert. Es werden keine neuen Duelle oder Herzen verschickt.'
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Bot-Status konnte nicht geändert werden.');
+    } finally {
+      setBotBusy(false);
     }
   };
 
@@ -1081,6 +1105,41 @@ export const AdminView: React.FC = () => {
       {/* TAB: SETTINGS */}
       {tab === 'settings' && settings && (
         <div className="space-y-4">
+          <div className="card space-y-3 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Bot className="h-5 w-5 text-indigo-500" />
+                <h2 className="text-base font-bold text-ink">Qu·Ci (QuizCircle-Bot)</h2>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    (settings.bot_enabled ?? true)
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:border-emerald-500/40 dark:bg-emerald-950/50 dark:text-emerald-300'
+                      : 'bg-slate-100 text-ink-muted border border-slate-200 dark:border-slate-700 dark:bg-slate-800'
+                  }`}
+                >
+                  {(settings.bot_enabled ?? true) ? 'Aktiv' : 'Pausiert'}
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={botBusy}
+                onClick={() => void handleToggleBot()}
+                className={(settings.bot_enabled ?? true) ? 'btn-secondary text-xs' : 'btn-primary text-xs'}
+              >
+                {botBusy
+                  ? 'Speichere…'
+                  : (settings.bot_enabled ?? true)
+                  ? 'Qu·Ci pausieren'
+                  : 'Qu·Ci aktivieren'}
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed text-ink-muted">
+              Wenn pausiert, verschickt Qu·Ci keine neuen Herzen oder Duell-Einladungen und nimmt
+              Herausforderungen nicht automatisch an. Die 72-Stunden-Aufräumregel für abgelaufene
+              Duelle läuft im Hintergrund weiter.
+            </p>
+          </div>
+
           <form onSubmit={(e) => void handleUpdateGroupCode(e)} className="card space-y-3 p-5">
             <h2 className="text-base font-bold text-ink">Gruppen-Zugangscode</h2>
             <p className="text-xs text-ink-muted">
