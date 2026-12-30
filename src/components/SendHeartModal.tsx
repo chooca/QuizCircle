@@ -17,6 +17,14 @@ const PRESET_MESSAGES = [
   'Knappes Duell!',
   'Danke für die Runde!',
   'Respekt für das Wissen!',
+  'Hat richtig Spaß gemacht!',
+  'Lust auf eine Revanche?',
+  'Mega starke Serie!',
+  'Schön, dass du dabei bist!',
+  'Liebe Grüße!',
+  'Nächstes Mal krieg ich dich!',
+  'Echt beeindruckend!',
+  'Weiter so!',
 ];
 
 export const SendHeartModal: React.FC<SendHeartModalProps> = ({
