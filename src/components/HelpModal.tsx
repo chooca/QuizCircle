@@ -141,9 +141,11 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
               Das Duell startet erst nach Annahme (vorher kannst du es zurückziehen). Beide spielen{' '}
               <strong>unabhängig voneinander</strong>. Ein 🟢 grüner Punkt zeigt, wer gerade online
               ist. Nach <strong>48 Std.</strong> Inaktivität kannst du den Abschluss ankündigen
-              (dann hat dein Gegner noch <strong>24 Std.</strong>). Der Sieger erhält{' '}
-              <strong>+{APP_CONFIG.duelWinnerBonus} Bonus-Punkte</strong>. Nach Abschluss kannst du
-              direkt eine <strong>Revanche</strong> im selben Modus &amp; Schwierigkeitsgrad starten.
+              (dann hat dein Gegner noch <strong>24 Std.</strong>). Bei{' '}
+              <strong>Aufgabe oder langer Inaktivität</strong> gehen die im Duell erspielten Punkte
+              verloren. Der Sieger erhält <strong>+{APP_CONFIG.duelWinnerBonus} Bonus-Punkte</strong>
+              . Nach Abschluss kannst du direkt eine <strong>Revanche</strong> im selben Modus &amp;
+              Schwierigkeitsgrad starten.
             </p>
           </section>
 

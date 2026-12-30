@@ -50,7 +50,7 @@ Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die
 1. Das Duell startet erst, sobald dein Gegner die **Herausforderung angenommen** hat. Solange noch nicht angenommen wurde, kannst du es wieder zurückziehen.
 2. Beide Spieler können ihre Runden **unabhängig voneinander** spielen – ohne jede Runde warten zu müssen.
 3. Nach deiner letzten Runde siehst du den **Zwischenstand** (inkl. gespielter Runden pro Spieler) – sobald dein Gegner fertig ist, aktualisiert sich die Anzeige automatisch auf den **Endstand**.
-4. **48-Stunden-Regel:** Hat dein Gegner 48 Stunden nicht abgeschlossen, kannst du den **Abschluss ankündigen**. Dein Gegner hat dann noch **24 Stunden**, um seine Runden nachzuholen – sonst wird das Duell beendet und seine Punkte aus diesem Duell verfallen.
+4. **Aufgabe & 48-Stunden-Regel:** Hat dein Gegner 48 Stunden nicht abgeschlossen, kannst du den **Abschluss ankündigen**. Dein Gegner hat dann noch **24 Stunden**, um seine Runden nachzuholen. Bei **Aufgabe oder langer Inaktivität** wird das Duell beendet und **die im Duell erspielten Punkte des aufgebenden bzw. inaktiven Spielers gehen verloren**.
 5. Der **Duell-Sieger** erhält zusätzlich **+25 Bonus-Punkte** für die Highscore-Wertung.
 6. **Revanche:** Auf abgeschlossenen Duellen siehst du **Modus & Schwierigkeit** als Badges und kannst per Klick auf **Revanche** sofort ein Rückspiel in denselben Einstellungen starten. *(Leere 0:0-Aufgaben ohne Punkte werden automatisch gelöscht.)*
 
