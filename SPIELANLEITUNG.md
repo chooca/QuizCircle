@@ -2,23 +2,31 @@
 
 *Quiz für Friends&Family*
 
-Willkommen bei **QuizCircle**! Spiele alleine oder fordere Freunde & Familie im **Duell (1:1)** heraus – aktuell mit **über 3.600 Fragen in 29 Kategorien** (inkl. Spezialthemen & Kids-Kategorien).
+Willkommen bei **QuizCircle**! Spiele alleine, meistere die **Tägliche Quiz-Challenge** oder fordere Freunde & Familie im **Duell (1:1)** heraus – aktuell mit **7.484 Fragen in 46 Kategorien** (21 Standardthemen & 25 Spezial-/Kids-Themen).
 
 ---
 
 ## 1. Anmelden & Loslegen
 
 - **Neu dabei?** Öffne den QuizCircle-Link (oder den Einladungslink eines Freundes), gib den **Gruppen-Zugangscode** und deinen **Spielernamen** ein.
-- **Wiederherstellungscode gut aufheben:** Nach der Anmeldung bekommst du deinen persönlichen Wiederherstellungscode. Damit kannst du dich auf einem anderen Gerät wieder in dein bestehendes Profil einloggen.
-  - *Code vergessen?* Einfach beim Admin melden.
+- **Wiederherstellungscode gut aufheben:** Nach der Anmeldung bekommst du deinen persönlichen Wiederherstellungscode (für neue Spieler und Neugenerierungen **12-stellig**). Damit kannst du dich auf jedem Gerät wieder in dein Profil einloggen.
+  - *Sichtschutz:* Zugangs- und Wiederherstellungscodes sind standardmäßig maskiert und lassen sich per **Auge-Icon** ein- oder ausblenden.
+  - *Code vergessen?* Einfach beim Admin melden – er kann dir jederzeit einen neuen Code erstellen.
 
 ---
 
 ## 2. Spielmodi
 
+### 📅 Tägliche Quiz-Challenge
+
+- Einmal pro Tag (Wechsel um **00:00 Uhr `Europe/Berlin`**) spielen alle Spieler **dieselben 5 Fragen** aus allen aktiven Standardthemen (2× leicht, 2× mittel, 1× schwer).
+- Bringt **`1.5×` Punkte** + serverseitigen Speed-Bonus.
+- **3-Tage-Streak:** Nimmst du **3 Tage in Folge** teil, erhältst du automatisch **+200 Bonuspunkte**! Danach startet die nächste Serie wieder bei **Tag 1** (ebenso, wenn ein Tag ausgelassen wird).
+- Auf der Karte siehst du, wie viele Spieler heute schon teilgenommen haben (ohne eigene Tagesrangliste).
+
 ### ⚡ Solo
 
-- **6 Fragen** sofort und ohne Wartezeit spielen.
+- **6 Fragen** sofort und ohne Wartezeit spielbar.
 - Du wählst **Schwierigkeit** (*Alle, Leicht, Mittel, Schwer*) und **Thema**:
   - **Einzelthema** → `1.0×` Punkte
   - **Mix aus 10 Themen** → `1.2×` Punkte
@@ -28,7 +36,6 @@ Willkommen bei **QuizCircle**! Spiele alleine oder fordere Freunde & Familie im 
 
 - Automatisch aktiv bei **„Gemischte Schwierigkeit“ + „Alle Standardthemen“**.
 - **5 richtige Antworten in Folge** (auch rundenübergreifend) ergeben einen **Streak** und bringen **+25 % Extrapunkte** auf die 5er-Serie!
-- Deinen aktuellen und besten Streak findest du in deinem **Spielerprofil**.
 
 ### ⚔️ Duell (1:1)
 
@@ -45,27 +52,36 @@ Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die
 3. Nach deiner letzten Runde siehst du den **Zwischenstand** (inkl. gespielter Runden pro Spieler) – sobald dein Gegner fertig ist, aktualisiert sich die Anzeige automatisch auf den **Endstand**.
 4. **48-Stunden-Regel:** Hat dein Gegner 48 Stunden nicht abgeschlossen, kannst du den **Abschluss ankündigen**. Dein Gegner hat dann noch **24 Stunden**, um seine Runden nachzuholen – sonst wird das Duell beendet und seine Punkte aus diesem Duell verfallen.
 5. Der **Duell-Sieger** erhält zusätzlich **+25 Bonus-Punkte** für die Highscore-Wertung.
+6. **Revanche:** Auf abgeschlossenen Duellen siehst du **Modus & Schwierigkeit** als Badges und kannst per Klick auf **Revanche** sofort ein Rückspiel in denselben Einstellungen starten. *(Leere 0:0-Aufgaben ohne Punkte werden automatisch gelöscht.)*
 
 ---
 
-## 3. Punkte & Timer
+## 3. Punkte, Timer & Fragen-Review
 
-- Pro Frage hast du **45 Sekunden** Zeit.
+- Pro Frage hast du **45 Sekunden** Zeit (fair serverseitig gemessen).
 - **Basispunkte pro richtiger Antwort:**
   - 🟢 **Leicht:** 10 Punkte
   - 🟡 **Mittel:** 20 Punkte
   - 🔴 **Schwer:** 30 Punkte
 - **Speed-Bonus:** Bei Antwort innerhalb von **5 Sekunden** gibt es bis zu **+5 Extrapunkte**.
-- **Themen-Multiplikator:** Einzelthema `1.0×`, Mix aus 10 `1.2×`, Alle Standardthemen `1.5×`.
+- **Themen-Multiplikator:** Einzelthema `1.0×`, Mix aus 10 `1.2×`, Alle Standardthemen / Tägliche Challenge `1.5×`.
 - **Anti-Wiederholung:** Du bekommst möglichst Fragen, die du noch nicht gespielt hast.
+- **Fragen-Review:** Nach jeder Solo-Runde, Duell-Runde und Täglichen Challenge kannst du das **Fragen-Review** aufklappen und siehst Fragetext, deine Antwort (falls falsch), die richtige Lösung und eine kurze Erklärung.
 
 ---
 
-## 4. Highscore, Herzen & Extras
+## 4. Dein Spielerprofil, Highscore, Herzen & Extras
 
-- **Highscore:** Zeigt die besten Spieler für **Tag, Woche, Monat, Jahr** und **Gesamt**.
-- **❤️ Herzen:** Du kannst anderen Spielern als Anerkennung ein Herz (mit kurzer Nachricht) senden – z. B. in der Highscore-Liste oder nach einem Duell. Erhaltene Herzen und die History findest du in deinem **Spielerprofil**.
-- **Freunde einladen:** Über dein **Spielerprofil** kannst du deinen persönlichen Einladungslink per **WhatsApp** oder **E-Mail** teilen (der Link ist dauerhaft für beliebig viele neue Spieler nutzbar).
+- **📊 DEINE STATISTIK (im Profil aufklappbar):**
+  - **Mixed-Streak (Solo):** Aktuell, Bestwert, 5er-Streaks
+  - **Duell-Bilanz:** Gespielt, Gewonnen, Unentschieden, Verloren & Siegquote
+  - **Fragen nach Schwierigkeit:** Leicht / Mittel / Schwer inkl. Trefferquote
+  - **Antworten:** Schnellste richtige Antwort & Durchschnittszeit
+  - **Themen – Stärken & Schwächen:** Top 3 Kategorien & Ausbaubedarf
+  - **Tägliche Challenge:** Teilnahmen, 3er-Serien, Richtige & aktueller Streak
+- **Highscore:** Zeigt die besten Spieler für **Tag, Woche, Monat, Jahr** und **Gesamt** (inkl. Saison-System / „Ewige Bestenliste“).
+- **❤️ Herzen:** Du kannst anderen Spielern als Anerkennung ein Herz (mit kurzer Nachricht) senden – z. B. in der Highscore-Liste oder nach einem Duell. Deine erhaltenen Herzen findest du aufklappbar im **Spielerprofil**.
+- **Freunde einladen:** Über dein **Spielerprofil** kannst du deinen persönlichen Einladungslink per **WhatsApp** oder **E-Mail** teilen (den Gruppen-Zugangscode teilst du aus Sicherheitsgründen persönlich dazu).
 - **Wünsche & Verbesserungen:** Reiche direkt über die App Ideen oder Fragewünsche für den Admin ein.
 - **Dark Mode:** Oben rechts neben dem Profil-Button kannst du über das **Sonne/Mond-Icon** zwischen Hell- und Dunkelmodus wechseln.
 - **Account löschen:** Im Spielerprofil möglich (Achtung: eigene Punkte und erhaltene Herzen gehen dabei verloren; bei abgeschlossenen Duellen steht dann *„Spieler ausgetreten“*).

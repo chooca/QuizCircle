@@ -11,6 +11,9 @@ import {
   Share2,
   KeyRound,
   Moon,
+  CalendarCheck2,
+  BarChart3,
+  BookOpen,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 
@@ -64,9 +67,29 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
             </h3>
             <p>
               Mit dem <strong>Gruppen-Zugangscode</strong> und deinem Namen startest du sofort.
-              Hebe deinen <strong>Wiederherstellungscode</strong> gut auf – damit kommst du auf
-              jedem Gerät wieder in dein Profil. Falls du ihn vergisst, melde dich beim Admin.
+              Hebe deinen persönlichen <strong>Wiederherstellungscode</strong> gut auf – damit
+              kommst du auf jedem Gerät wieder in dein Profil. Alle Codes sind standardmäßig
+              maskiert und lassen sich per <strong>Auge-Icon</strong> ein- oder ausblenden. Falls
+              du deinen Code vergisst, melde dich beim Admin.
             </p>
+          </section>
+
+          {/* Tägliche Quiz-Challenge */}
+          <section className="rounded-xl border border-amber-300/70 bg-amber-50/70 p-3.5 dark:border-amber-500/40 dark:bg-amber-950/35">
+            <h3 className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-amber-900 dark:text-amber-200">
+              <CalendarCheck2 className="h-4 w-4 text-amber-600 dark:text-amber-300" />
+              <span>Tägliche Quiz-Challenge</span>
+            </h3>
+            <ul className="list-disc space-y-1 pl-4 text-amber-900/90 dark:text-amber-100/90">
+              <li>
+                1× täglich (ab 00:00 Uhr) <strong>5 identische Fragen</strong> für alle aus allen
+                Standardthemen (<strong>1.5× Punkte</strong> + Speed-Bonus).
+              </li>
+              <li>
+                <strong>3 Tage in Folge:</strong> bringt automatisch <strong>+200 Bonuspunkte</strong>
+                ! Danach startet die Serie wieder bei Tag 1 (ebenso bei einem ausgelassenen Tag).
+              </li>
+            </ul>
           </section>
 
           {/* Solo & Streak */}
@@ -119,19 +142,21 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
               <strong>unabhängig voneinander</strong>. Ein 🟢 grüner Punkt zeigt, wer gerade online
               ist. Nach <strong>48 Std.</strong> Inaktivität kannst du den Abschluss ankündigen
               (dann hat dein Gegner noch <strong>24 Std.</strong>). Der Sieger erhält{' '}
-              <strong>+{APP_CONFIG.duelWinnerBonus} Bonus-Punkte</strong> für die Highscore-Wertung.
+              <strong>+{APP_CONFIG.duelWinnerBonus} Bonus-Punkte</strong>. Nach Abschluss kannst du
+              direkt eine <strong>Revanche</strong> im selben Modus &amp; Schwierigkeitsgrad starten.
             </p>
           </section>
 
-          {/* Punkte & Timer */}
+          {/* Punkte, Timer & Review */}
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
             <h3 className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink">
               <Timer className="h-4 w-4 text-brand" />
-              <span>Punkte & Timer</span>
+              <span>Punkte, Timer &amp; Fragen-Review</span>
             </h3>
             <ul className="list-disc space-y-1 pl-4">
               <li>
-                <strong>{APP_CONFIG.questionTimeLimitSec} Sekunden</strong> Zeit pro Frage.
+                <strong>{APP_CONFIG.questionTimeLimitSec} Sekunden</strong> Zeit pro Frage
+                (serverseitig gemessen).
               </li>
               <li>
                 Basispunkte: Leicht <strong>10</strong>, Mittel <strong>20</strong>, Schwer{' '}
@@ -143,15 +168,31 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                 <strong>+{APP_CONFIG.maxSpeedBonus} Punkte</strong>.
               </li>
             </ul>
+            <p className="mt-2 flex items-start gap-2">
+              <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+              <span>
+                Nach jeder Solo-Runde, Duell-Runde und Täglichen Challenge kannst du das{' '}
+                <strong>Fragen-Review</strong> aufklappen (Frage, eigene Antwort, Lösung &amp;
+                Erklärung).
+              </span>
+            </p>
           </section>
 
           {/* Extras */}
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
             <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink">
               <Trophy className="h-4 w-4 text-brand" />
-              <span>Highscore, Herzen & Extras</span>
+              <span>Statistik, Highscore, Herzen &amp; Extras</span>
             </h3>
             <ul className="space-y-1.5">
+              <li className="flex items-start gap-2">
+                <BarChart3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+                <span>
+                  Im <strong>Profil</strong> unter <strong>„DEINE STATISTIK“</strong> (aufklappbar):
+                  Mixed-Streak, Duell-Bilanz, Schwierigkeiten, Antwortzeiten, Stärken &amp;
+                  Schwächen sowie deine Tägliche Challenge.
+                </span>
+              </li>
               <li className="flex items-start gap-2">
                 <Trophy className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
                 <span>
@@ -163,13 +204,14 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                 <Heart className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
                 <span>
                   Sende anderen Spielern als Anerkennung ein <strong>Herz</strong> mit Nachricht.
+                  Deine erhaltenen Herzen findest du aufklappbar im Profil.
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <Share2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
                 <span>
-                  Im <strong>Profil</strong> findest du deinen Einladungslink (WhatsApp/E-Mail),
-                  deine Streak- & Herzen-Übersicht sowie <em>Account löschen</em>.
+                  Im <strong>Profil</strong> findest du deinen Einladungslink (WhatsApp/E-Mail)
+                  sowie <em>Account löschen</em>.
                 </span>
               </li>
               <li className="flex items-start gap-2">
