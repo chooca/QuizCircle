@@ -25,9 +25,11 @@ import {
   ChevronDown,
   ChevronUp,
   RotateCcw,
+  FileDown,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
+import { downloadReviewPdf } from '../lib/reviewPdf';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { TopicPicker } from '../components/TopicPicker';
 import {
@@ -720,6 +722,37 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
 
             {reviewOpen && (
               <div className="mt-2.5 space-y-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void downloadReviewPdf({
+                      title: `Duell: ${activeDuel.challenger_name} vs. ${activeDuel.opponent_name}`,
+                      subtitle: `Runde ${roundPayload.round_number}/${totalR} - ${roundPayload.topic_name}`,
+                      summaryText: `${lastRoundResult.results.filter((x) => x.is_correct).length}/${lastRoundResult.results.length} richtig (+${lastRoundResult.roundPoints} P.)`,
+                      fileNamePrefix: 'quizcircle-duell-review',
+                      items: lastRoundResult.results.map((r, i) => {
+                        const q = roundPayload.questions.find((item) => item.id === r.question_id);
+                        const ans = lastRoundAnswers.find((a) => a.question_id === r.question_id);
+                        const selectedOpt = ans?.selected_option ?? r.selected_option ?? null;
+                        return {
+                          index: i + 1,
+                          questionText: q?.question_text ?? `Frage ${i + 1}`,
+                          isCorrect: r.is_correct,
+                          userAnswerLabel: q ? getDuelOptionLabel(q, selectedOpt) : null,
+                          correctAnswerLabel: q
+                            ? getDuelOptionLabel(q, r.correct_option)
+                            : String(r.correct_option),
+                          explanation: r.explanation,
+                          pointsEarned: r.points_earned,
+                        };
+                      }),
+                    })
+                  }
+                  className="btn-secondary w-full py-2 text-xs"
+                >
+                  <FileDown className="h-3.5 w-3.5 text-brand" />
+                  <span>Als PDF speichern</span>
+                </button>
                 {lastRoundResult.results.map((r, i) => {
                   const q = roundPayload.questions.find((item) => item.id === r.question_id);
                   const ans = lastRoundAnswers.find((a) => a.question_id === r.question_id);

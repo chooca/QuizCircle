@@ -10,9 +10,11 @@ import {
   ChevronDown,
   ChevronUp,
   Info,
+  FileDown,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
+import { downloadReviewPdf } from '../lib/reviewPdf';
 import { formatGermanNumber } from '../lib/scoring';
 import { TopicPicker, isSpecialTopic } from '../components/TopicPicker';
 import {
@@ -261,6 +263,39 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
 
               {reviewOpen && (
                 <div className="mt-2.5 space-y-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void downloadReviewPdf({
+                        title: `Solo: ${selectedTopicLabel}`,
+                        subtitle: getDifficultyFilterLabel(selectedDifficulty),
+                        summaryText: `${correctCount}/${summaryResults.length} richtig (+${totalPoints + streakBonusTotal} P.)`,
+                        fileNamePrefix: 'quizcircle-solo-review',
+                        items: summaryResults.map((r, i) => {
+                          const ans = summaryAnswers[i];
+                          const q =
+                            questions.find((item) => item.id === ans?.question_id) ?? questions[i];
+                          return {
+                            index: i + 1,
+                            questionText: q?.question_text ?? `Frage ${i + 1}`,
+                            isCorrect: r.is_correct,
+                            userAnswerLabel: q
+                              ? getOptionLabel(q, ans?.selected_option ?? null)
+                              : null,
+                            correctAnswerLabel: q
+                              ? getOptionLabel(q, r.correct_option)
+                              : String(r.correct_option),
+                            explanation: r.explanation,
+                            pointsEarned: r.points_earned,
+                          };
+                        }),
+                      })
+                    }
+                    className="btn-secondary w-full py-2 text-xs"
+                  >
+                    <FileDown className="h-3.5 w-3.5 text-brand" />
+                    <span>Als PDF speichern</span>
+                  </button>
                   {summaryResults.map((r, i) => {
                     const ans = summaryAnswers[i];
                     const q = questions.find((item) => item.id === ans?.question_id) ?? questions[i];

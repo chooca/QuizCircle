@@ -12,8 +12,10 @@ import {
   Trophy,
   Users,
   XCircle,
+  FileDown,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { downloadReviewPdf } from '../lib/reviewPdf';
 import { formatGermanNumber } from '../lib/scoring';
 import { QuizEngine } from '../components/QuizEngine';
 import type {
@@ -239,6 +241,35 @@ export const DailyChallengeView: React.FC<DailyChallengeViewProps> = ({ player }
 
             {reviewOpen && (
               <div className="mt-2.5 space-y-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void downloadReviewPdf({
+                      title: 'Tägliche Quiz-Challenge',
+                      subtitle: `Tag ${submitResult.streak_day}/3`,
+                      summaryText: `${submitResult.correct_count}/${submitResult.total_questions} richtig (+${submitResult.points_earned + submitResult.bonus_awarded} P.)`,
+                      fileNamePrefix: 'quizcircle-tageschallenge-review',
+                      items: submitResult.results.map((r, i) => {
+                        const q = questions.find((item) => item.id === r.question_id);
+                        return {
+                          index: i + 1,
+                          questionText: q?.question_text ?? `Frage ${i + 1}`,
+                          isCorrect: r.is_correct,
+                          userAnswerLabel: q ? getOptionLabel(q, r.selected_option) : null,
+                          correctAnswerLabel: q
+                            ? getOptionLabel(q, r.correct_option)
+                            : String(r.correct_option),
+                          explanation: r.explanation,
+                          pointsEarned: r.points_earned,
+                        };
+                      }),
+                    })
+                  }
+                  className="btn-secondary w-full py-2 text-xs"
+                >
+                  <FileDown className="h-3.5 w-3.5 text-brand" />
+                  <span>Als PDF speichern</span>
+                </button>
                 {submitResult.results.map((r, i) => {
                   const q = questions.find((item) => item.id === r.question_id);
                   return (
