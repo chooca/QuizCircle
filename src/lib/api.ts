@@ -347,17 +347,32 @@ export const api = {
     };
   },
 
-  async recordQuestionAnswerTime(
+  async lockQuestionAnswer(
     userId: string,
     questionId: string,
+    selectedOption: AnswerOption | null,
     duelId: string | null = null
-  ): Promise<void> {
-    await getSupabaseClient().rpc('record_question_answer_time', {
+  ): Promise<{ locked: boolean; already_locked: boolean; selected_option: string; elapsed_ms: number }> {
+    const { data, error } = await getSupabaseClient().rpc('lock_question_answer', {
       p_user_id: userId,
       p_question_id: questionId,
+      p_selected_option: selectedOption ?? '',
       p_recovery_code: getAuthRecoveryCode(userId),
       p_duel_id: duelId,
     });
+    if (error) handleError(error, 'Antwort konnte nicht serverseitig gespeichert werden.');
+    const payload = (data ?? {}) as {
+      locked?: boolean;
+      already_locked?: boolean;
+      selected_option?: string;
+      elapsed_ms?: number;
+    };
+    return {
+      locked: Boolean(payload.locked),
+      already_locked: Boolean(payload.already_locked),
+      selected_option: String(payload.selected_option ?? ''),
+      elapsed_ms: Number(payload.elapsed_ms ?? 45000),
+    };
   },
 
   // --- Tägliche Quiz-Challenge ---
@@ -649,19 +664,6 @@ export const api = {
       p_recovery_code: getAuthRecoveryCode(userId),
       p_duel_id: duelId,
       p_mode: mode,
-    });
-  },
-
-  async recordDuelAnswerTime(
-    duelId: string,
-    userId: string,
-    questionId: string
-  ): Promise<void> {
-    await getSupabaseClient().rpc('record_duel_answer_time', {
-      p_duel_id: duelId,
-      p_user_id: userId,
-      p_question_id: questionId,
-      p_recovery_code: getAuthRecoveryCode(userId),
     });
   },
 

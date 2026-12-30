@@ -183,13 +183,13 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     setSelected(option);
 
     if (!submitPerQuestion) {
-      // Duel / Daily Challenge mode: freeze server-side elapsed time immediately on tap
-      const freezePromise =
+      // Duel / Daily Challenge mode: atomically lock answer + server-side elapsed time on tap
+      const lockPromise =
         duelId || recordServerTimeOnTap
           ? (issuedPromiseRef.current ?? Promise.resolve()).then(() =>
-              api.recordQuestionAnswerTime(userId, currentQuestion.id, duelId).catch(() => {})
+              api.lockQuestionAnswer(userId, currentQuestion.id, option, duelId)
             )
-          : Promise.resolve();
+          : Promise.resolve(null);
 
       const entry: RecordedAnswer = {
         question_id: currentQuestion.id,
@@ -200,7 +200,18 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       setRecordedAnswers(nextRecorded);
 
       window.setTimeout(async () => {
-        await freezePromise;
+        try {
+          await lockPromise;
+        } catch (err) {
+          setErrorMsg(
+            err instanceof Error
+              ? err.message
+              : 'Antwort konnte nicht serverseitig gespeichert werden.'
+          );
+          lockedRef.current = false;
+          setSelected(null);
+          return;
+        }
         if (index + 1 >= questions.length) {
           setFinishing(true);
           try {

@@ -14,13 +14,33 @@ async function sha256Hex(input: string): Promise<string> {
     .join('');
 }
 
+const IP_PATTERN = /^(?:\d{1,3}\.){3}\d{1,3}$|^[0-9a-fA-F:]+$/;
+
+function normalizeIp(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const candidate = raw.trim();
+  return candidate && IP_PATTERN.test(candidate) ? candidate : null;
+}
+
 function extractClientIp(req: Request): string {
-  const cf = req.headers.get('cf-connecting-ip');
-  if (cf && cf.trim()) return cf.trim();
+  // Supabase Edge Functions laufen hinter Cloudflare – cf-connecting-ip wird von der Edge-Infrastruktur gesetzt.
+  const cf = normalizeIp(req.headers.get('cf-connecting-ip'));
+  if (cf) return cf;
+
+  // Fallback nur auf den letzten (vom vertrauenswürdigen Reverse-Proxy angehängten) X-Forwarded-For-Eintrag,
+  // niemals auf den ersten (potenziell vom Client gefälschten) Eintrag oder ein unprüfbares x-real-ip.
   const xff = req.headers.get('x-forwarded-for');
-  if (xff && xff.trim()) return xff.split(',')[0].trim();
-  const realIp = req.headers.get('x-real-ip');
-  if (realIp && realIp.trim()) return realIp.trim();
+  if (xff && xff.trim()) {
+    const parts = xff
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (parts.length > 0) {
+      const rightmost = normalizeIp(parts[parts.length - 1]);
+      if (rightmost) return rightmost;
+    }
+  }
+
   return 'unknown';
 }
 
