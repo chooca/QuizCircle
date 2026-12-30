@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp } from 'lucide-react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart3 } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
@@ -37,6 +37,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [duelStats, setDuelStats] = useState<DuelStats | null>(null);
   const [difficultyStats, setDifficultyStats] = useState<PlayerDifficultyStats | null>(null);
   const [insights, setInsights] = useState<PlayerProfileInsights | null>(null);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [heartsOpen, setHeartsOpen] = useState(false);
 
   useEffect(() => {
@@ -441,8 +442,29 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           )}
         </div>
 
+        {/* 📊 Deine Statistik (zusammen zuklappbar) */}
+        <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-800/40">
+          <button
+            type="button"
+            onClick={() => setStatsOpen((prev) => !prev)}
+            aria-expanded={statsOpen}
+            className="flex w-full items-center justify-between gap-2 text-left"
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+              <BarChart3 className="h-3.5 w-3.5 text-brand" />
+              <span>Deine Statistik</span>
+            </div>
+            {statsOpen ? (
+              <ChevronUp className="h-4 w-4 text-ink-subtle" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-ink-subtle" />
+            )}
+          </button>
+
+          {statsOpen && (
+            <div className="mt-3 space-y-3">
         {/* 🔥 Mixed-Streak */}
-        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/40 dark:bg-amber-950/40">
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/40 dark:bg-amber-950/40">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
               <Flame className="h-3.5 w-3.5 text-amber-500" />
@@ -655,6 +677,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
           </div>
         )}
+            </div>
+          )}
+        </div>
 
         {/* ❤️ Herzen-History (zuklappbar) */}
         <div className="mt-3 rounded-xl border border-rose-200/80 bg-rose-50/40 p-4 dark:border-rose-500/30 dark:bg-rose-950/20">
