@@ -51,6 +51,7 @@ const SPECIAL_TOPIC_NAMES = [
   'NaWi für Profis',
   'Nostalgie-Quiz',
   'Weltreise',
+  'We were on a break!',
   'Werbung & Marken-Mythen',
   'WWM-Style',
 ];
