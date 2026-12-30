@@ -530,26 +530,26 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </span>
             )}
           </div>
-          <div className="mt-2.5 grid grid-cols-4 gap-2 text-center">
-            <div className="rounded-lg border border-brand/20 bg-white/90 px-1.5 py-2 dark:border-slate-700 dark:bg-slate-900/60">
+          <div className="mt-2.5 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+            <div className="min-w-0 rounded-lg border border-brand/20 bg-white/90 px-2 py-2 dark:border-slate-700 dark:bg-slate-900/60">
               <div className="text-lg font-extrabold tabular-nums text-ink">
                 {duelStats?.played ?? 0}
               </div>
               <div className="text-[10px] font-medium text-ink-subtle">Gespielt</div>
             </div>
-            <div className="rounded-lg border border-emerald-200/80 bg-white/90 px-1.5 py-2 dark:border-emerald-500/30 dark:bg-slate-900/60">
+            <div className="min-w-0 rounded-lg border border-emerald-200/80 bg-white/90 px-2 py-2 dark:border-emerald-500/30 dark:bg-slate-900/60">
               <div className="text-lg font-extrabold tabular-nums text-correct">
                 {duelStats?.won ?? 0}
               </div>
               <div className="text-[10px] font-medium text-ink-subtle">Gewonnen</div>
             </div>
-            <div className="rounded-lg border border-slate-200/80 bg-white/90 px-1.5 py-2 dark:border-slate-700 dark:bg-slate-900/60">
+            <div className="min-w-0 rounded-lg border border-slate-200/80 bg-white/90 px-2 py-2 dark:border-slate-700 dark:bg-slate-900/60">
               <div className="text-lg font-extrabold tabular-nums text-ink-muted">
                 {duelStats?.drawn ?? 0}
               </div>
-              <div className="text-[10px] font-medium text-ink-subtle">Unent.</div>
+              <div className="text-[10px] font-medium text-ink-subtle">Unentschieden</div>
             </div>
-            <div className="rounded-lg border border-rose-200/80 bg-white/90 px-1.5 py-2 dark:border-rose-500/30 dark:bg-slate-900/60">
+            <div className="min-w-0 rounded-lg border border-rose-200/80 bg-white/90 px-2 py-2 dark:border-rose-500/30 dark:bg-slate-900/60">
               <div className="text-lg font-extrabold tabular-nums text-wrong">
                 {duelStats?.lost ?? 0}
               </div>
@@ -566,43 +566,58 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <span>Fragen nach Schwierigkeit</span>
             </div>
             {(difficultyStats?.total_answered ?? 0) > 0 && (
-              <span className="text-[11px] font-semibold text-ink-muted tabular-nums">
-                {difficultyStats?.total_correct ?? 0}/{difficultyStats?.total_answered ?? 0} ({difficultyStats?.total_accuracy ?? 0} %)
+              <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-ink-muted tabular-nums">
+                {difficultyStats?.total_correct ?? 0}/{difficultyStats?.total_answered ?? 0} ({difficultyStats?.total_accuracy ?? 0}%)
               </span>
             )}
           </div>
           <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-lg border border-emerald-200/80 bg-white/90 px-2 py-2 dark:border-emerald-500/30 dark:bg-slate-900/60">
+            <div className="min-w-0 rounded-lg border border-emerald-200/80 bg-white/90 px-1.5 py-2 dark:border-emerald-500/30 dark:bg-slate-900/60">
               <div className="text-base font-extrabold tabular-nums text-correct">
                 {difficultyStats?.easy.answered ?? 0}
               </div>
               <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">Leicht</div>
               <div className="text-[10px] text-ink-subtle tabular-nums">
-                {difficultyStats && difficultyStats.easy.answered > 0
-                  ? `${difficultyStats.easy.correct} richtig (${difficultyStats.easy.accuracy} %)`
-                  : '–'}
+                {difficultyStats && difficultyStats.easy.answered > 0 ? (
+                  <>
+                    {difficultyStats.easy.correct} richtig{' '}
+                    <span className="whitespace-nowrap">({difficultyStats.easy.accuracy}%)</span>
+                  </>
+                ) : (
+                  '–'
+                )}
               </div>
             </div>
-            <div className="rounded-lg border border-amber-200/80 bg-white/90 px-2 py-2 dark:border-amber-500/30 dark:bg-slate-900/60">
+            <div className="min-w-0 rounded-lg border border-amber-200/80 bg-white/90 px-1.5 py-2 dark:border-amber-500/30 dark:bg-slate-900/60">
               <div className="text-base font-extrabold tabular-nums text-amber-600 dark:text-amber-300">
                 {difficultyStats?.medium.answered ?? 0}
               </div>
               <div className="text-[10px] font-semibold text-amber-700 dark:text-amber-300">Mittel</div>
               <div className="text-[10px] text-ink-subtle tabular-nums">
-                {difficultyStats && difficultyStats.medium.answered > 0
-                  ? `${difficultyStats.medium.correct} richtig (${difficultyStats.medium.accuracy} %)`
-                  : '–'}
+                {difficultyStats && difficultyStats.medium.answered > 0 ? (
+                  <>
+                    {difficultyStats.medium.correct} richtig{' '}
+                    <span className="whitespace-nowrap">({difficultyStats.medium.accuracy}%)</span>
+                  </>
+                ) : (
+                  '–'
+                )}
               </div>
             </div>
-            <div className="rounded-lg border border-rose-200/80 bg-white/90 px-2 py-2 dark:border-rose-500/30 dark:bg-slate-900/60">
+            <div className="min-w-0 rounded-lg border border-rose-200/80 bg-white/90 px-1.5 py-2 dark:border-rose-500/30 dark:bg-slate-900/60">
               <div className="text-base font-extrabold tabular-nums text-wrong">
                 {difficultyStats?.hard.answered ?? 0}
               </div>
               <div className="text-[10px] font-semibold text-rose-700 dark:text-rose-300">Schwer</div>
               <div className="text-[10px] text-ink-subtle tabular-nums">
-                {difficultyStats && difficultyStats.hard.answered > 0
-                  ? `${difficultyStats.hard.correct} richtig (${difficultyStats.hard.accuracy} %)`
-                  : '–'}
+                {difficultyStats && difficultyStats.hard.answered > 0 ? (
+                  <>
+                    {difficultyStats.hard.correct} richtig{' '}
+                    <span className="whitespace-nowrap">({difficultyStats.hard.accuracy}%)</span>
+                  </>
+                ) : (
+                  '–'
+                )}
               </div>
             </div>
           </div>
