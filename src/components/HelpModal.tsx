@@ -229,8 +229,9 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                   herausfordern – startet sofort und spielt locker-ausgewogen mit. Von sich aus
                   fordert Qu·Ci <strong>max. 1× täglich</strong> heraus und schickt gelegentlich
                   ein Herz (<strong>max. 1× pro Woche</strong>). Nach <strong>72 Std.</strong>{' '}
-                  werden unbeantwortete Einladungen gelöscht und inaktive Duelle gegen Qu·Ci mit{' '}
-                  <strong>Punktverlust</strong> beendet/gelöscht. Nicht in Rangliste oder
+                  werden unbeantwortete Einladungen gelöscht und inaktive Duelle gegen Qu·Ci{' '}
+                  <strong>ohne Punktverlust</strong> abgebrochen (erspielte Punkte bleiben
+                  erhalten). Nicht in Rangliste oder
                   Zeitjoker-Wertung enthalten.
                 </span>
               </li>
