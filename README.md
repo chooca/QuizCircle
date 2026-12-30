@@ -31,8 +31,9 @@ Das Frontend ist eine **100 % statische Single-Page-Application (Vite + React + 
     - **Blitz-Duell:** 1 Runde à 8 Fragen (1 Thema, schnelle Entscheidung)
   - **Revanche-Button & Badges:** Auf abgeschlossenen Duellen werden Modus und Schwierigkeit angezeigt; per Klick auf **Revanche** startet sofort ein Rückspiel in denselben Einstellungen. Leere `0:0`-Aufgaben ohne Punkte werden automatisch bereinigt.
 
-- **Aufklappbares Fragen-Review**
-  - Nach jeder **Solo-Runde**, **Duell-Runde** und **Täglichen Challenge** lässt sich das **Fragen-Review** aufklappen – inkl. Fragetext, eigener Antwort (falls falsch), richtiger Lösung und Erklärung.
+- **Aufklappbares Fragen-Review & PDF-Export**
+  - Direkt nach jeder **Solo-Runde**, **Duell-Runde** und **Täglichen Challenge** lässt sich das **Fragen-Review** aufklappen – inkl. Fragetext, eigener Antwort (falls falsch), richtiger Lösung und Erklärung.
+  - Über **„Als PDF speichern“** kann das Review **100 % lokal im Browser** als A4-PDF heruntergeladen werden (`jspdf`, lazy-loaded – **keine Speicherung auf dem Server**). Das Review steht nur direkt nach Abschluss der jeweiligen Runde zur Verfügung.
 
 - **Spielerprofil & „DEINE STATISTIK“ (zuklappbar)**
   - Kompakte, gemeinsam zuklappbare Übersicht im Profil mit:

@@ -66,7 +66,8 @@ Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die
 - **Speed-Bonus:** Bei Antwort innerhalb von **5 Sekunden** gibt es bis zu **+5 Extrapunkte**.
 - **Themen-Multiplikator:** Einzelthema `1.0×`, Mix aus 10 `1.2×`, Alle Standardthemen / Tägliche Challenge `1.5×`.
 - **Anti-Wiederholung:** Du bekommst möglichst Fragen, die du noch nicht gespielt hast.
-- **Fragen-Review:** Nach jeder Solo-Runde, Duell-Runde und Täglichen Challenge kannst du das **Fragen-Review** aufklappen und siehst Fragetext, deine Antwort (falls falsch), die richtige Lösung und eine kurze Erklärung.
+- **Fragen-Review & PDF-Export:** Direkt nach jeder Solo-Runde, Duell-Runde und Täglichen Challenge kannst du das **Fragen-Review** aufklappen (Fragetext, deine Antwort falls falsch, richtige Lösung & kurze Erklärung) und über **„Als PDF speichern“** direkt herunterladen.
+  - *Wichtig:* Das Review ist nur **direkt nach Abschluss der Runde** verfügbar und kann später nicht erneut aufgerufen werden. Die PDF-Datei wird **100 % lokal in deinem Browser** erzeugt – auf dem Server werden keine Dateien gespeichert.
 
 ---
 
