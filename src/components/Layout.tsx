@@ -1,5 +1,5 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   Home,
   Swords,
@@ -43,6 +43,16 @@ export const Layout: React.FC<LayoutProps> = ({
   onToggleTheme,
   children,
 }) => {
+  const { pathname } = useLocation();
+
+  const scrollToTop = () => {
+    window.scrollTo(0, 0);
+  };
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
       {/* Top Bar */}
@@ -67,6 +77,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 key={to}
                 to={to}
                 end={end}
+                onClick={scrollToTop}
                 className={({ isActive }) =>
                   `relative inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                     isActive
@@ -170,6 +181,7 @@ export const Layout: React.FC<LayoutProps> = ({
               key={to}
               to={to}
               end={end}
+              onClick={scrollToTop}
               className={({ isActive }) =>
                 `relative flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition-colors ${
                   isActive ? 'text-brand' : 'text-ink-subtle hover:text-ink'
