@@ -483,8 +483,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
 
           <p className="mt-3 text-xs leading-relaxed text-ink-muted">
-            Der Bestand wird ständig erweitert – so bekommst du dank Anti-Wiederholung bestenfalls
-            nie zweimal die gleiche Frage.
+            Der Fragenbestand wird ständig erweitert. Dank der Anti-Wiederholungsfunktion bekommst
+            du im besten Fall nie zweimal dieselbe Frage.
           </p>
         </section>
       )}
