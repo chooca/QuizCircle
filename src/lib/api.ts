@@ -30,6 +30,9 @@ import type {
   DuelStats,
   PlayerDifficultyStats,
   PlayerProfileInsights,
+  DailyChallengeStatus,
+  DailyChallengeStartPayload,
+  DailyChallengeSubmitResult,
   Topic,
 } from '../types';
 
@@ -325,6 +328,73 @@ export const api = {
           ? null
           : Number(payload.fastest_correct_ms),
     };
+  },
+
+  async recordQuestionAnswerTime(
+    userId: string,
+    questionId: string,
+    duelId: string | null = null
+  ): Promise<void> {
+    await getSupabaseClient().rpc('record_question_answer_time', {
+      p_user_id: userId,
+      p_question_id: questionId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_duel_id: duelId,
+    });
+  },
+
+  // --- Tägliche Quiz-Challenge ---
+  async getDailyChallengeStatus(userId: string): Promise<DailyChallengeStatus> {
+    const { data, error } = await getSupabaseClient().rpc('get_daily_challenge_status', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Status der täglichen Challenge konnte nicht geladen werden.');
+    const payload = (data ?? {}) as Partial<DailyChallengeStatus>;
+    return {
+      challenge_date: String(payload.challenge_date ?? ''),
+      completed_today: Boolean(payload.completed_today),
+      current_streak: Number(payload.current_streak ?? 0),
+      participants_count: Number(payload.participants_count ?? 0),
+      today_correct:
+        payload.today_correct === null || payload.today_correct === undefined
+          ? null
+          : Number(payload.today_correct),
+      today_points:
+        payload.today_points === null || payload.today_points === undefined
+          ? null
+          : Number(payload.today_points),
+      today_bonus:
+        payload.today_bonus === null || payload.today_bonus === undefined
+          ? null
+          : Number(payload.today_bonus),
+      today_streak_day:
+        payload.today_streak_day === null || payload.today_streak_day === undefined
+          ? null
+          : Number(payload.today_streak_day),
+    };
+  },
+
+  async startDailyChallenge(userId: string): Promise<DailyChallengeStartPayload> {
+    const { data, error } = await getSupabaseClient().rpc('start_daily_challenge', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Tägliche Challenge konnte nicht gestartet werden.');
+    return data as DailyChallengeStartPayload;
+  },
+
+  async submitDailyChallenge(
+    userId: string,
+    answers: { question_id: string; selected_option: AnswerOption | null; elapsed_ms: number }[]
+  ): Promise<DailyChallengeSubmitResult> {
+    const { data, error } = await getSupabaseClient().rpc('submit_daily_challenge', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_answers: answers,
+    });
+    if (error) handleError(error, 'Tägliche Challenge konnte nicht gespeichert werden.');
+    return data as DailyChallengeSubmitResult;
   },
 
   // --- Highscores & Saisons ---

@@ -23,6 +23,7 @@ import { HelpModal } from './components/HelpModal';
 import { OnboardingView } from './views/OnboardingView';
 import { HomeView } from './views/HomeView';
 import { SoloView } from './views/SoloView';
+import { DailyChallengeView } from './views/DailyChallengeView';
 import { DuelsView } from './views/DuelsView';
 import { LeaderboardView } from './views/LeaderboardView';
 import { AdminView } from './views/AdminView';
@@ -216,6 +217,7 @@ export const App: React.FC = () => {
             }
           />
           <Route path="/solo" element={<SoloView player={player} />} />
+          <Route path="/daily" element={<DailyChallengeView player={player} />} />
           <Route
             path="/duels"
             element={<DuelsView player={player} onDuelsChanged={handleDuelsChanged} />}

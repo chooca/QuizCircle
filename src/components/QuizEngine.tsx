@@ -32,6 +32,8 @@ interface QuizEngineProps {
   submitPerQuestion?: boolean;
   /** Duel ID when playing a duel round (used for server-side per-question timing). */
   duelId?: string | null;
+  /** Freeze server-side elapsed time immediately on answer tap even without duelId (e.g. Daily Challenge). */
+  recordServerTimeOnTap?: boolean;
   /** If true, enables cross-round Solo Mixed streak tracking (+25% bonus every 5 correct in a row). */
   isStreakEligible?: boolean;
   initialStreak?: StreakInfo | null;
@@ -50,6 +52,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   poolReset = false,
   submitPerQuestion = true,
   duelId = null,
+  recordServerTimeOnTap = false,
   isStreakEligible = false,
   initialStreak = null,
   onComplete,
@@ -118,12 +121,13 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     setSelected(option);
 
     if (!submitPerQuestion) {
-      // Duel mode: freeze server-side elapsed time immediately on tap
-      const freezePromise = duelId
-        ? (issuedPromiseRef.current ?? Promise.resolve()).then(() =>
-            api.recordDuelAnswerTime(duelId, userId, currentQuestion.id).catch(() => {})
-          )
-        : Promise.resolve();
+      // Duel / Daily Challenge mode: freeze server-side elapsed time immediately on tap
+      const freezePromise =
+        duelId || recordServerTimeOnTap
+          ? (issuedPromiseRef.current ?? Promise.resolve()).then(() =>
+              api.recordQuestionAnswerTime(userId, currentQuestion.id, duelId).catch(() => {})
+            )
+          : Promise.resolve();
 
       const entry: RecordedAnswer = {
         question_id: currentQuestion.id,

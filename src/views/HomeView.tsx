@@ -10,11 +10,21 @@ import {
   MessageSquarePlus,
   Heart,
   Library,
+  CalendarCheck2,
+  Flame,
+  Users,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { isKidsTopic, isSpecialTopic } from '../components/TopicPicker';
-import type { Duel, HeartsSummary, LeaderboardEntry, PlayerProfile, Topic } from '../types';
+import type {
+  DailyChallengeStatus,
+  Duel,
+  HeartsSummary,
+  LeaderboardEntry,
+  PlayerProfile,
+  Topic,
+} from '../types';
 
 interface HomeViewProps {
   player: PlayerProfile;
@@ -34,21 +44,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [duels, setDuels] = useState<Duel[]>([]);
   const [dailyTop, setDailyTop] = useState<LeaderboardEntry[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
+  const [dailyStatus, setDailyStatus] = useState<DailyChallengeStatus | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     const load = async () => {
       try {
-        const [duelList, board, topicList] = await Promise.all([
+        const [duelList, board, topicList, daily] = await Promise.all([
           api.listUserDuels(player.id),
           api.getLeaderboard('daily'),
           api.getTopics().catch(() => null),
+          api.getDailyChallengeStatus(player.id).catch(() => null),
         ]);
         if (!active) return;
         setDuels(duelList);
         setDailyTop(board.slice(0, 3));
         if (topicList) setTopics(topicList);
+        if (daily) setDailyStatus(daily);
         const turns = duelList.filter((d) => {
           if (d.status === 'pending' && d.opponent_id === player.id) return true;
           if (d.status === 'active') {
@@ -206,6 +219,59 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
         </Link>
       )}
+
+      {/* Tägliche Quiz-Challenge */}
+      <Link
+        to="/daily"
+        className={`card group flex items-start gap-3.5 p-4 transition-colors sm:p-5 ${
+          dailyStatus?.completed_today
+            ? 'border-emerald-200 bg-emerald-50/40 hover:border-emerald-300 dark:border-emerald-500/35 dark:bg-emerald-950/25'
+            : 'border-amber-300/80 bg-amber-50/60 hover:border-amber-400 dark:border-amber-500/45 dark:bg-amber-950/35'
+        }`}
+      >
+        <div
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white ${
+            dailyStatus?.completed_today ? 'bg-correct' : 'bg-amber-500'
+          }`}
+        >
+          {dailyStatus?.completed_today ? (
+            <CalendarCheck2 className="h-5 w-5" />
+          ) : (
+            <Flame className="h-5 w-5" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-ink">Tägliche Quiz-Challenge</h2>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                dailyStatus?.completed_today
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
+                  : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+              }`}
+            >
+              Tag {dailyStatus?.current_streak ?? 0}/3
+            </span>
+          </div>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            {dailyStatus?.completed_today
+              ? `Heute erledigt (${dailyStatus.today_correct ?? 0}/5 richtig • +${formatGermanNumber(
+                  (dailyStatus.today_points ?? 0) + (dailyStatus.today_bonus ?? 0)
+                )} P.)${(dailyStatus.today_bonus ?? 0) > 0 ? ' – +200 Bonus gesichert!' : ''}`
+              : '5 gleiche Fragen für alle • 1.5× Punkte • +200 Bonus bei 3 Tagen in Folge!'}
+          </p>
+          {dailyStatus && (
+            <div className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-ink-subtle">
+              <Users className="h-3 w-3 text-brand" />
+              <span>
+                Schon {dailyStatus.participants_count}{' '}
+                {dailyStatus.participants_count === 1 ? 'Spieler hat' : 'Spieler haben'} heute teilgenommen
+              </span>
+            </div>
+          )}
+        </div>
+        <ArrowRight className="mt-3 h-4 w-4 shrink-0 text-ink-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
+      </Link>
 
       {/* Primary Mode Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

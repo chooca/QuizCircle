@@ -109,6 +109,46 @@ export interface PlayerProfileInsights {
   fastest_correct_ms: number | null;
 }
 
+export interface DailyChallengeStatus {
+  challenge_date: string;
+  completed_today: boolean;
+  current_streak: number;
+  participants_count: number;
+  today_correct: number | null;
+  today_points: number | null;
+  today_bonus: number | null;
+  today_streak_day: number | null;
+}
+
+export interface DailyChallengeStartPayload {
+  challenge_date: string;
+  participants_count: number;
+  questions: QuizQuestion[];
+}
+
+export interface DailyChallengeAnswerResult {
+  question_id: string;
+  selected_option: AnswerOption | '' | null;
+  is_correct: boolean;
+  correct_option: AnswerOption;
+  explanation: string | null;
+  base_points: number;
+  multiplier: number;
+  speed_bonus: number;
+  points_earned: number;
+}
+
+export interface DailyChallengeSubmitResult {
+  challenge_date: string;
+  correct_count: number;
+  total_questions: number;
+  points_earned: number;
+  bonus_awarded: number;
+  streak_day: number;
+  participants_count: number;
+  results: DailyChallengeAnswerResult[];
+}
+
 export interface RecordedAnswer {
   question_id: string;
   selected_option: AnswerOption | null;
