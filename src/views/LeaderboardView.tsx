@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Trophy, RefreshCw, Calendar, History, Heart } from 'lucide-react';
+import { Trophy, RefreshCw, Calendar, History, Heart, Timer } from 'lucide-react';
+import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
 import { formatGermanNumber } from '../lib/scoring';
 import { SendHeartModal } from '../components/SendHeartModal';
@@ -172,6 +173,11 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
             <tbody className="divide-y divide-slate-100">
               {entries.map((entry) => {
                 const isMe = entry.user_id === player.id;
+                const isDailyLeader =
+                  period === 'daily' &&
+                  entry.total_points > 0 &&
+                  entry.total_points === entries[0]?.total_points;
+                const displayRank = isDailyLeader ? 1 : entry.rank;
                 return (
                   <tr
                     key={entry.user_id}
@@ -180,16 +186,16 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
                     <td className="px-2 py-2.5 text-center sm:px-4 sm:py-3">
                       <span
                         className={`inline-flex h-6 w-6 items-center justify-center rounded-lg text-[11px] font-bold tabular-nums sm:h-7 sm:w-7 sm:text-xs ${
-                          entry.rank === 1
+                          displayRank === 1
                             ? 'bg-amber-100 text-amber-800'
-                            : entry.rank === 2
+                            : displayRank === 2
                             ? 'bg-slate-200 text-slate-700'
-                            : entry.rank === 3
+                            : displayRank === 3
                             ? 'bg-orange-100 text-orange-800'
                             : 'text-ink-muted'
                         }`}
                       >
-                        {entry.rank}
+                        {displayRank}
                       </span>
                     </td>
                     <td className="px-1.5 py-2.5 font-semibold text-ink sm:px-4 sm:py-3">
@@ -207,6 +213,15 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
                           >
                             <Heart className="h-3 w-3 fill-rose-500 text-rose-500" />
                             {entry.hearts_count}
+                          </span>
+                        )}
+                        {isDailyLeader && (
+                          <span
+                            className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-dark dark:border-teal-500/40 dark:bg-teal-950/60 dark:text-teal-300"
+                            title={`Tagessieger erhält 1 Zeitjoker (+${APP_CONFIG.timeJokerBonusSec} Sek.)`}
+                          >
+                            <Timer className="h-2.5 w-2.5" />
+                            <span>+1</span>
                           </span>
                         )}
                         {!isMe && (
