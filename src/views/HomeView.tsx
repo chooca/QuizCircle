@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Zap,
   Swords,
@@ -22,12 +22,17 @@ import { isKidsTopic, isSpecialTopic } from '../components/TopicPicker';
 import { BotBadge, isBotName } from '../components/BotBadge';
 import { ActivityFeedCard } from '../components/ActivityFeedCard';
 import { PollListCard } from '../components/PollCard';
+import { OpenChallengesCard } from '../components/OpenChallengesCard';
+import { CreateOpenChallengeModal } from '../components/CreateOpenChallengeModal';
 import type {
   ActivityFeedItem,
   DailyChallengeStatus,
+  DifficultyKey,
   Duel,
+  DuelModeKey,
   HeartsSummary,
   LeaderboardEntry,
+  OpenChallengeItem,
   PlayerProfile,
   PollItem,
   Topic,
@@ -48,6 +53,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenFeedback,
   onOpenProfile,
 }) => {
+  const navigate = useNavigate();
   const [duels, setDuels] = useState<Duel[]>([]);
   const [dailyTop, setDailyTop] = useState<LeaderboardEntry[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -55,19 +61,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [feedItems, setFeedItems] = useState<ActivityFeedItem[]>([]);
   const [polls, setPolls] = useState<PollItem[]>([]);
   const [busyPollId, setBusyPollId] = useState<string | null>(null);
+  const [openChallenges, setOpenChallenges] = useState<OpenChallengeItem[]>([]);
+  const [openBusyId, setOpenBusyId] = useState<string | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
+  const [createOpenModal, setCreateOpenModal] = useState(false);
+  const [createOpenBusy, setCreateOpenBusy] = useState(false);
+  const [createOpenError, setCreateOpenError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     const load = async () => {
       try {
-        const [duelList, board, topicList, daily, feed, activePolls] = await Promise.all([
+        const [duelList, board, topicList, daily, feed, activePolls, openList] = await Promise.all([
           api.listUserDuels(player.id),
           api.getLeaderboard('daily'),
           api.getTopics().catch(() => null),
           api.getDailyChallengeStatus(player.id).catch(() => null),
           api.getActivityFeed(player.id, 10).catch(() => []),
           api.getActivePolls(player.id).catch(() => [] as PollItem[]),
+          api.listOpenChallenges(player.id).catch(() => [] as OpenChallengeItem[]),
         ]);
         if (!active) return;
         setDuels(duelList);
@@ -76,6 +89,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         if (daily) setDailyStatus(daily);
         setFeedItems(feed);
         setPolls(activePolls);
+        setOpenChallenges(openList);
         const turns = duelList.filter((d) => {
           if (d.status === 'pending' && d.opponent_id === player.id) return true;
           if (d.status === 'active') {
@@ -154,6 +168,72 @@ export const HomeView: React.FC<HomeViewProps> = ({
     }
   };
 
+  const handleCreateOpenChallenge = async (payload: {
+    duelMode: Exclude<DuelModeKey, 'classic'>;
+    difficulty: DifficultyKey | null;
+    topicId: string | null;
+  }) => {
+    setCreateOpenBusy(true);
+    setCreateOpenError(null);
+    try {
+      const created = await api.createOpenChallenge(
+        player.id,
+        payload.duelMode,
+        payload.difficulty,
+        payload.topicId
+      );
+      setCreateOpenModal(false);
+      navigate('/duels', {
+        state: {
+          autoStartDuelId: created.id,
+          autoTopicId: payload.topicId,
+        },
+      });
+    } catch (err) {
+      setCreateOpenError(
+        err instanceof Error ? err.message : 'Offene Herausforderung konnte nicht erstellt werden.'
+      );
+    } finally {
+      setCreateOpenBusy(false);
+    }
+  };
+
+  const handleAcceptOpenChallenge = async (duelId: string) => {
+    setOpenBusyId(duelId);
+    setOpenError(null);
+    try {
+      await api.acceptOpenChallenge(duelId, player.id);
+      navigate('/duels', {
+        state: {
+          autoStartDuelId: duelId,
+        },
+      });
+    } catch (err) {
+      setOpenError(
+        err instanceof Error ? err.message : 'Herausforderung konnte nicht angenommen werden.'
+      );
+      const refreshed = await api.listOpenChallenges(player.id).catch(() => null);
+      if (refreshed) setOpenChallenges(refreshed);
+    } finally {
+      setOpenBusyId(null);
+    }
+  };
+
+  const handleCancelOpenChallenge = async (duelId: string) => {
+    setOpenBusyId(duelId);
+    setOpenError(null);
+    try {
+      await api.cancelOpenChallenge(duelId, player.id);
+      setOpenChallenges((prev) => prev.filter((c) => c.id !== duelId));
+    } catch (err) {
+      setOpenError(
+        err instanceof Error ? err.message : 'Herausforderung konnte nicht zurückgezogen werden.'
+      );
+    } finally {
+      setOpenBusyId(null);
+    }
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Greeting */}
@@ -171,6 +251,29 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Aktive Umfragen / Voting */}
       <PollListCard polls={polls} busyPollId={busyPollId} onVote={handlePollVote} />
+
+      {/* Offene Herausforderungen an alle */}
+      <OpenChallengesCard
+        challenges={openChallenges}
+        busyId={openBusyId}
+        error={openError}
+        onCreateClick={() => {
+          setCreateOpenError(null);
+          setCreateOpenModal(true);
+        }}
+        onAccept={handleAcceptOpenChallenge}
+        onCancel={handleCancelOpenChallenge}
+      />
+
+      {createOpenModal && (
+        <CreateOpenChallengeModal
+          topics={topics}
+          busy={createOpenBusy}
+          error={createOpenError}
+          onClose={() => setCreateOpenModal(false)}
+          onSubmit={handleCreateOpenChallenge}
+        />
+      )}
 
       {/* Unread Hearts Notification */}
       {unreadHeartsCount > 0 && latestUnreadHeart && (

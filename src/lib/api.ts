@@ -26,6 +26,7 @@ import type {
   InviteInfo,
   LeaderboardEntry,
   LeaderboardPeriod,
+  OpenChallengeItem,
   OptInUser,
   PlayerProfile,
   PollItem,
@@ -1198,5 +1199,52 @@ export const api = {
       p_poll_id: pollId,
     });
     if (error) handleError(error, 'Umfrage konnte nicht gelöscht werden.');
+  },
+
+  // --- ⚔️ Offene Herausforderungen an alle ---
+  async createOpenChallenge(
+    challengerId: string,
+    duelMode: Exclude<DuelModeKey, 'classic'> = 'blitz',
+    difficulty: DifficultyKey | null = null,
+    topicId: string | null = null
+  ): Promise<Duel> {
+    const { data, error } = await getSupabaseClient().rpc('create_open_challenge', {
+      p_challenger_id: challengerId,
+      p_duel_mode: duelMode,
+      p_difficulty: difficulty,
+      p_topic_id: topicId,
+      p_recovery_code: getAuthRecoveryCode(challengerId),
+    });
+    if (error) handleError(error, 'Offene Herausforderung konnte nicht erstellt werden.');
+    return data as Duel;
+  },
+
+  async listOpenChallenges(userId: string): Promise<OpenChallengeItem[]> {
+    const { data, error } = await getSupabaseClient().rpc('list_open_challenges', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Offene Herausforderungen konnten nicht geladen werden.');
+    return (data ?? []) as OpenChallengeItem[];
+  },
+
+  async acceptOpenChallenge(duelId: string, userId: string): Promise<Duel> {
+    const { data, error } = await getSupabaseClient().rpc('accept_open_challenge', {
+      p_duel_id: duelId,
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Herausforderung konnte nicht angenommen werden.');
+    return data as Duel;
+  },
+
+  async cancelOpenChallenge(duelId: string, userId: string): Promise<boolean> {
+    const { data, error } = await getSupabaseClient().rpc('cancel_open_challenge', {
+      p_duel_id: duelId,
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Herausforderung konnte nicht zurückgezogen werden.');
+    return Boolean(data);
   },
 };

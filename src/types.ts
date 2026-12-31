@@ -530,4 +530,22 @@ export interface PollItem {
   counts: number[];
 }
 
+export interface OpenChallengeItem {
+  id: string;
+  challenger_id: string;
+  challenger_name: string;
+  duel_mode: DuelModeKey;
+  difficulty: DifficultyKey | null;
+  total_rounds: number;
+  questions_per_round: number;
+  topic_id: string | null;
+  topic_name: string;
+  challenger_score: number;
+  challenger_rounds_done: number;
+  is_mine: boolean;
+  expires_at: string | null;
+  created_at: string;
+}
+
+
 

@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Swords,
   Plus,
@@ -180,6 +181,9 @@ function formatRemainingDuration(isoDeadline?: string | null): string {
 }
 
 export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const autoStartRef = useRef<string | null>(null);
   const [mode, setMode] = useState<DuelViewMode>('list');
   const [selectedDuelMode, setSelectedDuelMode] = useState<Exclude<DuelModeKey, 'classic'>>('custom');
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyChoice>(null);
@@ -281,6 +285,48 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     },
     [player.id]
   );
+
+  useEffect(() => {
+    const navState = (location.state ?? null) as {
+      autoStartDuelId?: string;
+      autoTopicId?: string | null;
+    } | null;
+    const targetId = navState?.autoStartDuelId;
+    if (!targetId || loading || autoStartRef.current === targetId) return;
+
+    const targetDuel = duels.find((d) => d.id === targetId);
+    if (!targetDuel) return;
+
+    autoStartRef.current = targetId;
+    navigate(location.pathname, { replace: true, state: null });
+
+    if (navState && 'autoTopicId' in navState) {
+      // Herausforderer hat gerade eine offene Herausforderung erstellt -> Runde 1 sofort starten!
+      void (async () => {
+        setActiveDuel(targetDuel);
+        setBusy(true);
+        setError(null);
+        try {
+          const payload = await api.startDuelRound(
+            targetDuel.id,
+            player.id,
+            navState.autoTopicId ?? null,
+            null
+          );
+          setRoundPayload(payload);
+          setMode('playing');
+        } catch (err) {
+          setError(err instanceof Error ? err.message : 'Runde konnte nicht gestartet werden.');
+        } finally {
+          setBusy(false);
+        }
+      })();
+    } else {
+      // Gegner hat eine offene Herausforderung angenommen -> sofort losspielen!
+      void handlePlayNextRound(targetDuel);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [duels, loading, location.state]);
 
   const refreshDuelsSilent = useCallback(
     async (targetDuelId?: string) => {
@@ -1405,7 +1451,12 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
               </h2>
               {activeDuels.map((duel) => {
                 const isChallenger = duel.challenger_id === player.id;
-                const opponentName = isChallenger ? duel.opponent_name : duel.challenger_name;
+                const isOpenWaiting = isChallenger && !duel.opponent_id;
+                const opponentName = isOpenWaiting
+                  ? 'Offen für alle'
+                  : isChallenger
+                  ? duel.opponent_name
+                  : duel.challenger_name;
                 const myScore = isChallenger ? duel.challenger_score : duel.opponent_score;
                 const oppScore = isChallenger ? duel.opponent_score : duel.challenger_score;
 
@@ -1413,9 +1464,10 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 const qPerR = getDuelQuestionsPerRound(duel);
                 const modeLabel = getDuelModeLabel(duel.duel_mode);
                 const myNext = duel.my_next_round ?? getPlayerNextRound(duel, player.id);
-                const oppNext =
-                  duel.opponent_next_round ??
-                  getPlayerNextRound(duel, isChallenger ? duel.opponent_id : duel.challenger_id);
+                const oppNext = isOpenWaiting
+                  ? 1
+                  : duel.opponent_next_round ??
+                    getPlayerNextRound(duel, isChallenger ? duel.opponent_id : duel.challenger_id);
 
                 const myPlayedCount = myNext === null ? totalR : myNext - 1;
                 const oppPlayedCount = oppNext === null ? totalR : oppNext - 1;
