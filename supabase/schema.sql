@@ -436,8 +436,6 @@ DECLARE
   v_token_hash TEXT;
   v_valid BOOLEAN := FALSE;
 BEGIN
-  PERFORM public._check_rate_limit('admin_auth');
-
   IF p_admin_password IS NULL OR length(p_admin_password) < 32 OR length(p_admin_password) > 128 THEN
     RAISE EXCEPTION 'Admin-Sitzung abgelaufen oder ungültig. Bitte melde dich erneut an.' USING ERRCODE = '28000';
   END IF;

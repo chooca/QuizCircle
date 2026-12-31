@@ -52,13 +52,14 @@ Out of scope:
 
 QuizCircle implements the following baseline controls:
 
-- **No Secrets in Repository:** Only public Supabase keys (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) are injected at build time via GitHub Secrets. Default access codes and admin passwords in `supabase/schema.sql` are placeholders.
+- **No Secrets in Repository:** Only public Supabase keys (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) are injected at build time via GitHub Secrets. `supabase/schema.sql` is generated from the hardened live schema and contains no active default credentials (only commented setup instructions).
 - **Row Level Security (RLS):** Enabled on all tables in `public`. Direct table access is blocked; data flows through `SECURITY DEFINER` RPCs with fixed `search_path = public, extensions`.
+- **Content Security Policy (CSP):** `index.html` sets a meta CSP restricting `default-src` and `script-src` to `'self'`, and `connect-src` to `'self'` plus the project's Supabase HTTPS/WSS domain.
 - **Hashed Credentials:**
   - Admin password and group access code are stored as `bcrypt` hashes (`pgcrypto`).
   - Player recovery codes (12-character `XXXX-XXXX-XXXX` for new/regenerated codes; legacy 8-character codes supported) are stored as SHA-256 hashes only.
   - Admin sessions use random 256-bit tokens (2-hour TTL), stored as SHA-256 hashes in `public.admin_sessions`.
-- **Per-IP Rate Limiting:** All authentication and code-verification flows route through the `auth-gateway` Edge Function, which enforces persistent 5-attempt / 15-minute lockouts per hashed client IP. Direct `anon`/`authenticated` execution on legacy auth RPCs is revoked.
+- **Per-IP Rate Limiting:** All authentication and code-verification flows route through the `auth-gateway` Edge Function, which enforces persistent 5-attempt / 15-minute lockouts per hashed client IP (`admin_auth:<ip_hash>`). Direct `anon`/`authenticated` execution on legacy auth RPCs is revoked.
 - **Server-Side Scoring & Timing:** Answer validation, multipliers, streak/daily bonuses, anti-double-scoring, and elapsed-time checks (`public.question_attempts`) are enforced server-side.
 - **Export Safety:** Admin CSV exports neutralize formula injection (`CWE-1236`).
 
@@ -66,3 +67,5 @@ QuizCircle implements the following baseline controls:
 
 - In the browser, an authenticated player's own recovery code is kept in `localStorage` so they can remain signed in and copy it from their profile (masked by default with a show/hide toggle).
 - If a player's recovery code is compromised or lost, an admin can regenerate a new 12-character code at any time, immediately invalidating the previous one.
+- Per-IP rate limiting is inherently weaker against **IPv6 `/64` subnet rotation** than against IPv4; this is an accepted trade-off for a private Friends & Family app without mandatory email accounts or CAPTCHAs.
+- The legacy dead global `'admin_auth'` bucket check in `_assert_admin` has been removed; admin session validation relies strictly on `public.admin_sessions` hashes and TTL.
