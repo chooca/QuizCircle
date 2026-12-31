@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { ShieldCheck, X, Send, CheckCircle2, Lock } from 'lucide-react';
+import React from 'react';
+import { ShieldCheck, X, Lock } from 'lucide-react';
 import { APP_CONFIG } from '../config';
-import { api } from '../lib/api';
+import { ContactInquiryForm } from './ContactInquiryForm';
 
 interface PrivacyModalProps {
   onClose: () => void;
@@ -65,45 +65,6 @@ const DATA_CATEGORIES: {
 ];
 
 export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
-  const [name, setName] = useState('');
-  const [replyContact, setReplyContact] = useState('');
-  const [message, setMessage] = useState('');
-  const [website, setWebsite] = useState(''); // Unsichtbares Honeypot-Feld gegen Formular-Bots
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleSubmitInquiry = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    const trimmed = message.trim();
-    if (trimmed.length < 10) {
-      setError('Bitte schreibe mindestens 10 Zeichen.');
-      return;
-    }
-
-    setSending(true);
-    try {
-      await api.submitPrivacyInquiry({
-        name: name.trim(),
-        reply_contact: replyContact.trim(),
-        message: trimmed,
-        website,
-      });
-      setSent(true);
-      setName('');
-      setReplyContact('');
-      setMessage('');
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Anfrage konnte nicht gesendet werden. Bitte versuche es später erneut.'
-      );
-    } finally {
-      setSending(false);
-    }
-  };
 
   return (
     <div
@@ -230,77 +191,11 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
             <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-ink">
               5. Kontakt &amp; Datenschutzanfragen
             </h3>
-            <p className="mb-2.5 text-xs">
-              Zum zuverlässigen Schutz vor Spam-Bots wird <strong>keine E-Mail-Adresse</strong> im
-              Quelltext oder Browser ausgeliefert. Du kannst deine Anfrage hier direkt und
-              rate-limitiert an den Betreiber senden:
-            </p>
-
-            {sent ? (
-              <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-correct-soft px-3 py-2.5 text-xs font-semibold text-correct">
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                <span>Deine Anfrage wurde sicher übermittelt. Vielen Dank!</span>
-              </div>
-            ) : (
-              <form onSubmit={(e) => void handleSubmitInquiry(e)} className="space-y-2.5">
-                {/* Unsichtbares Honeypot-Feld gegen Bots */}
-                <div className="hidden" aria-hidden="true">
-                  <label htmlFor="privacy-website">Website</label>
-                  <input
-                    id="privacy-website"
-                    type="text"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    value={website}
-                    onChange={(e) => setWebsite(e.target.value)}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    maxLength={60}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Name (optional)"
-                    className="input-field py-2 text-xs"
-                  />
-                  <input
-                    type="text"
-                    maxLength={120}
-                    value={replyContact}
-                    onChange={(e) => setReplyContact(e.target.value)}
-                    placeholder="E-Mail für Antwort (optional)"
-                    className="input-field py-2 text-xs"
-                  />
-                </div>
-                <textarea
-                  rows={3}
-                  required
-                  minLength={10}
-                  maxLength={900}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Deine Frage oder dein Anliegen zum Datenschutz …"
-                  className="input-field resize-none py-2 text-xs"
-                />
-
-                {error && (
-                  <div className="rounded-lg border border-red-200 bg-wrong-soft px-3 py-2 text-xs text-wrong">
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={sending}
-                  className="btn-primary w-full py-2 text-xs"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>{sending ? 'Sende…' : 'Anfrage absenden'}</span>
-                </button>
-              </form>
-            )}
+            <ContactInquiryForm
+              embedded
+              idPrefix="privacy"
+              description="Zum zuverlässigen Schutz vor Spam-Bots wird keine E-Mail-Adresse im Quelltext oder Browser ausgeliefert. Du kannst deine Anfrage hier direkt und rate-limitiert an den Betreiber senden:"
+            />
           </section>
         </div>
 

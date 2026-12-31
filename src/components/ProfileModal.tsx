@@ -3,6 +3,7 @@ import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, Messa
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
+import { ContactInquiryForm } from './ContactInquiryForm';
 import type { DailyChallengeStats, DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, StreakInfo, TimeJokerInfo } from '../types';
 
 function formatSeconds(ms: number | null | undefined): string {
@@ -859,6 +860,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <span>Wunsch oder Verbesserung einreichen</span>
           </button>
         )}
+
+        <ContactInquiryForm
+          defaultOpen={false}
+          idPrefix="profile"
+          title="Kontaktformular"
+          description="Fragen, Wünsche oder Datenschutzanliegen direkt und spam-geschützt an den Betreiber senden (keine E-Mail im Quelltext)."
+          className="mt-2.5"
+        />
 
         {/* Gefahrbereich: Account löschen */}
         <div className="mt-4 border-t border-slate-200 pt-4">

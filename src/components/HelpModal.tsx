@@ -17,6 +17,7 @@ import {
   Bot,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
+import { ContactInquiryForm } from './ContactInquiryForm';
 
 interface HelpModalProps {
   onClose: () => void;
@@ -60,6 +61,14 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
         </div>
 
         <div className="mt-5 space-y-4 text-xs leading-relaxed text-ink-muted sm:text-sm">
+          {/* Kontaktformular oben */}
+          <ContactInquiryForm
+            defaultOpen={false}
+            idPrefix="help"
+            title="Kontaktformular"
+            description="Fragen, Probleme oder Anliegen direkt und spam-geschützt an den Betreiber senden (keine E-Mail im Quelltext)."
+          />
+
           {/* Anmelden */}
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
             <h3 className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink">
