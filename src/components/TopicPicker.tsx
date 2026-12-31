@@ -46,6 +46,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Deutschstunde',
   'Englischtest',
   'Filmklassiker',
+  'Filmkunst & Awards',
   'Griechische Mythologie',
   'Hoops & Strings',
   'Jugendsprache',
