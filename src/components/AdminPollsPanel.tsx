@@ -514,7 +514,7 @@ export const AdminPollsPanel: React.FC<AdminPollsPanelProps> = ({
 
             return (
               <div key={poll.id} className="card space-y-3 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <h3 className="text-sm font-bold text-ink">{poll.question}</h3>
@@ -537,7 +537,7 @@ export const AdminPollsPanel: React.FC<AdminPollsPanelProps> = ({
                       {poll.ends_at ? ` · Ende: ${formatGermanDate(poll.ends_at)}` : ''}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
                     <button
                       type="button"
                       disabled={busy}
