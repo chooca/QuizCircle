@@ -5,7 +5,6 @@ import {
   Swords,
   Trophy,
   Settings,
-  User,
   Zap,
   Moon,
   Sun,
@@ -13,7 +12,9 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
+import { useAvatars } from '../lib/avatarStore';
 import { AppLogo } from './AppLogo';
+import { PlayerAvatar } from './PlayerAvatar';
 import { PrivacyModal } from './PrivacyModal';
 import type { PlayerProfile } from '../types';
 
@@ -47,6 +48,7 @@ export const Layout: React.FC<LayoutProps> = ({
 }) => {
   const { pathname } = useLocation();
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const { getAvatarKey } = useAvatars();
 
   const scrollToTop = () => {
     window.scrollTo(0, 0);
@@ -150,10 +152,15 @@ export const Layout: React.FC<LayoutProps> = ({
             <button
               type="button"
               onClick={onOpenProfile}
-              className="relative inline-flex items-center gap-1.5 rounded-full border border-borderline bg-white px-2.5 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface sm:gap-2 sm:px-3"
-              title="Profil, Herzen & Wiederherstellungscode"
+              className="relative inline-flex items-center gap-1.5 rounded-full border border-borderline bg-white pl-1.5 pr-2.5 py-1 text-sm font-medium text-ink transition-colors hover:bg-surface sm:gap-2 sm:pl-1.5 sm:pr-3"
+              title="Profil, Avatar, Herzen & Wiederherstellungscode"
             >
-              <User className="h-4 w-4 shrink-0 text-ink-muted" strokeWidth={2} />
+              <PlayerAvatar
+                avatarKey={player.avatar_key ?? getAvatarKey(player.id, player.name)}
+                seed={player.id || player.name}
+                name={player.name}
+                size={24}
+              />
               <span className="max-w-[78px] truncate sm:max-w-[140px]">{player.name}</span>
               {unreadHearts > 0 && (
                 <span

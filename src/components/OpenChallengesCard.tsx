@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Swords, Plus, X, ChevronDown, ChevronUp, Users } from 'lucide-react';
 import { getDifficultyFilterLabel } from './DifficultyPicker';
+import { PlayerAvatar } from './PlayerAvatar';
+import { useAvatars } from '../lib/avatarStore';
 import type { DuelModeKey, OpenChallengeItem } from '../types';
 
 function getModeLabel(mode: DuelModeKey): string {
@@ -44,6 +46,7 @@ export const OpenChallengesCard: React.FC<OpenChallengesCardProps> = ({
   onCancel,
 }) => {
   const [expanded, setExpanded] = useState(false);
+  const { getAvatarKey } = useAvatars();
 
   const visible = expanded ? challenges : challenges.slice(0, 2);
   const canToggle = challenges.length > 2;
@@ -108,6 +111,12 @@ export const OpenChallengesCard: React.FC<OpenChallengesCardProps> = ({
                 key={c.id}
                 className="flex items-center justify-between gap-2 rounded-lg border border-borderline/70 bg-canvas/55 px-2.5 py-1.5 text-[11px]"
               >
+                <PlayerAvatar
+                  avatarKey={getAvatarKey(c.challenger_id, c.challenger_name)}
+                  seed={c.challenger_id || c.challenger_name}
+                  name={c.challenger_name}
+                  size={28}
+                />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                     <span className="font-bold text-ink">

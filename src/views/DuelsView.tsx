@@ -42,6 +42,8 @@ import { QuizEngine } from '../components/QuizEngine';
 import { SendHeartModal } from '../components/SendHeartModal';
 import { HeadToHeadModal } from '../components/HeadToHeadModal';
 import { BotBadge, isBotName } from '../components/BotBadge';
+import { PlayerAvatar } from '../components/PlayerAvatar';
+import { useAvatars } from '../lib/avatarStore';
 import { DuelReactionChips } from '../components/DuelReactionChips';
 import type {
   AnswerOption,
@@ -182,6 +184,7 @@ function formatRemainingDuration(isoDeadline?: string | null): string {
 }
 
 export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) => {
+  const { getAvatarKey } = useAvatars();
   const location = useLocation();
   const navigate = useNavigate();
   const autoStartRef = useRef<string | null>(null);
@@ -841,7 +844,18 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
               {isCompleted ? 'Endstand' : 'Zwischenstand'}
             </div>
             <div className="mt-2 flex items-center justify-center gap-6 text-lg font-extrabold">
-              <div className="text-center">
+              <div className="flex flex-col items-center text-center">
+                <PlayerAvatar
+                  avatarKey={
+                    activeDuel.challenger_id === player.id
+                      ? player.avatar_key ?? getAvatarKey(activeDuel.challenger_id, activeDuel.challenger_name)
+                      : getAvatarKey(activeDuel.challenger_id, activeDuel.challenger_name)
+                  }
+                  seed={activeDuel.challenger_id || activeDuel.challenger_name}
+                  name={activeDuel.challenger_name}
+                  size={40}
+                  className="mb-1 shadow-sm"
+                />
                 <div className="flex items-center justify-center gap-1 text-xs font-medium text-ink-muted">
                   <span>{activeDuel.challenger_name}</span>
                   {isBotName(activeDuel.challenger_name) && <BotBadge compact />}
@@ -855,7 +869,18 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 </div>
               </div>
               <span className="text-slate-300">:</span>
-              <div className="text-center">
+              <div className="flex flex-col items-center text-center">
+                <PlayerAvatar
+                  avatarKey={
+                    activeDuel.opponent_id === player.id
+                      ? player.avatar_key ?? getAvatarKey(activeDuel.opponent_id, activeDuel.opponent_name)
+                      : getAvatarKey(activeDuel.opponent_id, activeDuel.opponent_name)
+                  }
+                  seed={activeDuel.opponent_id || activeDuel.opponent_name}
+                  name={activeDuel.opponent_name}
+                  size={40}
+                  className="mb-1 shadow-sm"
+                />
                 <div className="flex items-center justify-center gap-1 text-xs font-medium text-ink-muted">
                   <span>{activeDuel.opponent_name}</span>
                   {isBotName(activeDuel.opponent_name) && <BotBadge compact />}
@@ -1447,6 +1472,15 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
+                          <PlayerAvatar
+                            avatarKey={getAvatarKey(
+                              isChallenger ? duel.opponent_id : duel.challenger_id,
+                              opponentName
+                            )}
+                            seed={(isChallenger ? duel.opponent_id : duel.challenger_id) || opponentName}
+                            name={opponentName}
+                            size={28}
+                          />
                           <span className="inline-flex flex-wrap items-center gap-1.5 font-bold text-ink">
                             <span>{isChallenger ? 'Herausforderung an' : 'Herausforderung von'}</span>
                             {(isChallenger ? duel.opponent_id : duel.challenger_id) ? (

@@ -8,6 +8,7 @@ export interface PlayerProfile {
   name: string;
   email?: string | null;
   email_opt_in?: boolean;
+  avatar_key?: string | null;
   recovery_code: string;
   created_at?: string;
   last_active_at?: string | null;

@@ -6,6 +6,8 @@ import { api } from '../lib/api';
 import { formatGermanNumber } from '../lib/scoring';
 import { SendHeartModal } from '../components/SendHeartModal';
 import { HeadToHeadModal } from '../components/HeadToHeadModal';
+import { PlayerAvatar } from '../components/PlayerAvatar';
+import { useAvatars } from '../lib/avatarStore';
 import type { LeaderboardEntry, LeaderboardPeriod, PlayerProfile, SeasonInfo } from '../types';
 
 interface LeaderboardViewProps {
@@ -22,6 +24,7 @@ const PERIOD_TABS: { id: LeaderboardPeriod; label: string; hint: string }[] = [
 
 export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
   const navigate = useNavigate();
+  const { getAvatarKey } = useAvatars();
   const [period, setPeriod] = useState<LeaderboardPeriod>('monthly');
   const [allSeasons, setAllSeasons] = useState(false);
   const [seasonInfo, setSeasonInfo] = useState<SeasonInfo | null>(null);
@@ -203,7 +206,17 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
                       </span>
                     </td>
                     <td className="px-1.5 py-2.5 font-semibold text-ink sm:px-4 sm:py-3">
-                      <div className="flex min-w-0 items-center gap-1.5">
+                      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                        <PlayerAvatar
+                          avatarKey={
+                            isMe
+                              ? player.avatar_key ?? getAvatarKey(entry.user_id, entry.player_name)
+                              : getAvatarKey(entry.user_id, entry.player_name)
+                          }
+                          seed={entry.user_id || entry.player_name}
+                          name={entry.player_name}
+                          size={24}
+                        />
                         {isMe ? (
                           <span className="truncate">{entry.player_name}</span>
                         ) : (

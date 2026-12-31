@@ -16,6 +16,7 @@ import {
   type ThemePreference,
 } from './lib/theme';
 import { SetupNotice } from './components/SetupNotice';
+import { AvatarProvider } from './lib/avatarStore';
 import { Layout } from './components/Layout';
 import { ProfileModal } from './components/ProfileModal';
 import { InviteModal } from './components/InviteModal';
@@ -202,6 +203,7 @@ export const App: React.FC = () => {
   };
 
   return (
+    <AvatarProvider enabled={Boolean(player)}>
     <HashRouter>
       <Layout
         player={player}
@@ -292,6 +294,7 @@ export const App: React.FC = () => {
         </div>
       )}
     </HashRouter>
+    </AvatarProvider>
   );
 };
 

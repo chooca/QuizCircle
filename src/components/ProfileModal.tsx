@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart3, CalendarCheck2, Eye, EyeOff, Timer, Activity } from 'lucide-react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart3, CalendarCheck2, Eye, EyeOff, Timer, Activity, Sparkles } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
+import { useAvatars } from '../lib/avatarStore';
+import { AvatarEditor } from './AvatarEditor';
+import { PlayerAvatar } from './PlayerAvatar';
 import { BotBadge, isBotName } from './BotBadge';
 import type { ActivityFeedKind, DailyChallengeStats, DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, StreakInfo, TimeJokerInfo } from '../types';
 
@@ -105,6 +108,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player.id]);
 
+  const { getAvatarKey, setPlayerAvatar } = useAvatars();
+  const currentAvatarKey = player.avatar_key ?? getAvatarKey(player.id, player.name);
+
+  const [editingAvatar, setEditingAvatar] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(player.name);
 
@@ -119,6 +126,29 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  const handleSaveAvatar = async (nextAvatarKey: string) => {
+    setError(null);
+    setSavedNotice(null);
+    setSaving(true);
+    try {
+      const updated = await api.updatePlayerAvatar(player.id, player.recovery_code, nextAvatarKey);
+      const merged: PlayerProfile = {
+        ...player,
+        ...updated,
+        avatar_key: updated.avatar_key ?? nextAvatarKey,
+      };
+      saveStoredPlayer(merged);
+      setPlayerAvatar(merged.id, merged.name, merged.avatar_key ?? null);
+      onPlayerUpdated(merged);
+      setEditingAvatar(false);
+      setSavedNotice('Dein Avatar wurde gespeichert.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Avatar konnte nicht gespeichert werden.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleToggleFeedKind = async (kind: ActivityFeedKind) => {
     const next = feedKinds.includes(kind)
@@ -255,38 +285,74 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     >
       <div className="card max-h-[90vh] w-full max-w-md overflow-y-auto p-6 shadow-xl animate-fade-in">
         <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <h2 id="profile-modal-title" className="text-lg font-bold text-ink">
-              Dein Spielerprofil
-            </h2>
+          <div className="flex min-w-0 flex-1 items-start gap-3.5">
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setSavedNotice(null);
+                setEditingAvatar((prev) => !prev);
+              }}
+              className="group relative shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-brand/40"
+              title="Avatar gestalten oder ändern"
+              aria-label="Avatar ändern"
+            >
+              <PlayerAvatar
+                avatarKey={currentAvatarKey}
+                seed={player.id || player.name}
+                name={player.name}
+                size={56}
+                className="shadow-sm ring-2 ring-white transition-transform group-hover:scale-105 dark:ring-slate-800"
+              />
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-brand text-white shadow-sm dark:border-slate-900">
+                <Pencil className="h-2.5 w-2.5" />
+              </span>
+            </button>
 
-            {!editingName ? (
-              <>
-              <div className="mt-1 flex items-center gap-2">
-                <span className="truncate text-sm font-medium text-ink-muted">
-                  {player.name}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNameInput(player.name);
-                    setError(null);
-                    setSavedNotice(null);
-                    setEditingName(true);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold text-brand hover:bg-brand-soft/60"
-                >
-                  <Pencil className="h-3 w-3" />
-                  <span>Name ändern</span>
-                </button>
-              </div>
-              {player.last_active_at && (
-                <div className="mt-1 text-[11px] text-ink-subtle">
-                  Zuletzt aktiv: {formatGermanDate(player.last_active_at)}
-                </div>
-              )}
-              </>
-            ) : (
+            <div className="min-w-0 flex-1">
+              <h2 id="profile-modal-title" className="text-lg font-bold text-ink">
+                Dein Spielerprofil
+              </h2>
+
+              {!editingName ? (
+                <>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="truncate text-sm font-medium text-ink-muted">
+                      {player.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNameInput(player.name);
+                        setError(null);
+                        setSavedNotice(null);
+                        setEditingName(true);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold text-brand hover:bg-brand-soft/60"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      <span>Name ändern</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError(null);
+                        setSavedNotice(null);
+                        setEditingAvatar((prev) => !prev);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold text-brand hover:bg-brand-soft/60"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      <span>{editingAvatar ? 'Editor schließen' : 'Avatar ändern'}</span>
+                    </button>
+                  </div>
+                  {player.last_active_at && (
+                    <div className="mt-1 text-[11px] text-ink-subtle">
+                      Zuletzt aktiv: {formatGermanDate(player.last_active_at)}
+                    </div>
+                  )}
+                </>
+              ) : (
               <form onSubmit={(e) => void handleSaveName(e)} className="mt-2.5 space-y-2">
                 <div className="flex gap-2">
                   <input
@@ -322,6 +388,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 </div>
               </form>
             )}
+            </div>
           </div>
 
           <button
@@ -333,6 +400,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        {editingAvatar && (
+          <AvatarEditor
+            currentAvatarKey={currentAvatarKey}
+            playerName={player.name}
+            playerId={player.id}
+            saving={saving}
+            onSave={handleSaveAvatar}
+            onCancel={() => {
+              setEditingAvatar(false);
+              setError(null);
+            }}
+          />
+        )}
 
         {error && (
           <div className="mt-3 rounded-xl border border-red-200 bg-wrong-soft px-3.5 py-2 text-xs font-medium text-wrong">

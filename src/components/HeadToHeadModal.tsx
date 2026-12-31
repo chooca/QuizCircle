@@ -3,6 +3,8 @@ import { X, Swords, Heart, Trophy, Sparkles, Scale, Loader2 } from 'lucide-react
 import { api } from '../lib/api';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { BotBadge, isBotName } from './BotBadge';
+import { PlayerAvatar } from './PlayerAvatar';
+import { useAvatars } from '../lib/avatarStore';
 import type { HeadToHeadStats } from '../types';
 
 interface HeadToHeadModalProps {
@@ -25,6 +27,7 @@ export const HeadToHeadModal: React.FC<HeadToHeadModalProps> = ({
   const [stats, setStats] = useState<HeadToHeadStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { getAvatarKey } = useAvatars();
 
   useEffect(() => {
     let active = true;
@@ -65,14 +68,19 @@ export const HeadToHeadModal: React.FC<HeadToHeadModalProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-borderline px-5 py-4">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
-              <Swords className="h-5 w-5" />
-            </div>
+            <PlayerAvatar
+              avatarKey={getAvatarKey(opponentId, displayName)}
+              seed={opponentId || displayName}
+              name={displayName}
+              size={42}
+              className="shadow-sm"
+            />
             <div className="min-w-0">
               <h2
                 id="h2h-modal-title"
                 className="flex flex-wrap items-center gap-1.5 text-base font-extrabold text-ink"
               >
+                <Swords className="h-4 w-4 text-brand" />
                 <span className="truncate">Kopf-an-Kopf</span>
               </h2>
               <div className="flex flex-wrap items-center gap-1 text-xs text-ink-muted">

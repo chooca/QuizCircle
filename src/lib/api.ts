@@ -178,6 +178,30 @@ export const api = {
     return data as PlayerProfile;
   },
 
+  async getPlayerAvatars(): Promise<
+    { user_id: string; player_name: string; avatar_key: string }[]
+  > {
+    const { data, error } = await getSupabaseClient().rpc('get_player_avatars');
+    if (error) {
+      return [];
+    }
+    return (data ?? []) as { user_id: string; player_name: string; avatar_key: string }[];
+  },
+
+  async updatePlayerAvatar(
+    userId: string,
+    recoveryCode: string,
+    avatarKey: string | null
+  ): Promise<PlayerProfile> {
+    const { data, error } = await getSupabaseClient().rpc('update_player_avatar', {
+      p_user_id: userId,
+      p_recovery_code: recoveryCode,
+      p_avatar_key: avatarKey,
+    });
+    if (error) handleError(error, 'Avatar konnte nicht gespeichert werden.');
+    return data as PlayerProfile;
+  },
+
   async updatePlayerEmail(
     userId: string,
     recoveryCode: string,
