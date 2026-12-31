@@ -45,6 +45,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Der Orden des Wissens',
   'Deutschstunde',
   'Englischtest',
+  'Filmklassiker',
   'Griechische Mythologie',
   'Hoops & Strings',
   'Jugendsprache',
