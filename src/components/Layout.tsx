@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Home,
@@ -10,9 +10,11 @@ import {
   Moon,
   Sun,
   HelpCircle,
+  ShieldCheck,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { AppLogo } from './AppLogo';
+import { PrivacyModal } from './PrivacyModal';
 import type { PlayerProfile } from '../types';
 
 interface LayoutProps {
@@ -44,6 +46,7 @@ export const Layout: React.FC<LayoutProps> = ({
   children,
 }) => {
   const { pathname } = useLocation();
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   const scrollToTop = () => {
     window.scrollTo(0, 0);
@@ -166,9 +169,21 @@ export const Layout: React.FC<LayoutProps> = ({
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-20 pt-3 sm:pt-5 md:pb-10">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-20 pt-3 sm:pt-5 md:pb-6">
         {children}
+        <footer className="mt-8 border-t border-borderline/60 pt-4 text-center text-[11px] text-ink-subtle">
+          <button
+            type="button"
+            onClick={() => setPrivacyOpen(true)}
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-ink-subtle transition-colors hover:bg-surface hover:text-ink"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-brand" />
+            <span>Datenschutz</span>
+          </button>
+        </footer>
       </main>
+
+      {privacyOpen && <PrivacyModal onClose={() => setPrivacyOpen(false)} />}
 
       {/* Mobile Bottom Navigation */}
       <nav

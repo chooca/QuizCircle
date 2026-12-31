@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, UserPlus, KeyRound, ArrowRight, Check, Copy, Eye, EyeOff } from 'lucide-react';
+import { Lock, UserPlus, KeyRound, ArrowRight, Check, Copy, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { AppLogo } from '../components/AppLogo';
+import { PrivacyModal } from '../components/PrivacyModal';
 import { api } from '../lib/api';
 import {
   clearPendingRef,
@@ -22,6 +23,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
   const [groupCode, setGroupCode] = useState('');
   const [showGroupCode, setShowGroupCode] = useState(false);
   const [codeVerified, setCodeVerified] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -404,7 +406,20 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
           kommst du jederzeit zurück in dein Profil. Code vergessen? Bitte melde dich beim
           Admin.
         </p>
+
+        <div className="mt-4 text-center">
+          <button
+            type="button"
+            onClick={() => setPrivacyOpen(true)}
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-ink-subtle transition-colors hover:bg-surface hover:text-ink"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-brand" />
+            <span>Datenschutz</span>
+          </button>
+        </div>
       </div>
+
+      {privacyOpen && <PrivacyModal onClose={() => setPrivacyOpen(false)} />}
     </div>
   );
 };
