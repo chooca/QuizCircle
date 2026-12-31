@@ -15,6 +15,9 @@ import {
   BarChart3,
   BookOpen,
   Bot,
+  Activity,
+  Vote,
+  Users,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { ContactInquiryForm } from './ContactInquiryForm';
@@ -157,6 +160,17 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
               . Nach Abschluss kannst du direkt eine <strong>Revanche</strong> im selben Modus &amp;
               Schwierigkeitsgrad starten.
             </p>
+            <p className="mt-2 flex items-start gap-2 rounded-lg border border-brand/25 bg-brand-soft/40 px-3 py-2 text-xs text-ink">
+              <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-dark" />
+              <span>
+                <strong>Herausforderungen an alle:</strong> Über{' '}
+                <strong>„Alle herausfordern“</strong> auf der Startseite erstellst du ein offenes
+                Duell mit vorausgewähltem Modus, Schwierigkeit und Thema. Du{' '}
+                <strong>startest sofort</strong> und kannst vorlegen – der Erste, der annimmt,
+                spielt gegen dich (max. <strong>2 offene Herausforderungen</strong> gleichzeitig,{' '}
+                <strong>24 Std.</strong> gültig, jederzeit zurückziehbar).
+              </span>
+            </p>
           </section>
 
           {/* Punkte, Timer & Review */}
@@ -215,6 +229,23 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                   Im <strong>Profil</strong> unter <strong>„DEINE STATISTIK“</strong> (aufklappbar):
                   Mixed-Streak, Duell-Bilanz, Schwierigkeiten, Antwortzeiten, Stärken &amp;
                   Schwächen sowie deine Tägliche Challenge.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Activity className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+                <span>
+                  <strong>Mini-Aktivitätsfeed („Gerade in der Runde“):</strong> Aufklappbar auf der
+                  Startseite (letzte <strong>10 Aktivitäten</strong> der Gruppe). Im{' '}
+                  <strong>Spielerprofil</strong> kannst du selbst an- oder abschalten, ob deine
+                  Aktivitäten dort angezeigt werden.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Vote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+                <span>
+                  <strong>Umfragen:</strong> Aufklappbar auf der Startseite findest du gelegentlich
+                  Umfragen der Runde (mit <strong>Einfach- oder Mehrfachauswahl</strong>). Solange
+                  eine Umfrage offen ist, kannst du deine Stimme jederzeit ändern oder zurücknehmen.
                 </span>
               </li>
               <li className="flex items-start gap-2">
