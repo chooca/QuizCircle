@@ -144,7 +144,6 @@ function FeedItemText({ item }: { item: ActivityFeedItem }) {
 
 export const ActivityFeedCard: React.FC<ActivityFeedCardProps> = ({ items, loading = false }) => {
   const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
 
   if (loading && items.length === 0) {
     return null;
@@ -153,9 +152,6 @@ export const ActivityFeedCard: React.FC<ActivityFeedCardProps> = ({ items, loadi
   if (items.length === 0) {
     return null;
   }
-
-  const visibleItems = expanded ? items : items.slice(0, 2);
-  const canToggleAll = items.length > 2;
 
   return (
     <section className="card px-3 py-2.5" aria-label="Gerade in der Runde">
@@ -182,43 +178,24 @@ export const ActivityFeedCard: React.FC<ActivityFeedCardProps> = ({ items, loadi
       </button>
 
       {open && (
-        <div className="mt-2 space-y-1">
-          <ul className={`space-y-1 ${expanded ? 'max-h-56 overflow-y-auto pr-0.5' : ''}`}>
-            {visibleItems.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center gap-2 rounded-lg bg-canvas/55 px-2 py-1 text-[11px] leading-snug text-ink-muted"
-              >
-                <span className="shrink-0 scale-90">
-                  <FeedItemIcon kind={item.kind} />
-                </span>
-                <div className={`min-w-0 flex-1 ${expanded ? 'break-words' : 'truncate'}`}>
-                  <FeedItemText item={item} />
-                </div>
-                <span className="shrink-0 whitespace-nowrap text-[10px] text-ink-subtle">
-                  {formatRelativeTime(item.created_at)}
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          {canToggleAll && (
-            <div className="flex justify-end pt-0.5">
-              <button
-                type="button"
-                onClick={() => setExpanded((prev) => !prev)}
-                className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-brand-dark transition-colors hover:bg-surface"
-              >
-                <span>{expanded ? 'Weniger anzeigen' : `Alle (${items.length}) anzeigen`}</span>
-                {expanded ? (
-                  <ChevronUp className="h-3 w-3" />
-                ) : (
-                  <ChevronDown className="h-3 w-3" />
-                )}
-              </button>
-            </div>
-          )}
-        </div>
+        <ul className="mt-2 space-y-1">
+          {items.map((item) => (
+            <li
+              key={item.id}
+              className="flex items-center gap-2 rounded-lg bg-canvas/55 px-2 py-1 text-[11px] leading-snug text-ink-muted"
+            >
+              <span className="shrink-0 scale-90">
+                <FeedItemIcon kind={item.kind} />
+              </span>
+              <div className="min-w-0 flex-1 break-words">
+                <FeedItemText item={item} />
+              </div>
+              <span className="shrink-0 whitespace-nowrap text-[10px] text-ink-subtle">
+                {formatRelativeTime(item.created_at)}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

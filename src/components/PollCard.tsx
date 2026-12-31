@@ -11,7 +11,6 @@ interface PollCardProps {
 
 const SinglePollItem: React.FC<PollCardProps> = ({ poll, busy = false, onVote }) => {
   const [draft, setDraft] = useState<number[]>(poll.my_votes ?? []);
-  const [expanded, setExpanded] = useState(poll.is_open && (poll.my_votes ?? []).length === 0);
 
   useEffect(() => {
     setDraft(poll.my_votes ?? []);
@@ -45,136 +44,122 @@ const SinglePollItem: React.FC<PollCardProps> = ({ poll, busy = false, onVote })
 
   return (
     <div className="rounded-xl border border-borderline/80 bg-canvas/55 p-3">
-      <button
-        type="button"
-        onClick={() => setExpanded((prev) => !prev)}
-        className="flex w-full items-start justify-between gap-2 text-left"
-        aria-expanded={expanded}
-      >
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-bold leading-snug text-ink">{poll.question}</span>
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-ink-subtle">
-            <span
-              className={`rounded-full px-1.5 py-0.5 font-bold ${
-                poll.is_open
-                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                  : 'bg-slate-200/80 text-ink-muted dark:bg-slate-700'
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-bold leading-snug text-ink">{poll.question}</span>
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-ink-subtle">
+          <span
+            className={`rounded-full px-1.5 py-0.5 font-bold ${
+              poll.is_open
+                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                : 'bg-slate-200/80 text-ink-muted dark:bg-slate-700'
+            }`}
+          >
+            {poll.is_open ? 'Offen' : 'Beendet'}
+          </span>
+          <span>{poll.allow_multiple ? 'Mehrfachauswahl' : 'Einfachauswahl'}</span>
+          <span>·</span>
+          <span>
+            {poll.total_voters} {poll.total_voters === 1 ? 'Stimme' : 'Teilnahmen'}
+          </span>
+          {poll.ends_at && (
+            <>
+              <span>·</span>
+              <span>bis {formatGermanDate(poll.ends_at)}</span>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-2.5 space-y-1.5">
+        {poll.options.map((opt, idx) => {
+          const count = poll.counts[idx] ?? 0;
+          const pct =
+            poll.total_voters > 0 ? Math.round((count / totalBase) * 100) : 0;
+          const barPct = poll.total_voters > 0 ? Math.round((count / maxCount) * 100) : 0;
+          const selected = poll.allow_multiple
+            ? draft.includes(idx)
+            : poll.my_votes.includes(idx);
+
+          return (
+            <button
+              key={`${poll.id}-${idx}`}
+              type="button"
+              disabled={!poll.is_open || busy}
+              onClick={() => handleToggleOption(idx)}
+              className={`relative w-full overflow-hidden rounded-lg border px-2.5 py-2 text-left text-xs transition-colors disabled:cursor-default ${
+                selected
+                  ? 'border-brand bg-brand-soft/45 dark:border-brand/70 dark:bg-brand/20'
+                  : 'border-borderline bg-white hover:border-brand/40 dark:bg-slate-900/60'
               }`}
             >
-              {poll.is_open ? 'Offen' : 'Beendet'}
-            </span>
-            <span>{poll.allow_multiple ? 'Mehrfachauswahl' : 'Einfachauswahl'}</span>
-            <span>·</span>
-            <span>
-              {poll.total_voters} {poll.total_voters === 1 ? 'Stimme' : 'Teilnahmen'}
-            </span>
-            {poll.ends_at && (
-              <>
-                <span>·</span>
-                <span>bis {formatGermanDate(poll.ends_at)}</span>
-              </>
-            )}
-          </div>
-        </div>
-        {expanded ? (
-          <ChevronUp className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" />
-        ) : (
-          <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" />
-        )}
-      </button>
-
-      {expanded && (
-        <div className="mt-2.5 space-y-1.5">
-          {poll.options.map((opt, idx) => {
-            const count = poll.counts[idx] ?? 0;
-            const pct =
-              poll.total_voters > 0 ? Math.round((count / totalBase) * 100) : 0;
-            const barPct = poll.total_voters > 0 ? Math.round((count / maxCount) * 100) : 0;
-            const selected = poll.allow_multiple
-              ? draft.includes(idx)
-              : poll.my_votes.includes(idx);
-
-            return (
-              <button
-                key={`${poll.id}-${idx}`}
-                type="button"
-                disabled={!poll.is_open || busy}
-                onClick={() => handleToggleOption(idx)}
-                className={`relative w-full overflow-hidden rounded-lg border px-2.5 py-2 text-left text-xs transition-colors disabled:cursor-default ${
-                  selected
-                    ? 'border-brand bg-brand-soft/45 dark:border-brand/70 dark:bg-brand/20'
-                    : 'border-borderline bg-white hover:border-brand/40 dark:bg-slate-900/60'
-                }`}
-              >
-                {!poll.results_hidden && poll.total_voters > 0 && (
-                  <div
-                    className={`pointer-events-none absolute inset-y-0 left-0 transition-all duration-300 ${
+              {!poll.results_hidden && poll.total_voters > 0 && (
+                <div
+                  className={`pointer-events-none absolute inset-y-0 left-0 transition-all duration-300 ${
+                    selected
+                      ? 'bg-brand/20 dark:bg-brand/30'
+                      : 'bg-slate-100 dark:bg-slate-800/80'
+                  }`}
+                  style={{ width: `${barPct}%` }}
+                />
+              )}
+              <div className="relative flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
+                  <span
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center border text-[10px] ${
+                      poll.allow_multiple ? 'rounded' : 'rounded-full'
+                    } ${
                       selected
-                        ? 'bg-brand/20 dark:bg-brand/30'
-                        : 'bg-slate-100 dark:bg-slate-800/80'
+                        ? 'border-brand bg-brand text-white'
+                        : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'
                     }`}
-                    style={{ width: `${barPct}%` }}
-                  />
-                )}
-                <div className="relative flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
-                    <span
-                      className={`flex h-4 w-4 shrink-0 items-center justify-center border text-[10px] ${
-                        poll.allow_multiple ? 'rounded' : 'rounded-full'
-                      } ${
-                        selected
-                          ? 'border-brand bg-brand text-white'
-                          : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'
-                      }`}
-                    >
-                      {selected && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
-                    </span>
-                    <span className="truncate">{opt}</span>
+                  >
+                    {selected && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
                   </span>
-                  {!poll.results_hidden && (
-                    <span className="shrink-0 whitespace-nowrap text-[11px] font-bold tabular-nums text-ink-muted">
-                      {count} ({pct} %)
-                    </span>
-                  )}
-                </div>
-              </button>
-            );
-          })}
+                  <span className="truncate">{opt}</span>
+                </span>
+                {!poll.results_hidden && (
+                  <span className="shrink-0 whitespace-nowrap text-[11px] font-bold tabular-nums text-ink-muted">
+                    {count} ({pct} %)
+                  </span>
+                )}
+              </div>
+            </button>
+          );
+        })}
 
-          {poll.results_hidden && (
-            <p className="flex items-center gap-1 pt-0.5 text-[10px] text-ink-subtle">
-              <Lock className="h-3 w-3 shrink-0" />
-              <span>Ergebnis wird angezeigt, sobald du abgestimmt hast.</span>
-            </p>
-          )}
+        {poll.results_hidden && (
+          <p className="flex items-center gap-1 pt-0.5 text-[10px] text-ink-subtle">
+            <Lock className="h-3 w-3 shrink-0" />
+            <span>Ergebnis wird angezeigt, sobald du abgestimmt hast.</span>
+          </p>
+        )}
 
-          {poll.allow_multiple && poll.is_open && (
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="text-[10px] text-ink-subtle">
-                {draft.length === 0
-                  ? 'Wähle eine oder mehrere Optionen.'
-                  : `${draft.length} ausgewählt`}
-              </span>
-              <button
-                type="button"
-                disabled={busy || !isDraftDirty}
-                onClick={handleSubmitMultiple}
-                className="btn-primary px-3 py-1.5 text-[11px] disabled:opacity-45"
-              >
-                {busy ? 'Speichere…' : hasVoted ? 'Auswahl ändern' : 'Abstimmen'}
-              </button>
-            </div>
-          )}
+        {poll.allow_multiple && poll.is_open && (
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <span className="text-[10px] text-ink-subtle">
+              {draft.length === 0
+                ? 'Wähle eine oder mehrere Optionen.'
+                : `${draft.length} ausgewählt`}
+            </span>
+            <button
+              type="button"
+              disabled={busy || !isDraftDirty}
+              onClick={handleSubmitMultiple}
+              className="btn-primary px-3 py-1.5 text-[11px] disabled:opacity-45"
+            >
+              {busy ? 'Speichere…' : hasVoted ? 'Auswahl ändern' : 'Abstimmen'}
+            </button>
+          </div>
+        )}
 
-          {!poll.allow_multiple && poll.is_open && hasVoted && (
-            <p className="pt-0.5 text-[10px] text-ink-subtle">
-              Tippe eine andere Option an, um deine Stimme zu ändern (oder erneut auf deine Wahl zum Zurücknehmen).
-            </p>
-          )}
-        </div>
-      )}
+        {!poll.allow_multiple && poll.is_open && hasVoted && (
+          <p className="pt-0.5 text-[10px] text-ink-subtle">
+            Tippe eine andere Option an, um deine Stimme zu ändern (oder erneut auf deine Wahl zum Zurücknehmen).
+          </p>
+        )}
+      </div>
     </div>
   );
 };

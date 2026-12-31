@@ -372,15 +372,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
         to="/daily"
         className={`group flex items-start gap-3.5 rounded-2xl border p-4 shadow-sm transition-all sm:p-5 ${
           dailyStatus?.completed_today
-            ? 'border-emerald-300/80 bg-gradient-to-br from-emerald-50/90 via-amber-50/40 to-emerald-50/60 hover:border-emerald-400 dark:border-emerald-500/40 dark:from-emerald-950/45 dark:via-amber-950/20 dark:to-emerald-950/35'
-            : 'border-amber-400/90 bg-gradient-to-br from-amber-100/95 via-orange-50 to-amber-50/80 shadow-amber-200/50 ring-1 ring-amber-300/50 hover:border-orange-400 hover:shadow-md dark:border-amber-400/60 dark:from-amber-900/55 dark:via-orange-950/45 dark:to-amber-950/50 dark:shadow-black/30 dark:ring-amber-500/25'
+            ? 'border-emerald-300/80 bg-gradient-to-br from-emerald-50/90 via-amber-50/45 to-emerald-50/60 hover:border-emerald-400 dark:border-emerald-500/40 dark:from-emerald-950/45 dark:via-amber-950/20 dark:to-emerald-950/35'
+            : 'border-orange-500 bg-gradient-to-br from-amber-300 via-orange-300 to-rose-200 shadow-md shadow-orange-400/40 ring-2 ring-amber-400/60 hover:border-orange-600 hover:shadow-lg hover:shadow-orange-400/50 dark:border-orange-400 dark:from-amber-600/80 dark:via-orange-600/75 dark:to-rose-700/65 dark:shadow-black/40 dark:ring-orange-400/40'
         }`}
       >
         <div
           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${
             dailyStatus?.completed_today
               ? 'bg-correct shadow-emerald-500/20'
-              : 'bg-gradient-to-br from-amber-500 to-orange-500 shadow-orange-500/30'
+              : 'bg-gradient-to-br from-orange-500 via-orange-600 to-red-500 shadow-md shadow-orange-600/40'
           }`}
         >
           {dailyStatus?.completed_today ? (
@@ -395,7 +395,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className={`text-base font-extrabold ${
                 dailyStatus?.completed_today
                   ? 'text-ink'
-                  : 'text-amber-950 dark:text-amber-100'
+                  : 'text-orange-950 dark:text-white'
               }`}
             >
               Tägliche Quiz-Challenge
@@ -404,7 +404,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
                 dailyStatus?.completed_today
                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
-                  : 'bg-amber-200/90 text-amber-950 dark:bg-amber-500/30 dark:text-amber-100'
+                  : 'bg-orange-600 text-white shadow-sm dark:bg-amber-300 dark:text-orange-950'
               }`}
             >
               Tag {dailyStatus?.current_streak ?? 0}/3
@@ -414,7 +414,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             className={`mt-0.5 text-xs ${
               dailyStatus?.completed_today
                 ? 'text-ink-muted'
-                : 'text-amber-900/85 dark:text-amber-100/85'
+                : 'font-medium text-orange-950/90 dark:text-amber-50'
             }`}
           >
             {dailyStatus?.completed_today
@@ -428,12 +428,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className={`mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium ${
                 dailyStatus?.completed_today
                   ? 'text-ink-subtle'
-                  : 'text-amber-800/80 dark:text-amber-200/75'
+                  : 'text-orange-950/85 dark:text-amber-100/95'
               }`}
             >
               <Users
                 className={`h-3 w-3 ${
-                  dailyStatus?.completed_today ? 'text-brand' : 'text-orange-500 dark:text-amber-300'
+                  dailyStatus?.completed_today ? 'text-brand' : 'text-red-600 dark:text-amber-200'
                 }`}
               />
               <span>
