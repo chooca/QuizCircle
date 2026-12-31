@@ -30,6 +30,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Quiz for Kids',
   'English for Kids',
   'Facts for Kids',
+  'Trivia for Kids',
   'Quiz für Cleverle',
   'Leseratten',
   '80er Kult & NDW',
@@ -55,6 +56,56 @@ const SPECIAL_TOPIC_NAMES = [
   'Werbung & Marken-Mythen',
   'WWM-Style',
 ];
+
+// Rein englische Kategorien (Fragen, Antworten und Erklärungen auf Englisch)
+const ENGLISH_TOPIC_NAMES = ['Trivia for Kids'];
+
+export function isEnglishTopic(name: string): boolean {
+  const norm = name.trim().toLowerCase();
+  return ENGLISH_TOPIC_NAMES.some((e) => e.toLowerCase() === norm);
+}
+
+const UsFlagIcon: React.FC = () => (
+  <svg
+    viewBox="0 0 24 16"
+    className="h-3.5 w-5 shrink-0 rounded-[2px] shadow-sm ring-1 ring-black/10"
+    role="img"
+    aria-label="Rein englische Kategorie"
+  >
+    <title>Rein englische Kategorie (Fragen, Antworten &amp; Erklärungen auf Englisch)</title>
+    <rect width="24" height="16" fill="#fff" />
+    <g fill="#B22234">
+      <rect y="0" width="24" height="1.23" />
+      <rect y="2.46" width="24" height="1.23" />
+      <rect y="4.92" width="24" height="1.23" />
+      <rect y="7.38" width="24" height="1.23" />
+      <rect y="9.84" width="24" height="1.23" />
+      <rect y="12.3" width="24" height="1.23" />
+      <rect y="14.76" width="24" height="1.24" />
+    </g>
+    <rect width="10.2" height="8.61" fill="#3C3B6E" />
+    <g fill="#fff">
+      <circle cx="1.7" cy="1.5" r="0.45" />
+      <circle cx="3.9" cy="1.5" r="0.45" />
+      <circle cx="6.1" cy="1.5" r="0.45" />
+      <circle cx="8.3" cy="1.5" r="0.45" />
+      <circle cx="2.8" cy="2.9" r="0.45" />
+      <circle cx="5.0" cy="2.9" r="0.45" />
+      <circle cx="7.2" cy="2.9" r="0.45" />
+      <circle cx="1.7" cy="4.3" r="0.45" />
+      <circle cx="3.9" cy="4.3" r="0.45" />
+      <circle cx="6.1" cy="4.3" r="0.45" />
+      <circle cx="8.3" cy="4.3" r="0.45" />
+      <circle cx="2.8" cy="5.7" r="0.45" />
+      <circle cx="5.0" cy="5.7" r="0.45" />
+      <circle cx="7.2" cy="5.7" r="0.45" />
+      <circle cx="1.7" cy="7.1" r="0.45" />
+      <circle cx="3.9" cy="7.1" r="0.45" />
+      <circle cx="6.1" cy="7.1" r="0.45" />
+      <circle cx="8.3" cy="7.1" r="0.45" />
+    </g>
+  </svg>
+);
 
 export function isKidsTopic(name: string): boolean {
   const norm = name.trim().toLowerCase();
@@ -177,6 +228,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="truncate text-sm font-bold text-ink">{topic.name}</span>
+                {isEnglishTopic(topic.name) && <UsFlagIcon />}
                 <span className="rounded-full bg-sky-200/90 px-1.5 py-0.5 text-[10px] font-bold text-sky-900 dark:bg-sky-500/25 dark:text-sky-200">
                   Kids
                 </span>
@@ -233,6 +285,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="truncate text-sm font-bold text-ink">{topic.name}</span>
+                {isEnglishTopic(topic.name) && <UsFlagIcon />}
                 <span className="rounded-full bg-amber-200/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-500/25 dark:text-amber-200">
                   Spezial
                 </span>
@@ -286,7 +339,10 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
             )}
           </div>
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-ink">{topic.name}</div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="truncate text-sm font-semibold text-ink">{topic.name}</span>
+              {isEnglishTopic(topic.name) && <UsFlagIcon />}
+            </div>
             <div className="mt-0.5 text-xs text-ink-subtle">
               {topic.question_count} Fragen{multiMode ? '' : ' • 1.0× Punkte'}
             </div>
