@@ -123,6 +123,21 @@ Deno.serve(async (req: Request) => {
         return jsonResponse((data ?? { ok: false, error: 'Registration failed' }) as Record<string, unknown>);
       }
 
+      case 'privacy_inquiry': {
+        // Stiller Honeypot-Schutz gegen automatisierte Formular-Bots
+        if (String(body.website ?? '').trim() !== '') {
+          return jsonResponse({ ok: true });
+        }
+        const { data, error } = await admin.rpc('submit_privacy_inquiry_ip', {
+          p_name: body.name ? String(body.name) : '',
+          p_reply_contact: body.reply_contact ? String(body.reply_contact) : '',
+          p_message: body.message ? String(body.message) : '',
+          p_client_ip_hash: ipHash,
+        });
+        if (error) return jsonResponse({ ok: false, error: error.message }, 400);
+        return jsonResponse((data ?? { ok: false, error: 'Request failed' }) as Record<string, unknown>);
+      }
+
       default:
         return jsonResponse({ ok: false, error: 'Unknown action' }, 400);
     }

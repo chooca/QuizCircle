@@ -1,35 +1,101 @@
 import React, { useState } from 'react';
-import { ShieldCheck, X, Copy, Check, Eye, Lock } from 'lucide-react';
+import { ShieldCheck, X, Send, CheckCircle2, Lock } from 'lucide-react';
 import { APP_CONFIG } from '../config';
+import { api } from '../lib/api';
 
 interface PrivacyModalProps {
   onClose: () => void;
 }
 
-// Spam- und Scraper-Schutz: Die Kontakt-Adresse liegt nicht im Klartext im Code oder als mailto:-Link vor,
-// sondern wird erst nach einem aktiven Klick des Nutzers zusammengesetzt.
-const CONTACT_CODES = [99, 104, 111, 111, 99, 97, 46, 103, 116, 64, 112, 114, 111, 116, 111, 110, 46, 109, 101];
-
-function decodeContactEmail(): string {
-  return String.fromCharCode(...CONTACT_CODES);
-}
+const DATA_CATEGORIES: {
+  name: string;
+  purpose: string;
+  basis: string;
+  retention: string;
+}[] = [
+  {
+    name: 'Server-Logfiles (GitHub Pages: IP-Adresse, Zeitpunkt, Browser/User-Agent)',
+    purpose: 'Auslieferung, technischer Betrieb und IT-Sicherheit',
+    basis: 'Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)',
+    retention: 'Temporär gemäß GitHub-Vorgaben (in der Regel wenige Tage)',
+  },
+  {
+    name: 'Spielerprofil & Spielstand (Name, gehashter Wiederherstellungscode, Punkte, Duelle, Zeitjoker, Herzen/Kurznachrichten)',
+    purpose: 'Bereitstellung und Synchronisierung des Spiels',
+    basis: 'Art. 6 Abs. 1 lit. b DSGVO (Nutzungsverhältnis)',
+    retention:
+      'Bis zur Löschung über „Account löschen“ im Spielerprofil (abgeschlossene Duelle bleiben anonymisiert als „Spieler ausgetreten“ erhalten)',
+  },
+  {
+    name: 'Optionale E-Mail-Adresse & Update-Einwilligung',
+    purpose: 'Freiwillige Information über neue Fragen und Funktionen',
+    basis: 'Art. 6 Abs. 1 lit. a DSGVO (Einwilligung, jederzeit widerrufbar)',
+    retention: 'Bis zum Löschen der E-Mail im Profil, Widerruf oder Account-Löschung',
+  },
+  {
+    name: 'SHA-256-IP-Hash (kein Klartext)',
+    purpose: 'Rate-Limiting / Schutz vor Brute-Force- und Spam-Anfragen',
+    basis: 'Art. 6 Abs. 1 lit. f DSGVO (Missbrauchsschutz)',
+    retention: 'Kurzzeitig für das jeweilige Sperr- bzw. 60-Minuten-Zeitfenster in rate_limits',
+  },
+  {
+    name: 'Lokale Speicherung (localStorage: Profil/Code, Gruppencode-Status, Einladungs-ID, Design)',
+    purpose: 'Technisch notwendige App-Funktion ohne Cookies & Tracking',
+    basis: '§ 25 Abs. 2 Nr. 2 TDDDG i. V. m. Art. 6 Abs. 1 lit. b / f DSGVO',
+    retention: 'Ausschließlich lokal im Browser bis zum Abmelden oder Löschen der Browserdaten',
+  },
+  {
+    name: 'Feedback & Datenschutz-/Kontaktanfragen',
+    purpose: 'Bearbeitung deiner Nachricht bzw. Auskunfts-/Löschanfrage',
+    basis: 'Art. 6 Abs. 1 lit. f DSGVO (bzw. lit. c bei gesetzlichen Pflichten)',
+    retention: 'Bis zur vollständigen Bearbeitung; danach Löschung durch den Admin',
+  },
+  {
+    name: 'PDF-Export & WhatsApp-Teilen',
+    purpose: 'Lokaler Review-Export & freiwilliges Teilen',
+    basis: 'Art. 6 Abs. 1 lit. a / b DSGVO',
+    retention: 'Keine Speicherung auf unseren Servern (PDF 100 % lokal; WhatsApp nur bei aktivem Klick)',
+  },
+];
 
 export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
-  const [revealedEmail, setRevealedEmail] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [name, setName] = useState('');
+  const [replyContact, setReplyContact] = useState('');
+  const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState(''); // Unsichtbares Honeypot-Feld gegen Formular-Bots
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleReveal = () => {
-    setRevealedEmail(decodeContactEmail());
-  };
+  const handleSubmitInquiry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const trimmed = message.trim();
+    if (trimmed.length < 10) {
+      setError('Bitte schreibe mindestens 10 Zeichen.');
+      return;
+    }
 
-  const handleCopy = async () => {
-    const email = revealedEmail ?? decodeContactEmail();
+    setSending(true);
     try {
-      await navigator.clipboard.writeText(email);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Fallback ignored
+      await api.submitPrivacyInquiry({
+        name: name.trim(),
+        reply_contact: replyContact.trim(),
+        message: trimmed,
+        website,
+      });
+      setSent(true);
+      setName('');
+      setReplyContact('');
+      setMessage('');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Anfrage konnte nicht gesendet werden. Bitte versuche es später erneut.'
+      );
+    } finally {
+      setSending(false);
     }
   };
 
@@ -70,131 +136,67 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
         </div>
 
         <div className="mt-5 space-y-3.5 text-xs leading-relaxed text-ink-muted sm:text-sm">
-          {/* 1. Verantwortlicher */}
-          <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-            <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-ink">
-              1. Verantwortlicher &amp; Kontakt
-            </h3>
-            <p className="mb-2">
-              Verantwortlich für diese private Quiz-Webapp ({APP_CONFIG.appName}) ist der Betreiber.
-              Zum Schutz vor Spam-Bots wird die Kontaktadresse erst auf Klick angezeigt:
-            </p>
-            {revealedEmail ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="select-all rounded-lg border border-borderline bg-white px-2.5 py-1.5 font-mono text-xs font-semibold text-ink">
-                  {revealedEmail}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void handleCopy()}
-                  className="btn-secondary px-2.5 py-1.5 text-xs"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-correct" />
-                      <span>Kopiert</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" />
-                      <span>Kopieren</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={handleReveal}
-                className="btn-secondary px-3 py-1.5 text-xs"
-              >
-                <Eye className="h-3.5 w-3.5" />
-                <span>E-Mail-Adresse anzeigen</span>
-              </button>
-            )}
-          </section>
-
-          {/* 2. Cookies, Tracking & localStorage */}
+          {/* 1. Cookies, Tracking & Consent */}
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
             <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink">
               <Lock className="h-3.5 w-3.5 text-brand" />
-              <span>2. Cookies, Tracking &amp; lokale Speicherung</span>
+              <span>1. Cookies, Tracking &amp; lokale Schriftarten</span>
             </h3>
             <p>
-              Diese Seite setzt <strong>keine Cookies</strong> und verwendet{' '}
+              Diese Seite setzt <strong>keine Cookies</strong> und nutzt{' '}
               <strong>keine Analyse- oder Tracking-Dienste</strong> (kein Google Analytics, kein
-              Werbepixel). Deshalb ist kein Consent-Banner erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).
+              Werbepixel). Es ist daher kein Consent-Banner erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).
+              Die Schriftart <em>Inter</em> ist vollständig lokal eingebunden – es erfolgt{' '}
+              <strong>keine Verbindung zu Google Fonts</strong>.
             </p>
-            <p className="mt-2">
-              Ausschließlich technisch notwendig speichert dein Browser im <code>localStorage</code>:
-            </p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-4">
-              <li>
-                <strong>Spielerprofil &amp; Wiederherstellungscode</strong> (für deinen Login)
-              </li>
-              <li>
-                <strong>Status des Gruppen-Zugangscodes</strong>
-              </li>
-              <li>
-                <strong>Optionale Einladungs-ID</strong> (nur bis zur Registrierung)
-              </li>
-              <li>
-                <strong>Design-Einstellung</strong> (Hell- / Dunkelmodus)
-              </li>
-            </ul>
           </section>
 
-          {/* 3. Hosting & Datenbank */}
+          {/* 2. Datenarten, Rechtsgrundlagen & Speicherdauer */}
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-ink">
+              2. Datenarten, Rechtsgrundlagen &amp; Speicherdauer
+            </h3>
+            <div className="space-y-2.5">
+              {DATA_CATEGORIES.map((cat) => (
+                <div
+                  key={cat.name}
+                  className="rounded-lg border border-slate-200/80 bg-white p-2.5 text-xs dark:border-slate-700 dark:bg-slate-900/50"
+                >
+                  <p className="font-bold text-ink">{cat.name}</p>
+                  <p className="mt-1">
+                    <strong>Zweck:</strong> {cat.purpose}
+                  </p>
+                  <p>
+                    <strong>Rechtsgrundlage:</strong> {cat.basis}
+                  </p>
+                  <p>
+                    <strong>Speicherdauer:</strong> {cat.retention}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 3. Hosting & Drittanbieter */}
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
             <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-ink">
-              3. Hosting, Datenbank &amp; verarbeitete Daten
+              3. Hosting &amp; Auftragsverarbeiter
             </h3>
             <ul className="list-disc space-y-1 pl-4">
               <li>
-                <strong>GitHub Pages (GitHub Inc., USA):</strong> Beim Aufruf der Webseite werden
-                technisch bedingt Server-Logfiles (z. B. IP-Adresse, Zeitpunkt, Browser) verarbeitet
-                (Art. 6 Abs. 1 lit. f DSGVO).
+                <strong>GitHub Pages (GitHub Inc., USA):</strong> statisches Hosting der Webapp.
               </li>
               <li>
-                <strong>Supabase (Region EU – Frankfurt am Main):</strong> Zur Bereitstellung des
-                Spiels speichern wir deinen Spielernamen, den gehashten Wiederherstellungscode,
-                Spielstände, Punkte, Duelle, Zeitjoker, Herzen/Kurznachrichten, Feedback sowie –
-                nur falls du sie freiwillig angibst – deine E-Mail-Adresse samt Update-Einwilligung
-                (Art. 6 Abs. 1 lit. b bzw. a DSGVO).
-              </li>
-              <li>
-                <strong>Missbrauchs- &amp; Brute-Force-Schutz:</strong> Für das Rate-Limiting beim
-                Login wird die IP-Adresse ausschließlich als <strong>SHA-256-Hash</strong>{' '}
-                (nicht im Klartext) verarbeitet (Art. 6 Abs. 1 lit. f DSGVO).
+                <strong>Supabase (Region EU – Frankfurt am Main):</strong> Datenbank und
+                serverseitige Spiellogik.
               </li>
             </ul>
           </section>
 
-          {/* 4. Schriftarten, PDF & externe Links */}
+          {/* 4. Löschung & Rechte */}
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
             <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-ink">
-              4. Schriftarten, PDF-Export &amp; Teilen-Links
-            </h3>
-            <ul className="list-disc space-y-1 pl-4">
-              <li>
-                <strong>Lokale Schriftarten:</strong> Die Schriftart <em>Inter</em> ist vollständig
-                lokal eingebunden – es erfolgt <strong>keine</strong> Verbindung zu Google Fonts.
-              </li>
-              <li>
-                <strong>PDF-Export:</strong> Fragen-Reviews werden zu <strong>100 % lokal in
-                deinem Browser</strong> erstellt und nicht auf einem Server gespeichert.
-              </li>
-              <li>
-                <strong>WhatsApp-Links (wa.me):</strong> Daten werden erst übertragen, wenn du aktiv
-                auf einen Teilen-Link klickst.
-              </li>
-            </ul>
-          </section>
-
-          {/* 5. Speicherdauer & Rechte */}
-          <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-            <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-ink">
-              5. Löschung &amp; deine Rechte
+              4. Löschung &amp; deine Rechte
             </h3>
             <p>
               Du kannst dein Profil samt Punkten, Verlauf und optionaler E-Mail jederzeit selbst
@@ -204,9 +206,87 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
               <strong>Beschwerde bei einer Datenschutz-Aufsichtsbehörde</strong> zu.
             </p>
           </section>
+
+          {/* 5. Verantwortlicher & geschütztes Kontaktformular */}
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-ink">
+              5. Kontakt &amp; Datenschutzanfragen
+            </h3>
+            <p className="mb-2.5 text-xs">
+              Zum zuverlässigen Schutz vor Spam-Bots wird <strong>keine E-Mail-Adresse</strong> im
+              Quelltext oder Browser ausgeliefert. Du kannst deine Anfrage hier direkt und
+              rate-limitiert an den Betreiber senden:
+            </p>
+
+            {sent ? (
+              <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-correct-soft px-3 py-2.5 text-xs font-semibold text-correct">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>Deine Anfrage wurde sicher übermittelt. Vielen Dank!</span>
+              </div>
+            ) : (
+              <form onSubmit={(e) => void handleSubmitInquiry(e)} className="space-y-2.5">
+                {/* Unsichtbares Honeypot-Feld gegen Bots */}
+                <div className="hidden" aria-hidden="true">
+                  <label htmlFor="privacy-website">Website</label>
+                  <input
+                    id="privacy-website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Name (optional)"
+                    className="input-field py-2 text-xs"
+                  />
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={replyContact}
+                    onChange={(e) => setReplyContact(e.target.value)}
+                    placeholder="E-Mail für Antwort (optional)"
+                    className="input-field py-2 text-xs"
+                  />
+                </div>
+                <textarea
+                  rows={3}
+                  required
+                  minLength={10}
+                  maxLength={900}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Deine Frage oder dein Anliegen zum Datenschutz …"
+                  className="input-field resize-none py-2 text-xs"
+                />
+
+                {error && (
+                  <div className="rounded-lg border border-red-200 bg-wrong-soft px-3 py-2 text-xs text-wrong">
+                    {error}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={sending}
+                  className="btn-primary w-full py-2 text-xs"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>{sending ? 'Sende…' : 'Anfrage absenden'}</span>
+                </button>
+              </form>
+            )}
+          </section>
         </div>
 
-        <button type="button" onClick={onClose} className="btn-primary mt-5 w-full">
+        <button type="button" onClick={onClose} className="btn-secondary mt-5 w-full">
           Schließen
         </button>
       </div>

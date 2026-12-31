@@ -928,6 +928,27 @@ export const api = {
     return data as FeedbackItem;
   },
 
+  async submitPrivacyInquiry(payload: {
+    name?: string;
+    reply_contact?: string;
+    message: string;
+    website?: string;
+  }): Promise<void> {
+    const res = await callAuthGateway<{ ok?: boolean; error?: string }>(
+      {
+        action: 'privacy_inquiry',
+        name: payload.name ?? '',
+        reply_contact: payload.reply_contact ?? '',
+        message: payload.message,
+        website: payload.website ?? '',
+      },
+      'Datenschutzanfrage konnte nicht gesendet werden.'
+    );
+    if (!res?.ok) {
+      throw new Error(res?.error || 'Datenschutzanfrage konnte nicht gesendet werden.');
+    }
+  },
+
   async getMyFeedback(userId: string): Promise<FeedbackItem[]> {
     const { data, error } = await getSupabaseClient().rpc('get_my_feedback', {
       p_user_id: userId,
