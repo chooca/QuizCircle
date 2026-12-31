@@ -2755,8 +2755,9 @@ BEGIN
       ), 0) AS total_points,
       COALESCE((
         SELECT COUNT(*)::BIGINT
-        FROM public.user_question_history h
-        WHERE h.user_id = u.id
+        FROM public.score_events se
+        WHERE se.user_id = u.id
+          AND se.mode IN ('single', 'mixed', 'mixed_8', 'daily')
       ), 0) AS answered_count
     FROM public.users u
     LEFT JOIN public.users ui ON ui.id = u.invited_by
