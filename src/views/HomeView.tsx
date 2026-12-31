@@ -21,6 +21,7 @@ import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { isKidsTopic, isSpecialTopic } from '../components/TopicPicker';
 import { BotBadge, isBotName } from '../components/BotBadge';
 import { ActivityFeedCard } from '../components/ActivityFeedCard';
+import { PollListCard } from '../components/PollCard';
 import type {
   ActivityFeedItem,
   DailyChallengeStatus,
@@ -28,6 +29,7 @@ import type {
   HeartsSummary,
   LeaderboardEntry,
   PlayerProfile,
+  PollItem,
   Topic,
 } from '../types';
 
@@ -51,18 +53,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [topics, setTopics] = useState<Topic[]>([]);
   const [dailyStatus, setDailyStatus] = useState<DailyChallengeStatus | null>(null);
   const [feedItems, setFeedItems] = useState<ActivityFeedItem[]>([]);
+  const [polls, setPolls] = useState<PollItem[]>([]);
+  const [busyPollId, setBusyPollId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     const load = async () => {
       try {
-        const [duelList, board, topicList, daily, feed] = await Promise.all([
+        const [duelList, board, topicList, daily, feed, activePolls] = await Promise.all([
           api.listUserDuels(player.id),
           api.getLeaderboard('daily'),
           api.getTopics().catch(() => null),
           api.getDailyChallengeStatus(player.id).catch(() => null),
           api.getActivityFeed(player.id, 10).catch(() => []),
+          api.getActivePolls(player.id).catch(() => [] as PollItem[]),
         ]);
         if (!active) return;
         setDuels(duelList);
@@ -70,6 +75,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         if (topicList) setTopics(topicList);
         if (daily) setDailyStatus(daily);
         setFeedItems(feed);
+        setPolls(activePolls);
         const turns = duelList.filter((d) => {
           if (d.status === 'pending' && d.opponent_id === player.id) return true;
           if (d.status === 'active') {
@@ -138,6 +144,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const unreadHeartsCount = heartsSummary?.unread_count ?? unreadHearts.length;
   const latestUnreadHeart = unreadHearts[0] ?? null;
 
+  const handlePollVote = async (pollId: string, optionIndices: number[]) => {
+    setBusyPollId(pollId);
+    try {
+      const updated = await api.castPollVote(player.id, pollId, optionIndices);
+      setPolls((prev) => prev.map((p) => (p.id === pollId ? updated : p)));
+    } finally {
+      setBusyPollId(null);
+    }
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Greeting */}
@@ -152,6 +168,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Mini-Aktivitätsfeed */}
       <ActivityFeedCard items={feedItems} loading={loading} />
+
+      {/* Aktive Umfragen / Voting */}
+      <PollListCard polls={polls} busyPollId={busyPollId} onVote={handlePollVote} />
 
       {/* Unread Hearts Notification */}
       {unreadHeartsCount > 0 && latestUnreadHeart && (

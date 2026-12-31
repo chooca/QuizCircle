@@ -513,3 +513,21 @@ export interface ActivityFeedItem {
   value_int: number | null;
 }
 
+export interface PollItem {
+  id: string;
+  question: string;
+  options: string[];
+  allow_multiple: boolean;
+  hide_results_until_voted: boolean;
+  is_open: boolean;
+  is_open_flag: boolean;
+  ends_at: string | null;
+  created_at: string;
+  my_votes: number[];
+  total_voters: number;
+  total_votes: number;
+  results_hidden: boolean;
+  counts: number[];
+}
+
+

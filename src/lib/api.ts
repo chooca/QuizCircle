@@ -28,6 +28,7 @@ import type {
   LeaderboardPeriod,
   OptInUser,
   PlayerProfile,
+  PollItem,
   PublicPlayer,
   QuizMode,
   QuizQuestion,
@@ -1124,5 +1125,78 @@ export const api = {
     });
     if (error) handleError(error, 'Aktivitätsfeed-Einstellungen konnten nicht gespeichert werden.');
     return (data ?? []) as ActivityFeedKind[];
+  },
+
+  // --- 📊 Umfragen / Voting ---
+  async getActivePolls(userId: string): Promise<PollItem[]> {
+    const { data, error } = await getSupabaseClient().rpc('get_active_polls', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Umfragen konnten nicht geladen werden.');
+    return (data ?? []) as PollItem[];
+  },
+
+  async castPollVote(
+    userId: string,
+    pollId: string,
+    optionIndices: number[]
+  ): Promise<PollItem> {
+    const { data, error } = await getSupabaseClient().rpc('cast_poll_vote', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_poll_id: pollId,
+      p_option_indices: optionIndices,
+    });
+    if (error) handleError(error, 'Stimme konnte nicht gespeichert werden.');
+    return data as PollItem;
+  },
+
+  async adminListPolls(password: string): Promise<PollItem[]> {
+    const { data, error } = await getSupabaseClient().rpc('admin_list_polls', {
+      p_admin_password: password,
+    });
+    if (error) handleError(error, 'Umfragen konnten nicht geladen werden.');
+    return (data ?? []) as PollItem[];
+  },
+
+  async adminCreatePoll(
+    password: string,
+    payload: {
+      question: string;
+      options: string[];
+      allow_multiple: boolean;
+      hide_results_until_voted: boolean;
+      ends_at?: string | null;
+    }
+  ): Promise<PollItem> {
+    const { data, error } = await getSupabaseClient().rpc('admin_create_poll', {
+      p_admin_password: password,
+      p_question: payload.question,
+      p_options: payload.options,
+      p_allow_multiple: payload.allow_multiple,
+      p_hide_results_until_voted: payload.hide_results_until_voted,
+      p_ends_at: payload.ends_at ?? null,
+    });
+    if (error) handleError(error, 'Umfrage konnte nicht erstellt werden.');
+    return data as PollItem;
+  },
+
+  async adminSetPollOpen(password: string, pollId: string, isOpen: boolean): Promise<boolean> {
+    const { data, error } = await getSupabaseClient().rpc('admin_set_poll_open', {
+      p_admin_password: password,
+      p_poll_id: pollId,
+      p_is_open: isOpen,
+    });
+    if (error) handleError(error, 'Umfrage-Status konnte nicht geändert werden.');
+    return Boolean(data);
+  },
+
+  async adminDeletePoll(password: string, pollId: string): Promise<void> {
+    const { error } = await getSupabaseClient().rpc('admin_delete_poll', {
+      p_admin_password: password,
+      p_poll_id: pollId,
+    });
+    if (error) handleError(error, 'Umfrage konnte nicht gelöscht werden.');
   },
 };

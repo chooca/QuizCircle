@@ -26,9 +26,11 @@ import {
   Bot,
   BarChart3,
   Activity,
+  Vote,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { AdminStatsPanel } from '../components/AdminStatsPanel';
+import { AdminPollsPanel } from '../components/AdminPollsPanel';
 import {
   downloadOptInUsersCsv,
   downloadQuestionsCsvBackup,
@@ -51,10 +53,11 @@ import type {
   FeedbackPriority,
   FeedbackStatus,
   ImportQuestionDraft,
+  PollItem,
   SeasonInfo,
 } from '../types';
 
-type AdminTab = 'questions' | 'import' | 'settings' | 'users' | 'feedback' | 'stats';
+type AdminTab = 'questions' | 'import' | 'settings' | 'users' | 'feedback' | 'polls' | 'stats';
 
 const ALL_ACTIVITY_FEED_KINDS: {
   key: ActivityFeedKind;
@@ -167,6 +170,64 @@ export const AdminView: React.FC = () => {
     ALL_ACTIVITY_FEED_KINDS.map((k) => k.key)
   );
   const [feedConfigBusy, setFeedConfigBusy] = useState(false);
+
+  // Polls / Voting
+  const [polls, setPolls] = useState<PollItem[]>([]);
+  const [pollsLoaded, setPollsLoaded] = useState(false);
+  const [pollsLoading, setPollsLoading] = useState(false);
+
+  const loadPolls = useCallback(async (pw: string) => {
+    setPollsLoading(true);
+    setError(null);
+    try {
+      const list = await api.adminListPolls(pw);
+      setPolls(list);
+      setPollsLoaded(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Umfragen konnten nicht geladen werden.');
+    } finally {
+      setPollsLoading(false);
+    }
+  }, []);
+
+  const handleCreatePoll = async (payload: {
+    question: string;
+    options: string[];
+    allow_multiple: boolean;
+    hide_results_until_voted: boolean;
+    ends_at?: string | null;
+  }) => {
+    setError(null);
+    setNotice(null);
+    const created = await api.adminCreatePoll(adminPassword, payload);
+    setPolls((prev) => [created, ...prev]);
+    setPollsLoaded(true);
+    setNotice('Neue Umfrage veröffentlicht.');
+  };
+
+  const handleTogglePollOpen = async (pollId: string, isOpen: boolean) => {
+    setError(null);
+    setNotice(null);
+    try {
+      await api.adminSetPollOpen(adminPassword, pollId, isOpen);
+      await loadPolls(adminPassword);
+      setNotice(isOpen ? 'Umfrage wieder geöffnet.' : 'Umfrage geschlossen.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Umfrage-Status konnte nicht geändert werden.');
+    }
+  };
+
+  const handleDeletePoll = async (pollId: string) => {
+    setError(null);
+    setNotice(null);
+    try {
+      await api.adminDeletePoll(adminPassword, pollId);
+      setPolls((prev) => prev.filter((p) => p.id !== pollId));
+      setNotice('Umfrage gelöscht.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Umfrage konnte nicht gelöscht werden.');
+    }
+  };
 
   const loadQuestions = useCallback(async (pw: string): Promise<AdminQuestion[]> => {
     setQuestionsLoading(true);
@@ -804,6 +865,7 @@ export const AdminView: React.FC = () => {
             label: `Wünsche (${feedbackItems.filter((f) => f.status === 'open').length})`,
             icon: MessageSquarePlus,
           },
+          { id: 'polls', label: 'Umfragen', icon: Vote },
           { id: 'stats', label: 'Statistik', icon: BarChart3 },
         ].map(({ id, label, icon: Icon }) => (
           <button
@@ -814,6 +876,9 @@ export const AdminView: React.FC = () => {
               setTab(nextTab);
               setError(null);
               setNotice(null);
+              if (nextTab === 'polls' && !pollsLoaded && adminPassword) {
+                void loadPolls(adminPassword);
+              }
               if (nextTab === 'stats' && !stats && adminPassword) {
                 void loadStats(adminPassword);
               }
@@ -2066,6 +2131,17 @@ export const AdminView: React.FC = () => {
           </div>
         );
       })()}
+
+      {tab === 'polls' && (
+        <AdminPollsPanel
+          polls={polls}
+          loading={pollsLoading}
+          onRefresh={() => void loadPolls(adminPassword)}
+          onCreate={handleCreatePoll}
+          onToggleOpen={handleTogglePollOpen}
+          onDelete={handleDeletePoll}
+        />
+      )}
 
       {tab === 'stats' && (
         <AdminStatsPanel
