@@ -20,6 +20,8 @@ import { api } from '../lib/api';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { isKidsTopic, isSpecialTopic } from '../components/TopicPicker';
 import { BotBadge, isBotName } from '../components/BotBadge';
+import { PlayerAvatar } from '../components/PlayerAvatar';
+import { useAvatars } from '../lib/avatarStore';
 import { ActivityFeedCard } from '../components/ActivityFeedCard';
 import { PollListCard } from '../components/PollCard';
 import { OpenChallengesCard } from '../components/OpenChallengesCard';
@@ -54,6 +56,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenProfile,
 }) => {
   const navigate = useNavigate();
+  const { getAvatarKey } = useAvatars();
   const [duels, setDuels] = useState<Duel[]>([]);
   const [dailyTop, setDailyTop] = useState<LeaderboardEntry[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -550,14 +553,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
         ) : (
           <div className="divide-y divide-slate-100">
             {dailyTop.map((entry) => {
+              const isMe = entry.user_id === player.id;
               const isLeader =
                 entry.total_points > 0 && entry.total_points === dailyTop[0]?.total_points;
               return (
                 <div
                   key={entry.user_id}
-                  className="flex items-center justify-between gap-3 py-2.5 text-sm"
+                  className="flex items-center justify-between gap-2.5 py-2.5 text-sm"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
                         isLeader
@@ -567,35 +571,49 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     >
                       {isLeader ? 1 : entry.rank}
                     </span>
-                    <div className="flex min-w-0 items-center gap-1.5">
+                    <PlayerAvatar
+                      avatarKey={
+                        isMe
+                          ? player.avatar_key ?? getAvatarKey(entry.user_id, entry.player_name)
+                          : getAvatarKey(entry.user_id, entry.player_name)
+                      }
+                      seed={entry.user_id || entry.player_name}
+                      name={entry.player_name}
+                      size={28}
+                    />
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-1.5">
                       <span
-                        className={`truncate font-semibold ${
-                          entry.user_id === player.id ? 'text-brand-dark' : 'text-ink'
+                        className={`truncate font-semibold leading-tight ${
+                          isMe ? 'text-brand-dark' : 'text-ink'
                         }`}
                       >
                         {entry.player_name}
                       </span>
-                      {entry.user_id === player.id && (
-                        <span className="shrink-0 text-xs font-normal text-ink-subtle">(Du)</span>
-                      )}
-                      {(entry.hearts_count ?? 0) > 0 && (
-                        <span
-                          className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-rose-500 tabular-nums"
-                          title={`${entry.hearts_count} erhaltene Herzen`}
-                        >
-                          <Heart className="h-3 w-3 fill-rose-500 text-rose-500" />
-                          {entry.hearts_count}
-                        </span>
-                      )}
-                      {isLeader && (
-                        <span
-                          className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-dark dark:border-teal-500/40 dark:bg-teal-950/60 dark:text-teal-300"
-                          title={`Tagessieger erhält 1 Zeitjoker (+${APP_CONFIG.timeJokerBonusSec} Sek.)`}
-                        >
-                          <Timer className="h-2.5 w-2.5" />
-                          <span>+1</span>
-                        </span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {isMe && (
+                          <span className="shrink-0 text-[11px] font-normal leading-none text-ink-subtle sm:text-xs">
+                            (Du)
+                          </span>
+                        )}
+                        {(entry.hearts_count ?? 0) > 0 && (
+                          <span
+                            className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold leading-none text-rose-500 tabular-nums sm:text-[11px]"
+                            title={`${entry.hearts_count} erhaltene Herzen`}
+                          >
+                            <Heart className="h-2.5 w-2.5 fill-rose-500 text-rose-500 sm:h-3 sm:w-3" />
+                            {entry.hearts_count}
+                          </span>
+                        )}
+                        {isLeader && (
+                          <span
+                            className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[9px] font-bold leading-none text-brand-dark dark:border-teal-500/40 dark:bg-teal-950/60 dark:text-teal-300 sm:text-[10px]"
+                            title={`Tagessieger erhält 1 Zeitjoker (+${APP_CONFIG.timeJokerBonusSec} Sek.)`}
+                          >
+                            <Timer className="h-2.5 w-2.5" />
+                            <span>+1</span>
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <span className="shrink-0 font-bold tabular-nums text-ink">

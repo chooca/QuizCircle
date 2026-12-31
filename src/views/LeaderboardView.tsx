@@ -161,20 +161,20 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
           <table className="w-full table-fixed text-left text-xs sm:table-auto sm:text-sm">
             <thead className="border-b border-slate-200 bg-slate-50/80 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle sm:text-xs">
               <tr>
-                <th className="w-10 px-2 py-2.5 text-center sm:w-16 sm:px-4 sm:py-3">
+                <th className="w-9 px-1.5 py-2.5 text-center sm:w-16 sm:px-4 sm:py-3">
                   <span className="sm:hidden">#</span>
                   <span className="hidden sm:inline">Rang</span>
                 </th>
                 <th className="px-1.5 py-2.5 sm:px-4 sm:py-3">Spieler</th>
-                <th className="w-16 px-1.5 py-2.5 text-right sm:w-auto sm:px-4 sm:py-3">
+                <th className="w-14 px-1 py-2.5 text-right sm:w-auto sm:px-4 sm:py-3">
                   <span className="sm:hidden">Pkt.</span>
                   <span className="hidden sm:inline">Punkte</span>
                 </th>
-                <th className="w-12 px-1.5 py-2.5 text-right sm:w-auto sm:px-4 sm:py-3">
+                <th className="w-10 px-1 py-2.5 text-right sm:w-auto sm:px-4 sm:py-3">
                   <span className="sm:hidden">Fr.</span>
                   <span className="hidden sm:inline">Fragen</span>
                 </th>
-                <th className="w-16 px-2 py-2.5 text-right sm:w-auto sm:px-4 sm:py-3">Quote</th>
+                <th className="w-12 px-1.5 py-2.5 text-right sm:w-auto sm:px-4 sm:py-3">Quote</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -190,7 +190,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
                     key={entry.user_id}
                     className={isMe ? 'bg-brand-soft/25' : 'hover:bg-slate-50/60'}
                   >
-                    <td className="px-2 py-2.5 text-center sm:px-4 sm:py-3">
+                    <td className="px-1.5 py-2.5 text-center sm:px-4 sm:py-3">
                       <span
                         className={`inline-flex h-6 w-6 items-center justify-center rounded-lg text-[11px] font-bold tabular-nums sm:h-7 sm:w-7 sm:text-xs ${
                           displayRank === 1
@@ -205,8 +205,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
                         {displayRank}
                       </span>
                     </td>
-                    <td className="px-1.5 py-2.5 font-semibold text-ink sm:px-4 sm:py-3">
-                      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                    <td className="px-1.5 py-2 font-semibold text-ink sm:px-4 sm:py-3">
+                      <div className="flex min-w-0 items-center gap-2">
                         <PlayerAvatar
                           avatarKey={
                             isMe
@@ -215,67 +215,71 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
                           }
                           seed={entry.user_id || entry.player_name}
                           name={entry.player_name}
-                          size={24}
+                          size={28}
                         />
-                        {isMe ? (
-                          <span className="truncate">{entry.player_name}</span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setH2hTarget({ id: entry.user_id, name: entry.player_name })
-                            }
-                            className="truncate text-left underline decoration-brand/40 underline-offset-2 transition-colors hover:text-brand-dark hover:decoration-brand"
-                            title={`Kopf-an-Kopf-Bilanz gegen ${entry.player_name} ansehen`}
-                          >
-                            {entry.player_name}
-                          </button>
-                        )}
-                        {isMe && (
-                          <span className="shrink-0 rounded bg-brand-soft px-1 py-0.5 text-[9px] font-bold text-brand-dark sm:px-1.5 sm:text-[10px]">
-                            Du
-                          </span>
-                        )}
-                        {(entry.hearts_count ?? 0) > 0 && (
-                          <span
-                            className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-500 tabular-nums sm:text-[11px]"
-                            title={`${entry.hearts_count} erhaltene Herzen`}
-                          >
-                            <Heart className="h-3 w-3 fill-rose-500 text-rose-500" />
-                            {entry.hearts_count}
-                          </span>
-                        )}
-                        {isDailyLeader && (
-                          <span
-                            className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-dark dark:border-teal-500/40 dark:bg-teal-950/60 dark:text-teal-300"
-                            title={`Tagessieger erhält 1 Zeitjoker (+${APP_CONFIG.timeJokerBonusSec} Sek.)`}
-                          >
-                            <Timer className="h-2.5 w-2.5" />
-                            <span>+1</span>
-                          </span>
-                        )}
-                        {!isMe && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setHeartTarget({ id: entry.user_id, name: entry.player_name })
-                            }
-                            className="ml-auto inline-flex shrink-0 items-center justify-center rounded-lg p-1 text-rose-300 transition-colors hover:bg-rose-50 hover:text-rose-500 dark:text-rose-400/75 dark:hover:text-rose-300"
-                            title={`Herz an ${entry.player_name} senden`}
-                            aria-label={`Herz an ${entry.player_name} senden`}
-                          >
-                            <Heart className="h-3.5 w-3.5" />
-                          </button>
-                        )}
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-1.5">
+                          {isMe ? (
+                            <span className="truncate leading-tight">{entry.player_name}</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setH2hTarget({ id: entry.user_id, name: entry.player_name })
+                              }
+                              className="truncate text-left leading-tight underline decoration-brand/40 underline-offset-2 transition-colors hover:text-brand-dark hover:decoration-brand"
+                              title={`Kopf-an-Kopf-Bilanz gegen ${entry.player_name} ansehen`}
+                            >
+                              {entry.player_name}
+                            </button>
+                          )}
+                          <div className="flex flex-wrap items-center gap-1.5 sm:flex-1 sm:flex-nowrap">
+                            {isMe && (
+                              <span className="shrink-0 rounded bg-brand-soft px-1 py-0.5 text-[9px] font-bold leading-none text-brand-dark sm:px-1.5 sm:text-[10px]">
+                                Du
+                              </span>
+                            )}
+                            {(entry.hearts_count ?? 0) > 0 && (
+                              <span
+                                className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold leading-none text-rose-500 tabular-nums sm:text-[11px]"
+                                title={`${entry.hearts_count} erhaltene Herzen`}
+                              >
+                                <Heart className="h-2.5 w-2.5 fill-rose-500 text-rose-500 sm:h-3 sm:w-3" />
+                                {entry.hearts_count}
+                              </span>
+                            )}
+                            {isDailyLeader && (
+                              <span
+                                className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[9px] font-bold leading-none text-brand-dark dark:border-teal-500/40 dark:bg-teal-950/60 dark:text-teal-300 sm:text-[10px]"
+                                title={`Tagessieger erhält 1 Zeitjoker (+${APP_CONFIG.timeJokerBonusSec} Sek.)`}
+                              >
+                                <Timer className="h-2.5 w-2.5" />
+                                <span>+1</span>
+                              </span>
+                            )}
+                            {!isMe && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setHeartTarget({ id: entry.user_id, name: entry.player_name })
+                                }
+                                className="inline-flex shrink-0 items-center justify-center rounded-md p-0.5 text-rose-300 transition-colors hover:bg-rose-50 hover:text-rose-500 dark:text-rose-400/75 dark:hover:text-rose-300 sm:ml-auto sm:rounded-lg sm:p-1"
+                                title={`Herz an ${entry.player_name} senden`}
+                                aria-label={`Herz an ${entry.player_name} senden`}
+                              >
+                                <Heart className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </td>
-                    <td className="px-1.5 py-2.5 text-right font-bold tabular-nums text-ink sm:px-4 sm:py-3">
+                    <td className="px-1 py-2.5 text-right font-bold tabular-nums text-ink sm:px-4 sm:py-3">
                       {formatGermanNumber(entry.total_points)}
                     </td>
-                    <td className="px-1.5 py-2.5 text-right tabular-nums text-ink-muted sm:px-4 sm:py-3">
+                    <td className="px-1 py-2.5 text-right tabular-nums text-ink-muted sm:px-4 sm:py-3">
                       {formatGermanNumber(entry.answered_count)}
                     </td>
-                    <td className="px-2 py-2.5 text-right tabular-nums text-ink-muted sm:px-4 sm:py-3">
+                    <td className="px-1.5 py-2.5 text-right tabular-nums text-ink-muted sm:px-4 sm:py-3">
                       {entry.accuracy.toLocaleString('de-DE', {
                         minimumFractionDigits: 0,
                         maximumFractionDigits: 0,
