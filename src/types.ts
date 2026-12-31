@@ -458,6 +458,15 @@ export interface AdminStatsJokerWinner {
   current_jokers: number;
 }
 
+export interface AdminStatsKidsPlayer {
+  user_id: string;
+  name: string;
+  total_answers: number;
+  correct_answers: number;
+  total_points: number;
+  accuracy_pct: number;
+}
+
 export interface AdminStats {
   generated_at: string;
   overview: AdminStatsOverview;
@@ -465,6 +474,7 @@ export interface AdminStats {
   top_active_players: AdminStatsActivePlayer[];
   top_quci_challengers: AdminStatsQuciChallenger[];
   top_topics: AdminStatsTopic[];
+  top_kids_players?: AdminStatsKidsPlayer[];
   top_duel_topics: AdminStatsDuelTopic[];
   top_accuracy_players: AdminStatsAccuracyPlayer[];
   top_hearts_received: AdminStatsHeartsPlayer[];

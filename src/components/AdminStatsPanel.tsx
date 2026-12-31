@@ -12,6 +12,7 @@ import {
   Flame,
   CalendarCheck2,
   CheckCircle2,
+  Sparkles,
 } from 'lucide-react';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import type { AdminStats } from '../types';
@@ -285,6 +286,41 @@ export const AdminStatsPanel: React.FC<AdminStatsPanelProps> = ({
                   <div className="shrink-0 text-right">
                     <div className="text-sm font-extrabold tabular-nums text-brand-dark">
                       {formatGermanNumber(t.plays_count)}
+                    </div>
+                    <div className="text-[10px] text-ink-subtle">Fragen</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Top 3 Spieler in Kinderthemen (direkt unter Top 3 gewählte Themen) */}
+        <section className="card space-y-2.5 p-4 lg:col-start-3">
+          <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink">
+            <Sparkles className="h-4 w-4 text-amber-500" />
+            <span>Top 3 Spieler in Kinderthemen</span>
+          </h3>
+          {!stats.top_kids_players || stats.top_kids_players.length === 0 ? (
+            <EmptyRow text="Noch keine Kinderthemen gespielt." />
+          ) : (
+            <div className="space-y-2">
+              {stats.top_kids_players.map((p, i) => (
+                <div
+                  key={p.user_id}
+                  className="flex items-center gap-2.5 rounded-xl border border-borderline bg-canvas/70 px-3 py-2"
+                >
+                  <RankBadge index={i} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-bold text-ink">{p.name}</div>
+                    <div className="text-[11px] text-ink-muted">
+                      {formatGermanNumber(p.total_points)} Pkt. ·{' '}
+                      {String(p.accuracy_pct).replace('.', ',')} % richtig
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="text-sm font-extrabold tabular-nums text-amber-600 dark:text-amber-300">
+                      {formatGermanNumber(p.total_answers)}
                     </div>
                     <div className="text-[10px] text-ink-subtle">Fragen</div>
                   </div>
