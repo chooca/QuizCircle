@@ -4530,17 +4530,23 @@ BEGIN
     COUNT(*) FILTER (WHERE q.difficulty = 'medium')::int,
     COUNT(*) FILTER (WHERE q.difficulty = 'medium' AND h.is_correct)::int,
     COUNT(*) FILTER (WHERE q.difficulty = 'hard')::int,
-    COUNT(*) FILTER (WHERE q.difficulty = 'hard' AND h.is_correct)::int,
-    COUNT(*)::int,
-    COUNT(*) FILTER (WHERE h.is_correct)::int
+    COUNT(*) FILTER (WHERE q.difficulty = 'hard' AND h.is_correct)::int
   INTO
     v_easy_answered, v_easy_correct,
     v_medium_answered, v_medium_correct,
-    v_hard_answered, v_hard_correct,
-    v_total_answered, v_total_correct
+    v_hard_answered, v_hard_correct
   FROM public.user_question_history h
   JOIN public.questions q ON q.id = h.question_id
   WHERE h.user_id = p_user_id;
+
+  SELECT
+    COUNT(*) FILTER (WHERE se.mode IN ('single', 'mixed', 'mixed_8', 'daily'))::int,
+    COUNT(*) FILTER (WHERE se.mode IN ('single', 'mixed', 'mixed_8', 'daily') AND se.points > 0)::int
+  INTO
+    v_total_answered,
+    v_total_correct
+  FROM public.score_events se
+  WHERE se.user_id = p_user_id;
 
   RETURN jsonb_build_object(
     'easy', jsonb_build_object(
