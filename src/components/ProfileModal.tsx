@@ -3,7 +3,6 @@ import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, Messa
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
-import { ContactInquiryForm } from './ContactInquiryForm';
 import type { DailyChallengeStats, DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, StreakInfo, TimeJokerInfo } from '../types';
 
 function formatSeconds(ms: number | null | undefined): string {
@@ -854,20 +853,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           <button
             type="button"
             onClick={onOpenFeedback}
-            className="btn-secondary mt-2 w-full py-2.5 text-xs"
+            className="btn-secondary mt-2 w-full flex-col gap-0.5 py-2.5 text-xs"
           >
-            <MessageSquarePlus className="h-4 w-4 text-brand" />
-            <span>Wunsch oder Verbesserung einreichen</span>
+            <span className="inline-flex items-center gap-2">
+              <MessageSquarePlus className="h-4 w-4 text-brand" />
+              <span>Kontakt, Wunsch &amp; Verbesserung</span>
+            </span>
+            <span className="text-[10px] font-normal text-ink-subtle">
+              Kontakt: max. 3 Anfragen / 60 Min. · 10–900 Zeichen · Spam-geschützt
+            </span>
           </button>
         )}
-
-        <ContactInquiryForm
-          defaultOpen={false}
-          idPrefix="profile"
-          title="Kontaktformular"
-          description="Fragen, Wünsche oder Datenschutzanliegen direkt und spam-geschützt an den Betreiber senden (keine E-Mail im Quelltext)."
-          className="mt-2.5"
-        />
 
         {/* Gefahrbereich: Account löschen */}
         <div className="mt-4 border-t border-slate-200 pt-4">

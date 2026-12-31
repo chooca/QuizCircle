@@ -6,6 +6,7 @@ import {
   Wrench,
   Bug,
   HelpCircle,
+  Mail,
   CheckCircle2,
   Clock,
   MessageSquarePlus,
@@ -19,8 +20,10 @@ interface FeedbackModalProps {
   onClose: () => void;
 }
 
+type CombinedCategory = FeedbackCategory | 'contact';
+
 const CATEGORIES: {
-  id: FeedbackCategory;
+  id: CombinedCategory;
   label: string;
   icon: React.FC<{ className?: string }>;
 }[] = [
@@ -28,6 +31,7 @@ const CATEGORIES: {
   { id: 'improvement', label: 'Verbesserung', icon: Wrench },
   { id: 'bug', label: 'Fehler melden', icon: Bug },
   { id: 'question', label: 'Fragen-Idee', icon: HelpCircle },
+  { id: 'contact', label: 'Kontakt / Datenschutz', icon: Mail },
 ];
 
 const CATEGORY_LABEL: Record<FeedbackCategory, string> = {
@@ -38,13 +42,20 @@ const CATEGORY_LABEL: Record<FeedbackCategory, string> = {
 };
 
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({ player, onClose }) => {
-  const [category, setCategory] = useState<FeedbackCategory>('wish');
+  const [category, setCategory] = useState<CombinedCategory>('wish');
   const [message, setMessage] = useState('');
+  const [contactName, setContactName] = useState(player.name);
+  const [replyContact, setReplyContact] = useState(player.email ?? '');
+  const [website, setWebsite] = useState(''); // Unsichtbares Honeypot-Feld gegen Bots
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [items, setItems] = useState<FeedbackItem[]>([]);
   const [loadingList, setLoadingList] = useState(true);
+
+  const isContact = category === 'contact';
+  const maxLength = isContact ? 900 : 1000;
+  const minLength = isContact ? 10 : 3;
 
   useEffect(() => {
     let active = true;
@@ -70,17 +81,30 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ player, onClose })
     setNotice(null);
 
     const trimmed = message.trim();
-    if (trimmed.length < 3) {
-      setError('Bitte schreibe mindestens 3 Zeichen.');
+    if (trimmed.length < minLength) {
+      setError(`Bitte schreibe mindestens ${minLength} Zeichen.`);
       return;
     }
 
     setSubmitting(true);
     try {
-      const created = await api.submitFeedback(player.id, category, trimmed);
-      setItems((prev) => [created, ...prev]);
-      setMessage('');
-      setNotice('Vielen Dank! Deine Idee wurde gespeichert und an den Admin gesendet.');
+      if (isContact) {
+        await api.submitPrivacyInquiry({
+          name: contactName.trim(),
+          reply_contact: replyContact.trim(),
+          message: trimmed,
+          website,
+        });
+        setMessage('');
+        setNotice(
+          'Deine Kontakt-/Datenschutzanfrage wurde sicher und rate-limitiert an den Admin übermittelt. Vielen Dank!'
+        );
+      } else {
+        const created = await api.submitFeedback(player.id, category, trimmed);
+        setItems((prev) => [created, ...prev]);
+        setMessage('');
+        setNotice('Vielen Dank! Deine Idee wurde gespeichert und an den Admin gesendet.');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Einreichung konnte nicht gesendet werden.');
     } finally {
@@ -104,9 +128,11 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ player, onClose })
               <MessageSquarePlus className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-extrabold text-ink">Wunsch &amp; Verbesserung</h2>
+              <h2 className="text-lg font-extrabold text-ink">
+                Kontakt, Wunsch &amp; Verbesserung
+              </h2>
               <p className="text-xs text-ink-muted">
-                Reiche Ideen, neue Kategorien oder gefundene Fehler direkt ein.
+                Ideen, Kategorien, Fehler oder Datenschutzanfragen direkt an den Admin senden.
               </p>
             </div>
           </div>
@@ -123,22 +149,31 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ player, onClose })
         {/* Form */}
         <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
           <div>
-            <span className="label-text">Art der Einreichung</span>
+            <span className="label-text">Art der Nachricht</span>
             <div className="grid grid-cols-2 gap-2">
               {CATEGORIES.map(({ id, label, icon: Icon }) => {
                 const active = category === id;
+                const isWide = id === 'contact';
                 return (
                   <button
                     key={id}
                     type="button"
-                    onClick={() => setCategory(id)}
+                    onClick={() => {
+                      setCategory(id);
+                      setError(null);
+                      setNotice(null);
+                    }}
                     className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
+                      isWide ? 'col-span-2' : ''
+                    } ${
                       active
                         ? 'border-brand bg-surface text-brand-dark'
                         : 'border-borderline bg-white text-ink-muted hover:bg-surface/50'
                     }`}
                   >
-                    <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-brand' : 'text-ink-subtle'}`} />
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${active ? 'text-brand' : 'text-ink-subtle'}`}
+                    />
                     <span>{label}</span>
                   </button>
                 );
@@ -146,26 +181,80 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ player, onClose })
             </div>
           </div>
 
+          {isContact && (
+            <>
+              {/* Unsichtbares Honeypot-Feld gegen Bots */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="feedback-website">Website</label>
+                <input
+                  id="feedback-website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                />
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-ink-muted dark:border-slate-700/70 dark:bg-slate-900/40">
+                <strong>Limitierungen:</strong> Max. 3 Anfragen pro 60 Minuten (pro IP-Hash) ·
+                Nachricht 10–900 Zeichen · Name (max. 60) &amp; Antwort-E-Mail (max. 120) optional ·
+                keine E-Mail-Adresse im Quelltext.
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  maxLength={60}
+                  value={contactName}
+                  onChange={(e) => setContactName(e.target.value)}
+                  placeholder="Name (optional)"
+                  className="input-field py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={replyContact}
+                  onChange={(e) => setReplyContact(e.target.value)}
+                  placeholder="E-Mail für Antwort (optional)"
+                  className="input-field py-2 text-xs"
+                />
+              </div>
+            </>
+          )}
+
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <label htmlFor="feedback-message" className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+              <label
+                htmlFor="feedback-message"
+                className="text-xs font-semibold uppercase tracking-wide text-ink-subtle"
+              >
                 Deine Nachricht
               </label>
               <span className="text-[11px] tabular-nums text-ink-subtle">
-                {message.length}/1000
+                {message.trim().length}/{maxLength} (mind. {minLength})
               </span>
             </div>
             <textarea
               id="feedback-message"
               required
-              minLength={3}
-              maxLength={1000}
+              minLength={minLength}
+              maxLength={maxLength}
               rows={4}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="z. B. Ich wünsche mir eine Kategorie zu Filmen aus den 80ern oder…"
+              placeholder={
+                isContact
+                  ? 'Deine Frage oder dein Anliegen (z. B. zum Datenschutz) …'
+                  : 'z. B. Ich wünsche mir eine Kategorie zu Filmen aus den 80ern oder…'
+              }
               className="input-field resize-none"
             />
+            {!isContact && (
+              <p className="mt-1 text-[11px] text-ink-subtle">
+                Limitierung: 3–1.000 Zeichen · Antworten des Admins erscheinen unten im Verlauf.
+              </p>
+            )}
           </div>
 
           {error && (
@@ -183,7 +272,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ player, onClose })
 
           <button type="submit" disabled={submitting} className="btn-primary w-full">
             <Send className="h-4 w-4" />
-            <span>{submitting ? 'Wird gesendet…' : 'Einreichung absenden'}</span>
+            <span>
+              {submitting
+                ? 'Wird gesendet…'
+                : isContact
+                  ? 'Anfrage absenden'
+                  : 'Einreichung absenden'}
+            </span>
           </button>
         </form>
 

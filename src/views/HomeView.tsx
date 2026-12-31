@@ -19,7 +19,6 @@ import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { isKidsTopic, isSpecialTopic } from '../components/TopicPicker';
-import { ContactInquiryForm } from '../components/ContactInquiryForm';
 import type {
   DailyChallengeStatus,
   Duel,
@@ -523,23 +522,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <MessageSquarePlus className="h-4 w-4" />
             </div>
             <div>
-              <div className="text-sm font-bold text-ink">Wunsch oder Verbesserung?</div>
+              <div className="text-sm font-bold text-ink">
+                Kontakt, Wunsch &amp; Verbesserung
+              </div>
               <div className="text-xs text-ink-muted">
-                Schreib uns deine Idee, neue Kategorie oder einen Fehler.
+                Ideen, Kategorien, Fehler oder Datenschutzanfragen senden.
+              </div>
+              <div className="mt-0.5 text-[11px] text-ink-subtle">
+                Kontakt: max. 3 Anfragen / 60 Min. · 10–900 Zeichen · Spam-geschützt
               </div>
             </div>
           </div>
           <ArrowRight className="h-4 w-4 shrink-0 text-ink-subtle" />
         </button>
       )}
-
-      <ContactInquiryForm
-        defaultOpen={false}
-        idPrefix="home"
-        title="Kontaktformular"
-        description="Fragen, Hinweise oder Datenschutzanliegen direkt und spam-geschützt an den Betreiber senden (keine E-Mail im Quelltext)."
-        className="shadow-sm"
-      />
     </div>
   );
 };
