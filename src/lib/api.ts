@@ -25,7 +25,7 @@ import type {
   ImportQuestionDraft,
   InviteInfo,
   LeaderboardEntry,
-  LeaderboardPeriod,
+  LeaderboardRpcPeriod,
   OpenChallengeItem,
   OptInUser,
   PlayerProfile,
@@ -488,7 +488,7 @@ export const api = {
     };
   },
 
-  async getLeaderboard(period: LeaderboardPeriod, allSeasons = false): Promise<LeaderboardEntry[]> {
+  async getLeaderboard(period: LeaderboardRpcPeriod, allSeasons = false): Promise<LeaderboardEntry[]> {
     const { data, error } = await getSupabaseClient().rpc('get_leaderboard', {
       p_period: period,
       p_all_seasons: allSeasons,

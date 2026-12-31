@@ -8,24 +8,75 @@ import { SendHeartModal } from '../components/SendHeartModal';
 import { HeadToHeadModal } from '../components/HeadToHeadModal';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { useAvatars } from '../lib/avatarStore';
-import type { LeaderboardEntry, LeaderboardPeriod, PlayerProfile, SeasonInfo } from '../types';
+import type {
+  LeaderboardEntry,
+  LeaderboardPeriod,
+  LeaderboardRpcPeriod,
+  PlayerProfile,
+  SeasonInfo,
+} from '../types';
 
 interface LeaderboardViewProps {
   player: PlayerProfile;
 }
 
-const PERIOD_TABS: { id: LeaderboardPeriod; label: string; hint: string }[] = [
-  { id: 'daily', label: 'Tag', hint: 'Aktueller Kalendertag (Europe/Berlin)' },
-  { id: 'weekly', label: 'Woche', hint: 'Aktuelle Kalenderwoche (Mo 00:00 – So 23:59)' },
-  { id: 'monthly', label: 'Monat', hint: 'Aktueller Kalendermonat' },
-  { id: 'yearly', label: 'Jahr', hint: 'Aktuelles Kalenderjahr' },
-  { id: 'all_time', label: 'Gesamt', hint: 'Gesamter Zeitraum' },
+const PERIOD_TABS: { id: LeaderboardPeriod; label: string }[] = [
+  { id: 'daily', label: 'Tag' },
+  { id: 'weekly', label: 'Woche' },
+  { id: 'monthly', label: 'Monat' },
+  { id: 'yearly', label: 'Jahr' },
+  { id: 'all_time', label: 'Gesamt' },
 ];
+
+const getBerlinPeriodLabels = (now = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Berlin',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+
+  const year = Number(parts.find((p) => p.type === 'year')?.value ?? now.getUTCFullYear());
+  const month = Number(parts.find((p) => p.type === 'month')?.value ?? now.getUTCMonth() + 1);
+  const day = Number(parts.find((p) => p.type === 'day')?.value ?? now.getUTCDate());
+
+  const monthFmt = new Intl.DateTimeFormat('de-DE', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const dayMonthFmt = new Intl.DateTimeFormat('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'UTC',
+  });
+  const fullDateFmt = new Intl.DateTimeFormat('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+  const todayUtc = new Date(Date.UTC(year, month - 1, day));
+  const isoDay = todayUtc.getUTCDay() === 0 ? 7 : todayUtc.getUTCDay();
+  const weekStart = new Date(Date.UTC(year, month - 1, day - (isoDay - 1)));
+  const weekEnd = new Date(Date.UTC(year, month - 1, day + (7 - isoDay)));
+
+  return {
+    todayLabel: fullDateFmt.format(todayUtc),
+    weekRangeLabel: `${dayMonthFmt.format(weekStart)} – ${fullDateFmt.format(weekEnd)}`,
+    currentMonthLabel: monthFmt.format(new Date(Date.UTC(year, month - 1, 1))),
+    prevMonthLabel: monthFmt.format(new Date(Date.UTC(year, month - 2, 1))),
+    currentYearLabel: String(year),
+    prevYearLabel: String(year - 1),
+  };
+};
 
 export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
   const navigate = useNavigate();
   const { getAvatarKey } = useAvatars();
   const [period, setPeriod] = useState<LeaderboardPeriod>('monthly');
+  const [showPreviousPeriod, setShowPreviousPeriod] = useState(false);
   const [allSeasons, setAllSeasons] = useState(false);
   const [seasonInfo, setSeasonInfo] = useState<SeasonInfo | null>(null);
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
@@ -34,12 +85,22 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
   const [heartTarget, setHeartTarget] = useState<{ id: string; name: string } | null>(null);
   const [h2hTarget, setH2hTarget] = useState<{ id: string; name: string } | null>(null);
 
-  const loadBoard = async (targetPeriod: LeaderboardPeriod, includeAllSeasons: boolean) => {
+  const loadBoard = async (
+    targetPeriod: LeaderboardPeriod,
+    includePrevious: boolean,
+    includeAllSeasons: boolean
+  ) => {
     setLoading(true);
     setError(null);
+    const rpcPeriod: LeaderboardRpcPeriod =
+      includePrevious && targetPeriod === 'monthly'
+        ? 'prev_monthly'
+        : includePrevious && targetPeriod === 'yearly'
+        ? 'prev_yearly'
+        : targetPeriod;
     try {
       const [data, season] = await Promise.all([
-        api.getLeaderboard(targetPeriod, includeAllSeasons),
+        api.getLeaderboard(rpcPeriod, includeAllSeasons),
         api.getSeasonInfo().catch(() => null),
       ]);
       setEntries(data);
@@ -52,10 +113,26 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
   };
 
   useEffect(() => {
-    void loadBoard(period, allSeasons);
-  }, [period, allSeasons]);
+    void loadBoard(period, showPreviousPeriod, allSeasons);
+  }, [period, showPreviousPeriod, allSeasons]);
 
-  const activeTab = PERIOD_TABS.find((t) => t.id === period)!;
+  const labels = getBerlinPeriodLabels();
+  const activeHint = (() => {
+    switch (period) {
+      case 'daily':
+        return `Heute, ${labels.todayLabel} (Europe/Berlin)`;
+      case 'weekly':
+        return `Kalenderwoche (${labels.weekRangeLabel})`;
+      case 'monthly':
+        return showPreviousPeriod ? labels.prevMonthLabel : labels.currentMonthLabel;
+      case 'yearly':
+        return `Jahr ${showPreviousPeriod ? labels.prevYearLabel : labels.currentYearLabel}`;
+      default:
+        return 'Gesamter Zeitraum';
+    }
+  })();
+
+  const hasPreviousToggle = period === 'monthly' || period === 'yearly';
   const hasActiveSeason = Boolean(seasonInfo?.season_started_at);
   const seasonStartFormatted = seasonInfo?.season_started_at
     ? new Date(seasonInfo.season_started_at).toLocaleDateString('de-DE', {
@@ -72,15 +149,15 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
           <h1 className="text-xl font-extrabold text-ink">Highscores</h1>
           <p className="truncate text-xs text-ink-muted">
             {allSeasons
-              ? `Ewige Bestenliste • ${activeTab.hint}`
+              ? `Ewige Bestenliste • ${activeHint}`
               : hasActiveSeason
-              ? `${seasonInfo?.season_name || 'Aktuelle Saison'} • ${activeTab.hint}`
-              : activeTab.hint}
+              ? `${seasonInfo?.season_name || 'Aktuelle Saison'} • ${activeHint}`
+              : activeHint}
           </p>
         </div>
         <button
           type="button"
-          onClick={() => void loadBoard(period, allSeasons)}
+          onClick={() => void loadBoard(period, showPreviousPeriod, allSeasons)}
           className="btn-secondary shrink-0 px-3 py-2 text-xs"
           disabled={loading}
           aria-label="Aktualisieren"
@@ -96,7 +173,10 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
           <button
             key={tab.id}
             type="button"
-            onClick={() => setPeriod(tab.id)}
+            onClick={() => {
+              setPeriod(tab.id);
+              setShowPreviousPeriod(false);
+            }}
             className={`rounded-lg px-1 py-2 text-center text-xs font-semibold transition-colors sm:px-3 ${
               period === tab.id
                 ? 'bg-brand text-white shadow-sm'
@@ -107,6 +187,34 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
           </button>
         ))}
       </div>
+
+      {/* Sub-Toggle for previous / current month or year */}
+      {hasPreviousToggle && (
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1">
+          <button
+            type="button"
+            onClick={() => setShowPreviousPeriod(true)}
+            className={`rounded-lg px-2 py-1.5 text-center text-xs font-semibold transition-colors ${
+              showPreviousPeriod
+                ? 'bg-brand text-white shadow-sm'
+                : 'text-ink-muted hover:bg-white/60 hover:text-ink'
+            }`}
+          >
+            {period === 'monthly' ? labels.prevMonthLabel : `Jahr ${labels.prevYearLabel}`}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPreviousPeriod(false)}
+            className={`rounded-lg px-2 py-1.5 text-center text-xs font-semibold transition-colors ${
+              !showPreviousPeriod
+                ? 'bg-brand text-white shadow-sm'
+                : 'text-ink-muted hover:bg-white/60 hover:text-ink'
+            }`}
+          >
+            {period === 'monthly' ? labels.currentMonthLabel : `Jahr ${labels.currentYearLabel}`}
+          </button>
+        </div>
+      )}
 
       {/* Season Info Banner & Hall-of-Fame Toggle */}
       {hasActiveSeason && (
@@ -154,8 +262,25 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
           <div className="p-10 text-center">
             <Trophy className="mx-auto mb-2 h-8 w-8 text-slate-300" />
             <p className="text-sm font-medium text-ink-muted">
-              Für diesen Zeitraum liegen noch keine Ergebnisse vor.
+              {period === 'daily'
+                ? `Für heute (${labels.todayLabel}) liegen noch keine Ergebnisse vor.`
+                : period === 'monthly'
+                ? `Für ${showPreviousPeriod ? labels.prevMonthLabel : labels.currentMonthLabel} liegen noch keine Ergebnisse vor.`
+                : period === 'yearly'
+                ? `Für ${showPreviousPeriod ? labels.prevYearLabel : labels.currentYearLabel} liegen noch keine Ergebnisse vor.`
+                : 'Für diesen Zeitraum liegen noch keine Ergebnisse vor.'}
             </p>
+            {hasPreviousToggle && !showPreviousPeriod && (
+              <button
+                type="button"
+                onClick={() => setShowPreviousPeriod(true)}
+                className="btn-secondary mt-4 px-3.5 py-2 text-xs"
+              >
+                {period === 'monthly'
+                  ? `${labels.prevMonthLabel} ansehen`
+                  : `${labels.prevYearLabel} ansehen`}
+              </button>
+            )}
           </div>
         ) : (
           <table className="w-full table-fixed text-left text-xs sm:table-auto sm:text-sm">
@@ -313,7 +438,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
           recipientId={heartTarget.id}
           recipientName={heartTarget.name}
           onClose={() => setHeartTarget(null)}
-          onSent={() => void loadBoard(period, allSeasons)}
+          onSent={() => void loadBoard(period, showPreviousPeriod, allSeasons)}
         />
       )}
     </div>

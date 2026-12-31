@@ -2,6 +2,7 @@ export type DifficultyKey = 'easy' | 'medium' | 'hard';
 export type AnswerOption = 'A' | 'B' | 'C' | 'D';
 export type QuizMode = 'single' | 'mixed' | 'mixed_8';
 export type LeaderboardPeriod = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'all_time';
+export type LeaderboardRpcPeriod = LeaderboardPeriod | 'prev_monthly' | 'prev_yearly';
 
 export interface PlayerProfile {
   id: string;

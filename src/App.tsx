@@ -22,6 +22,7 @@ import { ProfileModal } from './components/ProfileModal';
 import { InviteModal } from './components/InviteModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { HelpModal } from './components/HelpModal';
+import { NewYearCelebration } from './components/NewYearCelebration';
 import { OnboardingView } from './views/OnboardingView';
 import { HomeView } from './views/HomeView';
 import { SoloView } from './views/SoloView';
@@ -267,6 +268,10 @@ export const App: React.FC = () => {
       )}
 
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+
+      {!codeChangedNotice && (
+        <NewYearCelebration playerId={player.id} playerName={player.name} />
+      )}
 
       {codeChangedNotice && (
         <div
