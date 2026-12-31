@@ -190,26 +190,52 @@ export const PollListCard: React.FC<PollListCardProps> = ({
   busyPollId,
   onVote,
 }) => {
+  const hasUnansweredOpen = polls.some((p) => p.is_open && (p.my_votes ?? []).length === 0);
+  const [open, setOpen] = useState<boolean>(hasUnansweredOpen);
+
+  useEffect(() => {
+    if (hasUnansweredOpen) setOpen(true);
+  }, [hasUnansweredOpen]);
+
   if (polls.length === 0) return null;
 
   return (
-    <section className="card space-y-2.5 px-3 py-2.5" aria-label="Umfragen">
-      <div className="flex items-center gap-1.5">
-        <Vote className="h-3.5 w-3.5 text-brand" />
-        <h2 className="text-[11px] font-bold uppercase tracking-wide text-ink">
-          {polls.length === 1 ? 'Umfrage' : `Umfragen (${polls.length})`}
-        </h2>
-      </div>
-      <div className="space-y-2">
-        {polls.map((poll) => (
-          <SinglePollItem
-            key={poll.id}
-            poll={poll}
-            busy={busyPollId === poll.id}
-            onVote={onVote}
-          />
-        ))}
-      </div>
+    <section className="card px-3 py-2.5" aria-label="Umfragen">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex w-full items-center justify-between gap-2 text-left"
+        aria-expanded={open}
+      >
+        <div className="flex items-center gap-1.5">
+          <Vote className="h-3.5 w-3.5 text-brand" />
+          <h2 className="text-[11px] font-bold uppercase tracking-wide text-ink">
+            {polls.length === 1 ? 'Umfrage' : `Umfragen (${polls.length})`}
+          </h2>
+          {hasUnansweredOpen && !open && (
+            <span className="rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-dark">
+              Neu
+            </span>
+          )}
+        </div>
+        {open ? (
+          <ChevronUp className="h-3.5 w-3.5 shrink-0 text-ink-subtle" />
+        ) : (
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-subtle" />
+        )}
+      </button>
+      {open && (
+        <div className="mt-2 space-y-2">
+          {polls.map((poll) => (
+            <SinglePollItem
+              key={poll.id}
+              poll={poll}
+              busy={busyPollId === poll.id}
+              onVote={onVote}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 };
