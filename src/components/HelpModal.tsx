@@ -193,14 +193,6 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                 {APP_CONFIG.speedBonusThresholdSec} Sek. bringt bis zu{' '}
                 <strong>+{APP_CONFIG.maxSpeedBonus} Punkte</strong>.
               </li>
-              <li>
-                <strong>Zeitjoker (+{APP_CONFIG.timeJokerBonusSec} Sek.):</strong> Jeder{' '}
-                <strong>Tagessieger in der Tagesrangliste</strong> (bei Gleichstand alle
-                Erstplatzierten) erhält automatisch 1 Zeitjoker (max.{' '}
-                <strong>{APP_CONFIG.maxTimeJokers}</strong>). Einmalig pro Frage in{' '}
-                <strong>Solo, Duell &amp; Tageschallenge</strong> einsetzbar – der Speed-Bonus
-                bleibt erhalten. Deinen Vorrat findest du im <strong>Spielerprofil</strong>.
-              </li>
             </ul>
             <p className="mt-2 flex items-start gap-2">
               <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
@@ -214,6 +206,28 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                 Speicherung auf dem Server).
               </span>
             </p>
+          </section>
+
+          {/* Belohnungen & Joker */}
+          <section className="rounded-xl border border-teal-200 bg-teal-50/70 p-3.5 dark:border-teal-500/40 dark:bg-teal-950/35">
+            <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-teal-900 dark:text-teal-200">
+              <Trophy className="h-4 w-4 text-brand" />
+              <span>Belohnungen</span>
+            </h3>
+            <ul className="space-y-1.5">
+              <li className="flex items-start gap-2">
+                <Timer className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+                <span>
+                  <strong>Zeitjoker (+{APP_CONFIG.timeJokerBonusSec} Sek.):</strong> Jeder{' '}
+                  <strong>Tagessieger in der Tagesrangliste</strong> (bei Gleichstand alle
+                  Erstplatzierten) erhält automatisch 1 Zeitjoker (max.{' '}
+                  <strong>{APP_CONFIG.maxTimeJokers}</strong>). Einmalig pro Frage in{' '}
+                  <strong>Solo, Duell &amp; Tageschallenge</strong> einsetzbar – der Speed-Bonus
+                  bleibt erhalten. Deinen Vorrat findest du im <strong>Spielerprofil</strong> unter{' '}
+                  <strong>„Joker“</strong>.
+                </span>
+              </li>
+            </ul>
           </section>
 
           {/* Extras */}

@@ -717,19 +717,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     {timeJokerInfo?.time_jokers ?? 0} / {timeJokerInfo?.max_jokers ?? 10}
                   </span>
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-teal-900/80 dark:text-teal-100/80">
-                  Für jeden <strong>Tagessieg in der Tagesrangliste</strong> (bei Gleichstand für
-                  alle Erstplatzierten) erhältst du automatisch 1 Zeitjoker (max. 10). Einmalig pro
-                  Frage in Solo, Duell &amp; Tageschallenge einsetzbar – der Speed-Bonus bleibt
-                  erhalten.
-                  {timeJokerInfo && timeJokerInfo.total_daily_wins > 0 && (
-                    <>
-                      {' '}
-                      Bisherige Tagessiege:{' '}
-                      <strong className="tabular-nums">{timeJokerInfo.total_daily_wins}</strong>.
-                    </>
-                  )}
-                </p>
+                {timeJokerInfo && timeJokerInfo.total_daily_wins > 0 && (
+                  <p className="mt-1 text-[11px] text-teal-900/75 dark:text-teal-100/75">
+                    Tagessiege:{' '}
+                    <strong className="tabular-nums">{timeJokerInfo.total_daily_wins}</strong>
+                  </p>
+                )}
               </div>
             </div>
           )}

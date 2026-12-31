@@ -537,13 +537,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </Link>
         </div>
 
-        <div className="mb-2.5 flex items-center gap-1.5 rounded-xl border border-teal-200/80 bg-teal-50/70 px-3 py-1.5 text-[11px] font-medium text-teal-900 dark:border-teal-500/35 dark:bg-teal-950/35 dark:text-teal-200">
-          <Timer className="h-3.5 w-3.5 shrink-0 text-brand" />
-          <span>
-            Der Tagessieger erhält <strong>1 Zeitjoker (+{APP_CONFIG.timeJokerBonusSec} Sek.)</strong> – bei Gleichstand alle Erstplatzierten (max. {APP_CONFIG.maxTimeJokers}).
-          </span>
-        </div>
-
         {loading ? (
           <p className="py-4 text-center text-sm text-ink-subtle">Lade Highscores…</p>
         ) : dailyTop.length === 0 ? (

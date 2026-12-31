@@ -66,7 +66,6 @@ Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die
   - 🟡 **Mittel:** 20 Punkte
   - 🔴 **Schwer:** 30 Punkte
 - **Speed-Bonus:** Bei Antwort innerhalb von **10 Sekunden** gibt es bis zu **+5 Extrapunkte**.
-- **⏱️ Zeitjoker (+20 Sekunden):** Jeder **Tagessieger in der Tagesrangliste** (bei Gleichstand alle Erstplatzierten) erhält automatisch **1 Zeitjoker** (max. **10 Joker** sammelbar). Du kannst ihn einmalig pro Frage in **Solo, Duell & Tägliche Challenge** einsetzen – der Zeitjoker ist danach verbraucht, der **Speed-Bonus bleibt erhalten**. Deinen Vorrat siehst du jederzeit im **Spielerprofil**.
 - **Themen-Multiplikator:** Einzelthema `1.0×`, Mix aus 10 `1.2×`, Alle Standardthemen / Tägliche Challenge `1.5×`.
 - **Anti-Wiederholung:** Du bekommst möglichst Fragen, die du noch nicht gespielt hast.
 - **Fragen-Review & PDF-Export:** Direkt nach jeder Solo-Runde und Täglichen Challenge kannst du das **Fragen-Review** aufklappen (Fragetext, deine Antwort falls falsch, richtige Lösung & kurze Erklärung) und über **„Als PDF speichern“** direkt herunterladen.
@@ -74,7 +73,13 @@ Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die
 
 ---
 
-## 4. Dein Spielerprofil, Highscore, Herzen & Extras
+## 4. Belohnungen
+
+- **⏱️ Zeitjoker (+20 Sekunden):** Jeder **Tagessieger in der Tagesrangliste** (bei Gleichstand alle Erstplatzierten) erhält automatisch **1 Zeitjoker** (max. **10 Joker** sammelbar). Du kannst ihn einmalig pro Frage in **Solo, Duell & Tägliche Challenge** einsetzen – der Zeitjoker ist danach verbraucht, der **Speed-Bonus bleibt erhalten**. Deinen Vorrat siehst du jederzeit im **Spielerprofil** unter **„Joker“**.
+
+---
+
+## 5. Dein Spielerprofil, Highscore, Herzen & Extras
 
 - **📊 DEINE STATISTIK (im Profil aufklappbar):**
   - **Mixed-Streak (Solo):** Aktuell, Bestwert, 5er-Streaks
