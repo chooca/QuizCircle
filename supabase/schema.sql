@@ -4791,7 +4791,7 @@ BEGIN
       AND se.mode IN ('single', 'mixed', 'mixed_8', 'daily')
       AND se.topic_id IS NOT NULL
     GROUP BY t.id, t.name
-    ORDER BY answered DESC, accuracy DESC, lower(topic_name) ASC
+    ORDER BY answered DESC, accuracy DESC, lower(t.name) ASC
     LIMIT 3
   )
   SELECT coalesce(jsonb_agg(jsonb_build_object(
