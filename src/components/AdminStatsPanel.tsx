@@ -421,11 +421,11 @@ export const AdminStatsPanel: React.FC<AdminStatsPanelProps> = ({
 
       {/* Mode Breakdown */}
       <section className="card space-y-3 p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h3 className="text-xs font-bold uppercase tracking-wide text-ink">
             Verteilung nach Spielmodus
           </h3>
-          <span className="text-[11px] tabular-nums text-ink-subtle">
+          <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-ink-subtle">
             {formatGermanNumber(totalModeAnswers)} Antworten gesamt
           </span>
         </div>
@@ -445,21 +445,26 @@ export const AdminStatsPanel: React.FC<AdminStatsPanelProps> = ({
             })}
           </div>
         )}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {modes.map((m) => {
             const pct = totalModeAnswers > 0 ? ((m.value / totalModeAnswers) * 100).toFixed(1) : '0.0';
             return (
-              <div key={m.key} className="flex items-center justify-between rounded-lg border border-borderline px-2.5 py-1.5 text-xs">
-                <span className="flex items-center gap-1.5 text-ink-muted">
-                  <span className={`h-2.5 w-2.5 rounded-full ${m.color}`} />
-                  {m.label}
+              <div
+                key={m.key}
+                className="flex flex-col gap-1 rounded-xl border border-borderline bg-canvas/50 px-3 py-2.5"
+              >
+                <span className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${m.color}`} />
+                  <span className="truncate">{m.label}</span>
                 </span>
-                <span className="font-bold tabular-nums text-ink">
-                  {formatGermanNumber(m.value)}{' '}
-                  <span className="text-[10px] font-normal text-ink-subtle">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-base font-extrabold tabular-nums text-ink">
+                    {formatGermanNumber(m.value)}
+                  </span>
+                  <span className="whitespace-nowrap text-[11px] tabular-nums text-ink-subtle">
                     ({pct.replace('.', ',')} %)
                   </span>
-                </span>
+                </div>
               </div>
             );
           })}
