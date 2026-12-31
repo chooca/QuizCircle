@@ -40,10 +40,13 @@ import {
 import { QuizEngine } from '../components/QuizEngine';
 import { SendHeartModal } from '../components/SendHeartModal';
 import { BotBadge, isBotName } from '../components/BotBadge';
+import { DuelReactionChips } from '../components/DuelReactionChips';
 import type {
   AnswerOption,
   Duel,
   DuelModeKey,
+  DuelReaction,
+  DuelReactionKey,
   DuelRoundAnswer,
   DuelRoundStartPayload,
   PlayerProfile,
@@ -209,6 +212,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
   } | null>(null);
   const [lastRoundAnswers, setLastRoundAnswers] = useState<RecordedAnswer[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [reactionsByDuel, setReactionsByDuel] = useState<Record<string, DuelReaction[]>>({});
+  const [reactingDuelId, setReactingDuelId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -222,6 +227,24 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       setDuels(duelList);
       setPlayers(playerList.filter((p) => p.id !== player.id));
       setTopics(topicList);
+      const finishedIds = duelList
+        .filter((d) => d.status === 'completed' || d.status === 'aborted')
+        .map((d) => d.id);
+      if (finishedIds.length > 0) {
+        void api
+          .getDuelReactionsForUser(player.id, finishedIds)
+          .then((list) => {
+            const grouped: Record<string, DuelReaction[]> = {};
+            for (const item of list) {
+              if (!grouped[item.duel_id]) grouped[item.duel_id] = [];
+              grouped[item.duel_id].push(item);
+            }
+            setReactionsByDuel(grouped);
+          })
+          .catch(() => {});
+      } else {
+        setReactionsByDuel({});
+      }
       const badgeCount = duelList.filter((d) => {
         if (d.status === 'pending' && d.opponent_id === player.id) return true;
         if (d.status === 'active') {
@@ -242,6 +265,22 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const handleDuelReaction = useCallback(
+    async (duelId: string, key: DuelReactionKey) => {
+      setReactingDuelId(duelId);
+      setError(null);
+      try {
+        const updated = await api.setDuelReaction(player.id, duelId, key);
+        setReactionsByDuel((prev) => ({ ...prev, [duelId]: updated }));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Reaktion konnte nicht gespeichert werden.');
+      } finally {
+        setReactingDuelId(null);
+      }
+    },
+    [player.id]
+  );
 
   const refreshDuelsSilent = useCallback(
     async (targetDuelId?: string) => {
@@ -769,6 +808,21 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
               </p>
             )}
           </div>
+
+          {isCompleted && (
+            <div className="mt-4 text-left">
+              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+                Kurz-Reaktion senden
+              </div>
+              <DuelReactionChips
+                duelId={activeDuel.id}
+                currentUserId={player.id}
+                reactions={reactionsByDuel[activeDuel.id] ?? []}
+                busy={reactingDuelId === activeDuel.id}
+                onReact={(id, key) => void handleDuelReaction(id, key)}
+              />
+            </div>
+          )}
 
           <div className="mt-5 text-left">
             <button
@@ -1688,6 +1742,15 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                           : 'Verloren'}
                       </span>
                     </div>
+                    {!opponentDeleted && (
+                      <DuelReactionChips
+                        duelId={duel.id}
+                        currentUserId={player.id}
+                        reactions={reactionsByDuel[duel.id] ?? []}
+                        busy={reactingDuelId === duel.id}
+                        onReact={(id, key) => void handleDuelReaction(id, key)}
+                      />
+                    )}
                   </div>
                 );
               })}

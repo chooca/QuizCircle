@@ -480,3 +480,36 @@ export interface AdminStats {
   top_hearts_received: AdminStatsHeartsPlayer[];
   top_joker_winners: AdminStatsJokerWinner[];
 }
+
+export type DuelReactionKey = 'gg' | 'close' | 'rematch' | 'fairplay' | 'uff' | 'wow';
+
+export interface DuelReaction {
+  duel_id: string;
+  sender_id: string | null;
+  sender_name: string;
+  reaction_key: DuelReactionKey;
+  created_at: string;
+}
+
+export type ActivityFeedKind =
+  | 'duel_completed'
+  | 'daily_completed'
+  | 'joker_won'
+  | 'duel_reaction'
+  | 'new_topic';
+
+export interface ActivityFeedItem {
+  id: string;
+  kind: ActivityFeedKind;
+  created_at: string;
+  actor_name: string;
+  target_name: string | null;
+  winner_name: string | null;
+  loser_name: string | null;
+  score_a: number | null;
+  score_b: number | null;
+  outcome: string | null;
+  detail: string | null;
+  value_int: number | null;
+}
+

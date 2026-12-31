@@ -1,6 +1,7 @@
 import { getSupabaseClient } from './supabase';
 import { loadStoredPlayer } from './storage';
 import type {
+  ActivityFeedItem,
   AdminQuestion,
   AdminSettings,
   AdminStats,
@@ -11,6 +12,8 @@ import type {
   Duel,
   DuelFullReview,
   DuelModeKey,
+  DuelReaction,
+  DuelReactionKey,
   DuelRoundAnswer,
   DuelRoundStartPayload,
   FeedbackCategory,
@@ -1041,5 +1044,45 @@ export const api = {
     });
     if (error) handleError(error, 'Herzen konnten nicht als gelesen markiert werden.');
     return Number(data ?? 0);
+  },
+
+  // --- 💬 Aktivitätsfeed & Duell-Reaktionen ---
+  async getActivityFeed(userId: string, limit = 10): Promise<ActivityFeedItem[]> {
+    const { data, error } = await getSupabaseClient().rpc('get_activity_feed', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_limit: limit,
+    });
+    if (error) handleError(error, 'Aktivitätsfeed konnte nicht geladen werden.');
+    return (data ?? []) as ActivityFeedItem[];
+  },
+
+  async getDuelReactionsForUser(
+    userId: string,
+    duelIds: string[]
+  ): Promise<DuelReaction[]> {
+    if (duelIds.length === 0) return [];
+    const { data, error } = await getSupabaseClient().rpc('get_duel_reactions_for_user', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_duel_ids: duelIds,
+    });
+    if (error) handleError(error, 'Reaktionen konnten nicht geladen werden.');
+    return (data ?? []) as DuelReaction[];
+  },
+
+  async setDuelReaction(
+    userId: string,
+    duelId: string,
+    reactionKey: DuelReactionKey | ''
+  ): Promise<DuelReaction[]> {
+    const { data, error } = await getSupabaseClient().rpc('set_duel_reaction', {
+      p_user_id: userId,
+      p_duel_id: duelId,
+      p_reaction_key: reactionKey,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Reaktion konnte nicht gespeichert werden.');
+    return (data ?? []) as DuelReaction[];
   },
 };

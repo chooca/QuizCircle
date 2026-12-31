@@ -20,7 +20,9 @@ import { api } from '../lib/api';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { isKidsTopic, isSpecialTopic } from '../components/TopicPicker';
 import { BotBadge, isBotName } from '../components/BotBadge';
+import { ActivityFeedCard } from '../components/ActivityFeedCard';
 import type {
+  ActivityFeedItem,
   DailyChallengeStatus,
   Duel,
   HeartsSummary,
@@ -48,23 +50,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [dailyTop, setDailyTop] = useState<LeaderboardEntry[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [dailyStatus, setDailyStatus] = useState<DailyChallengeStatus | null>(null);
+  const [feedItems, setFeedItems] = useState<ActivityFeedItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     const load = async () => {
       try {
-        const [duelList, board, topicList, daily] = await Promise.all([
+        const [duelList, board, topicList, daily, feed] = await Promise.all([
           api.listUserDuels(player.id),
           api.getLeaderboard('daily'),
           api.getTopics().catch(() => null),
           api.getDailyChallengeStatus(player.id).catch(() => null),
+          api.getActivityFeed(player.id, 10).catch(() => []),
         ]);
         if (!active) return;
         setDuels(duelList);
         setDailyTop(board.slice(0, 3));
         if (topicList) setTopics(topicList);
         if (daily) setDailyStatus(daily);
+        setFeedItems(feed);
         const turns = duelList.filter((d) => {
           if (d.status === 'pending' && d.opponent_id === player.id) return true;
           if (d.status === 'active') {
@@ -144,6 +149,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
           Bereit für eine schnelle Solo-Runde oder ein neues Duell?
         </p>
       </div>
+
+      {/* Mini-Aktivitätsfeed */}
+      <ActivityFeedCard items={feedItems} loading={loading} />
 
       {/* Unread Hearts Notification */}
       {unreadHeartsCount > 0 && latestUnreadHeart && (
