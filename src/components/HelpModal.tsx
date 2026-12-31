@@ -236,8 +236,8 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                 <span>
                   <strong>Mini-Aktivitätsfeed („Gerade in der Runde“):</strong> Aufklappbar auf der
                   Startseite (letzte <strong>10 Aktivitäten</strong> der Gruppe). Im{' '}
-                  <strong>Spielerprofil</strong> kannst du selbst an- oder abschalten, ob deine
-                  Aktivitäten dort angezeigt werden.
+                  <strong>Spielerprofil</strong> kannst du für jede Aktivitätsart einzeln an- oder
+                  abschalten, ob sie dort angezeigt wird.
                 </span>
               </li>
               <li className="flex items-start gap-2">

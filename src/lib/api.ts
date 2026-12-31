@@ -1108,6 +1108,28 @@ export const api = {
     return data !== false;
   },
 
+  async getMyActivityFeedKinds(userId: string): Promise<ActivityFeedKind[]> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_activity_feed_kinds', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Aktivitätsfeed-Einstellungen konnten nicht geladen werden.');
+    return (data ?? []) as ActivityFeedKind[];
+  },
+
+  async updateActivityFeedKinds(
+    userId: string,
+    kinds: ActivityFeedKind[]
+  ): Promise<ActivityFeedKind[]> {
+    const { data, error } = await getSupabaseClient().rpc('update_activity_feed_kinds', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_kinds: kinds,
+    });
+    if (error) handleError(error, 'Aktivitätsfeed-Einstellungen konnten nicht gespeichert werden.');
+    return (data ?? []) as ActivityFeedKind[];
+  },
+
   async adminGetActivityFeedConfig(password: string): Promise<ActivityFeedKind[]> {
     const { data, error } = await getSupabaseClient().rpc('admin_get_activity_feed_config', {
       p_admin_password: password,

@@ -83,7 +83,7 @@ Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die
   - **Antworten:** Schnellste richtige Antwort & Durchschnittszeit
   - **Themen – Stärken & Schwächen:** Top 3 Kategorien & Ausbaubedarf
   - **Tägliche Challenge:** Teilnahmen, 3er-Serien, Richtige & aktueller Streak
-- **📰 Mini-Aktivitätsfeed („Gerade in der Runde“):** Auf der Startseite (zu- und aufklappbar) siehst du die letzten **10 Aktivitäten** der Gruppe (z. B. beendete Duelle, Tageschallenges, Zeitjoker-Gewinne, Reaktionen oder neue Themen). Im **Spielerprofil** kannst du jederzeit selbst ein- oder ausschalten, ob deine eigenen Aktivitäten im Feed angezeigt werden.
+- **📰 Mini-Aktivitätsfeed („Gerade in der Runde“):** Auf der Startseite (zu- und aufklappbar) siehst du die letzten **10 Aktivitäten** der Gruppe (z. B. beendete Duelle, Tageschallenges, Zeitjoker-Gewinne, Reaktionen oder neue Themen). Im **Spielerprofil** kannst du für jede Aktivitätsart einzeln ein- oder ausschalten, ob sie im Feed angezeigt wird.
 - **🗳️ Umfragen:** Auf der Startseite erscheinen (zu- und aufklappbar) gelegentlich **Umfragen** für die Gruppe (z. B. zu neuen Features oder Live-Quiz-Themen). Je nach Umfrage gilt **Einfach- oder Mehrfachauswahl**; solange sie offen ist, kannst du deine Stimme jederzeit ändern oder zurücknehmen.
 - **Highscore:** Zeigt die besten Spieler für **Tag, Woche, Monat, Jahr** und **Gesamt** (inkl. Saison-System / „Ewige Bestenliste“).
 - **❤️ Herzen:** Du kannst anderen Spielern als Anerkennung ein Herz (mit kurzer Nachricht) senden – z. B. in der Highscore-Liste oder nach einem Duell. Deine erhaltenen Herzen findest du aufklappbar im **Spielerprofil**.

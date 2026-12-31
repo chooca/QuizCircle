@@ -4,7 +4,17 @@ import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
 import { BotBadge, isBotName } from './BotBadge';
-import type { DailyChallengeStats, DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, StreakInfo, TimeJokerInfo } from '../types';
+import type { ActivityFeedKind, DailyChallengeStats, DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, StreakInfo, TimeJokerInfo } from '../types';
+
+const PLAYER_ACTIVITY_FEED_KINDS: {
+  key: ActivityFeedKind;
+  label: string;
+}[] = [
+  { key: 'duel_completed', label: 'Abgeschlossene Duelle' },
+  { key: 'daily_completed', label: 'Gelöste Tageschallenges' },
+  { key: 'joker_won', label: 'Tagessieger & Zeitjoker' },
+  { key: 'duel_reaction', label: 'Duell-Reaktionen' },
+];
 
 function formatSeconds(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || Number.isNaN(ms)) return '–';
@@ -41,7 +51,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [insights, setInsights] = useState<PlayerProfileInsights | null>(null);
   const [dailyStats, setDailyStats] = useState<DailyChallengeStats | null>(null);
   const [timeJokerInfo, setTimeJokerInfo] = useState<TimeJokerInfo | null>(null);
-  const [showInFeed, setShowInFeed] = useState<boolean>(true);
+  const [feedKinds, setFeedKinds] = useState<ActivityFeedKind[]>(
+    PLAYER_ACTIVITY_FEED_KINDS.map((k) => k.key)
+  );
   const [savingFeedVis, setSavingFeedVis] = useState<boolean>(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [heartsOpen, setHeartsOpen] = useState(false);
@@ -50,7 +62,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     let active = true;
     const syncProfileData = async () => {
       try {
-        const [fresh, streak, stats, diffStats, profInsights, dcStats, jokerInfo, feedVis] = await Promise.all([
+        const [fresh, streak, stats, diffStats, profInsights, dcStats, jokerInfo, myFeedKinds] = await Promise.all([
           api.getMyHearts(player.id),
           api.getMyStreak(player.id).catch(() => null),
           api.getMyDuelStats(player.id).catch(() => null),
@@ -58,7 +70,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           api.getMyProfileInsights(player.id).catch(() => null),
           api.getMyDailyChallengeStats(player.id).catch(() => null),
           api.getMyTimeJokers(player.id).catch(() => null),
-          api.getMyActivityFeedVisibility(player.id).catch(() => null),
+          api.getMyActivityFeedKinds(player.id).catch(() => null),
         ]);
         if (!active) return;
         if (streak) setStreakInfo(streak);
@@ -67,7 +79,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         if (profInsights) setInsights(profInsights);
         if (dcStats) setDailyStats(dcStats);
         if (jokerInfo) setTimeJokerInfo(jokerInfo);
-        if (feedVis !== null) setShowInFeed(feedVis);
+        if (myFeedKinds !== null) setFeedKinds(myFeedKinds);
         setLocalHearts(fresh);
         if (fresh.unread_count > 0) {
           await api.markHeartsRead(player.id);
@@ -108,19 +120,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
-  const handleToggleFeedVisibility = async () => {
-    const next = !showInFeed;
+  const handleToggleFeedKind = async (kind: ActivityFeedKind) => {
+    const next = feedKinds.includes(kind)
+      ? feedKinds.filter((k) => k !== kind)
+      : [...feedKinds, kind];
     setSavingFeedVis(true);
     setError(null);
     setSavedNotice(null);
     try {
-      const saved = await api.updateActivityFeedVisibility(player.id, next);
-      setShowInFeed(saved);
-      setSavedNotice(
-        saved
-          ? 'Deine Aktivitäten werden im Aktivitätsfeed angezeigt.'
-          : 'Deine Aktivitäten sind im Aktivitätsfeed ausgeblendet.'
-      );
+      const saved = await api.updateActivityFeedKinds(player.id, next);
+      setFeedKinds(saved);
+      setSavedNotice('Aktivitätsfeed-Einstellungen gespeichert.');
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Einstellung konnte nicht gespeichert werden.'
@@ -493,42 +503,50 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           )}
         </div>
 
-        {/* Aktivitätsfeed-Sichtbarkeit */}
+        {/* Aktivitätsfeed-Sichtbarkeit je Art */}
         <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700/70 dark:bg-slate-900/40">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
-                <Activity className="h-3.5 w-3.5 text-brand" />
-                <span>Aktivitätsfeed</span>
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                Zeige meine Duelle, Tageschallenges, Zeitjoker und Reaktionen unter{' '}
-                <strong>„Gerade in der Runde“</strong> auf der Startseite.
-              </p>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+              <Activity className="h-3.5 w-3.5 text-brand" />
+              <span>Aktivitätsfeed</span>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={showInFeed}
-              aria-label="Aktivitäten im Mini-Aktivitätsfeed anzeigen"
-              disabled={savingFeedVis}
-              onClick={() => void handleToggleFeedVisibility()}
-              className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-50 ${
-                showInFeed ? 'bg-brand' : 'bg-slate-300 dark:bg-slate-600'
-              }`}
-            >
-              <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-                  showInFeed ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
-            </button>
-          </div>
-          <div className="mt-1.5 text-[11px] font-semibold text-ink-subtle">
-            Status:{' '}
-            <span className={showInFeed ? 'text-correct' : 'text-ink-muted'}>
-              {showInFeed ? 'Sichtbar' : 'Ausgeblendet'}
+            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold tabular-nums text-ink-muted shadow-sm dark:bg-slate-800 dark:text-slate-200">
+              {feedKinds.length} / {PLAYER_ACTIVITY_FEED_KINDS.length} aktiv
             </span>
+          </div>
+          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+            Wähle einzeln aus, welche deiner Aktivitäten unter{' '}
+            <strong>„Gerade in der Runde“</strong> auf der Startseite erscheinen.
+          </p>
+          <div className="mt-3 space-y-2">
+            {PLAYER_ACTIVITY_FEED_KINDS.map((opt) => {
+              const enabled = feedKinds.includes(opt.key);
+              return (
+                <div
+                  key={opt.key}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-slate-200/80 bg-white px-3 py-2 dark:border-slate-700/70 dark:bg-slate-800/70"
+                >
+                  <span className="text-xs font-semibold text-ink">{opt.label}</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={enabled}
+                    aria-label={`${opt.label} im Aktivitätsfeed anzeigen`}
+                    disabled={savingFeedVis}
+                    onClick={() => void handleToggleFeedKind(opt.key)}
+                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-50 ${
+                      enabled ? 'bg-brand' : 'bg-slate-300 dark:bg-slate-600'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                        enabled ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
 
