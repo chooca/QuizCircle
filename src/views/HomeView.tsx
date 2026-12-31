@@ -372,14 +372,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
         to="/daily"
         className={`group flex items-start gap-3.5 rounded-2xl border p-4 shadow-sm transition-all sm:p-5 ${
           dailyStatus?.completed_today
-            ? 'border-emerald-300/80 bg-gradient-to-br from-emerald-50/90 via-amber-50/45 to-emerald-50/60 hover:border-emerald-400 dark:border-emerald-500/40 dark:from-emerald-950/45 dark:via-amber-950/20 dark:to-emerald-950/35'
-            : 'border-orange-500 bg-gradient-to-br from-amber-300 via-orange-300 to-rose-200 shadow-md shadow-orange-400/40 ring-2 ring-amber-400/60 hover:border-orange-600 hover:shadow-lg hover:shadow-orange-400/50 dark:border-orange-400 dark:from-amber-600/80 dark:via-orange-600/75 dark:to-rose-700/65 dark:shadow-black/40 dark:ring-orange-400/40'
+            ? 'border-amber-400 bg-gradient-to-br from-amber-200 via-orange-200 to-amber-100 shadow-md shadow-amber-300/35 ring-1 ring-amber-400/50 hover:border-orange-500 hover:shadow-lg dark:border-amber-400/80 dark:from-amber-600/65 dark:via-orange-600/55 dark:to-rose-700/45 dark:shadow-black/40 dark:ring-amber-400/35'
+            : 'border-orange-500 bg-gradient-to-br from-amber-300 via-orange-300 to-rose-200 shadow-md shadow-orange-400/40 ring-2 ring-amber-400/60 hover:border-orange-600 hover:shadow-lg hover:shadow-orange-400/50 dark:border-orange-400 dark:from-amber-600/85 dark:via-orange-600/80 dark:to-rose-700/70 dark:shadow-black/40 dark:ring-orange-400/40'
         }`}
       >
         <div
           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${
             dailyStatus?.completed_today
-              ? 'bg-correct shadow-emerald-500/20'
+              ? 'bg-emerald-500 shadow-md shadow-emerald-600/35'
               : 'bg-gradient-to-br from-orange-500 via-orange-600 to-red-500 shadow-md shadow-orange-600/40'
           }`}
         >
@@ -391,32 +391,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2
-              className={`text-base font-extrabold ${
-                dailyStatus?.completed_today
-                  ? 'text-ink'
-                  : 'text-orange-950 dark:text-white'
-              }`}
-            >
+            <h2 className="text-base font-extrabold text-orange-950 dark:text-white">
               Tägliche Quiz-Challenge
             </h2>
             <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums shadow-sm ${
                 dailyStatus?.completed_today
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
-                  : 'bg-orange-600 text-white shadow-sm dark:bg-amber-300 dark:text-orange-950'
+                  ? 'bg-emerald-600 text-white dark:bg-emerald-400 dark:text-emerald-950'
+                  : 'bg-orange-600 text-white dark:bg-amber-300 dark:text-orange-950'
               }`}
             >
               Tag {dailyStatus?.current_streak ?? 0}/3
             </span>
           </div>
-          <p
-            className={`mt-0.5 text-xs ${
-              dailyStatus?.completed_today
-                ? 'text-ink-muted'
-                : 'font-medium text-orange-950/90 dark:text-amber-50'
-            }`}
-          >
+          <p className="mt-0.5 text-xs font-medium text-orange-950/90 dark:text-amber-50">
             {dailyStatus?.completed_today
               ? `Heute erledigt (${dailyStatus.today_correct ?? 0}/5 richtig • +${formatGermanNumber(
                   (dailyStatus.today_points ?? 0) + (dailyStatus.today_bonus ?? 0)
@@ -424,18 +412,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
               : '5 gleiche Fragen für alle • 1.5× Punkte • +200 Bonus bei 3 Tagen in Folge!'}
           </p>
           {dailyStatus && (
-            <div
-              className={`mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium ${
-                dailyStatus?.completed_today
-                  ? 'text-ink-subtle'
-                  : 'text-orange-950/85 dark:text-amber-100/95'
-              }`}
-            >
-              <Users
-                className={`h-3 w-3 ${
-                  dailyStatus?.completed_today ? 'text-brand' : 'text-red-600 dark:text-amber-200'
-                }`}
-              />
+            <div className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-orange-950/85 dark:text-amber-100/95">
+              <Users className="h-3 w-3 text-red-600 dark:text-amber-200" />
               <span>
                 Schon {dailyStatus.participants_count}{' '}
                 {dailyStatus.participants_count === 1 ? 'Spieler hat' : 'Spieler haben'} heute teilgenommen
@@ -443,13 +421,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           )}
         </div>
-        <ArrowRight
-          className={`mt-3 h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
-            dailyStatus?.completed_today
-              ? 'text-ink-subtle group-hover:text-brand'
-              : 'text-orange-600 group-hover:text-orange-700 dark:text-amber-300'
-          }`}
-        />
+        <ArrowRight className="mt-3 h-4 w-4 shrink-0 text-orange-700 transition-transform group-hover:translate-x-0.5 group-hover:text-orange-900 dark:text-amber-200" />
       </Link>
 
       {/* Primary Mode Cards */}
