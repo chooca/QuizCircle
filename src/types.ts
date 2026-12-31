@@ -381,3 +381,92 @@ export interface UseTimeJokerResult {
   max_jokers: number;
 }
 
+export interface AdminStatsOverview {
+  total_players: number;
+  active_players_7d: number;
+  active_players_24h: number;
+  total_answers: number;
+  total_correct: number;
+  total_duels: number;
+  completed_duels: number;
+  active_duels: number;
+  quci_duels_total: number;
+  daily_challenges_completed: number;
+  total_hearts: number;
+  jokers_in_circulation: number;
+  jokers_used: number;
+}
+
+export interface AdminStatsModeBreakdown {
+  single: number;
+  mixed: number;
+  mixed_8: number;
+  daily: number;
+}
+
+export interface AdminStatsActivePlayer {
+  user_id: string;
+  name: string;
+  total_answers: number;
+  total_points: number;
+  duels_played: number;
+  last_active_at: string | null;
+}
+
+export interface AdminStatsQuciChallenger {
+  user_id: string;
+  name: string;
+  duels_count: number;
+  completed_count: number;
+  wins: number;
+  losses: number;
+  draws: number;
+}
+
+export interface AdminStatsTopic {
+  topic_id: string;
+  topic_name: string;
+  is_special?: boolean;
+  plays_count: number;
+  unique_players: number;
+}
+
+export interface AdminStatsDuelTopic {
+  topic_id: string;
+  topic_name: string;
+  picks_count: number;
+}
+
+export interface AdminStatsAccuracyPlayer {
+  user_id: string;
+  name: string;
+  total_answers: number;
+  correct_answers: number;
+  accuracy_pct: number;
+}
+
+export interface AdminStatsHeartsPlayer {
+  user_id: string;
+  name: string;
+  hearts_count: number;
+}
+
+export interface AdminStatsJokerWinner {
+  user_id: string;
+  name: string;
+  jokers_won: number;
+  current_jokers: number;
+}
+
+export interface AdminStats {
+  generated_at: string;
+  overview: AdminStatsOverview;
+  mode_breakdown: AdminStatsModeBreakdown;
+  top_active_players: AdminStatsActivePlayer[];
+  top_quci_challengers: AdminStatsQuciChallenger[];
+  top_topics: AdminStatsTopic[];
+  top_duel_topics: AdminStatsDuelTopic[];
+  top_accuracy_players: AdminStatsAccuracyPlayer[];
+  top_hearts_received: AdminStatsHeartsPlayer[];
+  top_joker_winners: AdminStatsJokerWinner[];
+}

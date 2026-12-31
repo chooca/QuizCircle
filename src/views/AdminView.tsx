@@ -24,8 +24,10 @@ import {
   CheckCircle2,
   Circle,
   Bot,
+  BarChart3,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { AdminStatsPanel } from '../components/AdminStatsPanel';
 import {
   downloadOptInUsersCsv,
   downloadQuestionsCsvBackup,
@@ -38,6 +40,7 @@ import { DIFFICULTY_META, formatGermanDate, formatGermanNumber } from '../lib/sc
 import type {
   AdminQuestion,
   AdminSettings,
+  AdminStats,
   AdminUser,
   AnswerOption,
   DifficultyKey,
@@ -49,7 +52,7 @@ import type {
   SeasonInfo,
 } from '../types';
 
-type AdminTab = 'questions' | 'import' | 'settings' | 'users' | 'feedback';
+type AdminTab = 'questions' | 'import' | 'settings' | 'users' | 'feedback' | 'stats';
 
 const EMPTY_FORM = {
   id: '' as string,
@@ -72,6 +75,8 @@ export const AdminView: React.FC = () => {
 
   const [tab, setTab] = useState<AdminTab>('questions');
   const [settings, setSettings] = useState<AdminSettings | null>(null);
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
   const [questions, setQuestions] = useState<AdminQuestion[]>([]);
   const [questionsLoaded, setQuestionsLoaded] = useState(false);
   const [questionsLoading, setQuestionsLoading] = useState(false);
@@ -173,6 +178,19 @@ export const AdminView: React.FC = () => {
       setLoading(false);
     }
   };
+
+  const loadStats = useCallback(async (pw: string) => {
+    setStatsLoading(true);
+    setError(null);
+    try {
+      const data = await api.adminGetStats(pw);
+      setStats(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Statistiken konnten nicht geladen werden.');
+    } finally {
+      setStatsLoading(false);
+    }
+  }, []);
 
   const handleSaveQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -721,14 +739,19 @@ export const AdminView: React.FC = () => {
             label: `Wünsche (${feedbackItems.filter((f) => f.status === 'open').length})`,
             icon: MessageSquarePlus,
           },
+          { id: 'stats', label: 'Statistik', icon: BarChart3 },
         ].map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             type="button"
             onClick={() => {
-              setTab(id as AdminTab);
+              const nextTab = id as AdminTab;
+              setTab(nextTab);
               setError(null);
               setNotice(null);
+              if (nextTab === 'stats' && !stats && adminPassword) {
+                void loadStats(adminPassword);
+              }
             }}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
               tab === id
@@ -1927,6 +1950,14 @@ export const AdminView: React.FC = () => {
           </div>
         );
       })()}
+
+      {tab === 'stats' && (
+        <AdminStatsPanel
+          stats={stats}
+          loading={statsLoading}
+          onRefresh={() => void loadStats(adminPassword)}
+        />
+      )}
 
       {/* MODAL: EDIT USER ACCESS */}
       {editingUser && (

@@ -3,6 +3,7 @@ import { loadStoredPlayer } from './storage';
 import type {
   AdminQuestion,
   AdminSettings,
+  AdminStats,
   AdminUser,
   AnswerOption,
   AnswerSubmissionResult,
@@ -778,6 +779,14 @@ export const api = {
     });
     if (error) handleError(error, 'Bot-Status konnte nicht aktualisiert werden.');
     return Boolean(data);
+  },
+
+  async adminGetStats(password: string): Promise<AdminStats> {
+    const { data, error } = await getSupabaseClient().rpc('admin_get_stats', {
+      p_admin_password: password,
+    });
+    if (error) handleError(error, 'Statistiken konnten nicht geladen werden.');
+    return data as AdminStats;
   },
 
   async adminUpdateGroupCode(password: string, newCode: string): Promise<boolean> {
