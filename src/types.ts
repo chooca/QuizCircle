@@ -547,5 +547,29 @@ export interface OpenChallengeItem {
   created_at: string;
 }
 
+export interface HeadToHeadStats {
+  opponent_id: string;
+  opponent_name: string;
+  opponent_is_bot: boolean;
+  total_duels: number;
+  my_wins: number;
+  opp_wins: number;
+  draws: number;
+  my_total_points: number;
+  opp_total_points: number;
+  active_duels_count: number;
+  closest_match: {
+    my_score: number;
+    opp_score: number;
+    diff: number;
+    played_at: string;
+    duel_mode: DuelModeKey;
+  } | null;
+  favorite_topic: {
+    name: string;
+    count: number;
+  } | null;
+}
+
 
 

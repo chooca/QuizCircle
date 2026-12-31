@@ -40,6 +40,7 @@ import {
 } from '../components/DifficultyPicker';
 import { QuizEngine } from '../components/QuizEngine';
 import { SendHeartModal } from '../components/SendHeartModal';
+import { HeadToHeadModal } from '../components/HeadToHeadModal';
 import { BotBadge, isBotName } from '../components/BotBadge';
 import { DuelReactionChips } from '../components/DuelReactionChips';
 import type {
@@ -201,7 +202,16 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
   const [heartTarget, setHeartTarget] = useState<{
     recipientId: string;
     recipientName: string;
-    duelId: string;
+    duelId?: string;
+  } | null>(null);
+  const [h2hTarget, setH2hTarget] = useState<{
+    id: string;
+    name: string;
+    duelId?: string;
+  } | null>(null);
+  const [preselectedOpponent, setPreselectedOpponent] = useState<{
+    id: string;
+    name: string;
   } | null>(null);
   const [roundPayload, setRoundPayload] = useState<DuelRoundStartPayload | null>(null);
   const [lastRoundResult, setLastRoundResult] = useState<{
@@ -290,7 +300,22 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     const navState = (location.state ?? null) as {
       autoStartDuelId?: string;
       autoTopicId?: string | null;
+      challengeOpponentId?: string;
+      challengeOpponentName?: string;
     } | null;
+
+    if (navState?.challengeOpponentId) {
+      const targetId = navState.challengeOpponentId;
+      const targetName =
+        navState.challengeOpponentName ??
+        players.find((p) => p.id === targetId)?.name ??
+        'Spieler';
+      navigate(location.pathname, { replace: true, state: null });
+      setPreselectedOpponent({ id: targetId, name: targetName });
+      setMode('new');
+      return;
+    }
+
     const targetId = navState?.autoStartDuelId;
     if (!targetId || loading || autoStartRef.current === targetId) return;
 
@@ -437,6 +462,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
         `Duell-Aufforderung (${cfg.label} • ${cfg.shortDesc} • ${getDifficultyFilterLabel(selectedDifficulty)}) gesendet! Sobald dein Gegner annimmt, könnt ihr beide sofort loslegen.`
       );
       await loadData();
+      setPreselectedOpponent(null);
       setMode('list');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Duell konnte nicht erstellt werden.');
@@ -1143,7 +1169,10 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setMode('list')}
+            onClick={() => {
+              setPreselectedOpponent(null);
+              setMode('list');
+            }}
             className="btn-ghost px-2 py-1.5"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -1151,10 +1180,44 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
           <div>
             <h1 className="text-xl font-extrabold text-ink">Neues Duell starten</h1>
             <p className="text-xs text-ink-muted">
-              1. Modus → 2. Schwierigkeit → 3. Gegner herausfordern
+              {preselectedOpponent
+                ? `Modus & Schwierigkeit wählen und ${preselectedOpponent.name} herausfordern`
+                : '1. Modus → 2. Schwierigkeit → 3. Gegner herausfordern'}
             </p>
           </div>
         </div>
+
+        {preselectedOpponent && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/35 bg-brand-soft/45 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-2 text-xs text-ink">
+              <Swords className="h-4 w-4 shrink-0 text-brand-dark" />
+              <span className="truncate">
+                Gegner vorausgewählt: <strong>{preselectedOpponent.name}</strong>
+              </span>
+              {isBotName(preselectedOpponent.name) && <BotBadge compact />}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleCreateDuel(preselectedOpponent.id)}
+                className="btn-primary px-3 py-1.5 text-xs"
+              >
+                <Swords className="h-3.5 w-3.5" />
+                <span>Jetzt herausfordern</span>
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setPreselectedOpponent(null)}
+                className="rounded-lg p-1 text-ink-subtle hover:bg-white/60 hover:text-ink"
+                aria-label="Vorauswahl entfernen"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {error && (
           <div className="rounded-xl border border-red-200 bg-wrong-soft px-4 py-3 text-sm text-wrong">
@@ -1385,11 +1448,23 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="inline-flex flex-wrap items-center gap-1.5 font-bold text-ink">
-                            <span>
-                              {isChallenger
-                                ? `Herausforderung an ${opponentName}`
-                                : `Herausforderung von ${opponentName}`}
-                            </span>
+                            <span>{isChallenger ? 'Herausforderung an' : 'Herausforderung von'}</span>
+                            {(isChallenger ? duel.opponent_id : duel.challenger_id) ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const oid = isChallenger ? duel.opponent_id : duel.challenger_id;
+                                  if (!oid) return;
+                                  setH2hTarget({ id: oid, name: opponentName, duelId: duel.id });
+                                }}
+                                className="underline decoration-brand/40 underline-offset-2 transition-colors hover:text-brand-dark hover:decoration-brand"
+                                title={`Kopf-an-Kopf-Bilanz gegen ${opponentName} ansehen`}
+                              >
+                                {opponentName}
+                              </button>
+                            ) : (
+                              <span>{opponentName}</span>
+                            )}
                             {isBotName(opponentName) && <BotBadge />}
                           </span>
                           <span className="rounded-full bg-amberwarm-soft px-2 py-0.5 text-[11px] font-semibold text-amberwarm dark:bg-amber-500/20 dark:text-amber-300">
@@ -1547,7 +1622,25 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-ink">vs. {opponentName}</span>
+                          {!isOpenWaiting && (isChallenger ? duel.opponent_id : duel.challenger_id) ? (
+                            <span className="font-bold text-ink">
+                              vs.{' '}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const oid = isChallenger ? duel.opponent_id : duel.challenger_id;
+                                  if (!oid) return;
+                                  setH2hTarget({ id: oid, name: opponentName, duelId: duel.id });
+                                }}
+                                className="underline decoration-brand/40 underline-offset-2 transition-colors hover:text-brand-dark hover:decoration-brand"
+                                title={`Kopf-an-Kopf-Bilanz gegen ${opponentName} ansehen`}
+                              >
+                                {opponentName}
+                              </button>
+                            </span>
+                          ) : (
+                            <span className="font-bold text-ink">vs. {opponentName}</span>
+                          )}
                           {isBotName(opponentName) && <BotBadge />}
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
                             {modeLabel} ({totalR}×{qPerR})
@@ -1705,7 +1798,23 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                   >
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5 font-semibold text-ink">
-                        <span>vs. {opponentDeleted ? 'Spieler ausgetreten' : opponentName}</span>
+                        {!opponentDeleted && opponentId ? (
+                          <span>
+                            vs.{' '}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setH2hTarget({ id: opponentId, name: opponentName, duelId: duel.id })
+                              }
+                              className="underline decoration-brand/40 underline-offset-2 transition-colors hover:text-brand-dark hover:decoration-brand"
+                              title={`Kopf-an-Kopf-Bilanz gegen ${opponentName} ansehen`}
+                            >
+                              {opponentName}
+                            </button>
+                          </span>
+                        ) : (
+                          <span>vs. Spieler ausgetreten</span>
+                        )}
                         {!opponentDeleted && isBotName(opponentName) && <BotBadge />}
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -1931,6 +2040,26 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
             </div>
           </div>
         </div>
+      )}
+
+      {h2hTarget && (
+        <HeadToHeadModal
+          currentUserId={player.id}
+          opponentId={h2hTarget.id}
+          opponentName={h2hTarget.name}
+          onClose={() => setH2hTarget(null)}
+          onChallenge={(id, name) => {
+            setPreselectedOpponent({ id, name });
+            setMode('new');
+          }}
+          onSendHeart={(id, name) =>
+            setHeartTarget({
+              recipientId: id,
+              recipientName: name,
+              duelId: h2hTarget.duelId,
+            })
+          }
+        />
       )}
 
       {heartTarget && (

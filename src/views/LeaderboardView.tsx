@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Trophy, RefreshCw, Calendar, History, Heart, Timer } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
 import { formatGermanNumber } from '../lib/scoring';
 import { SendHeartModal } from '../components/SendHeartModal';
+import { HeadToHeadModal } from '../components/HeadToHeadModal';
 import type { LeaderboardEntry, LeaderboardPeriod, PlayerProfile, SeasonInfo } from '../types';
 
 interface LeaderboardViewProps {
@@ -19,6 +21,7 @@ const PERIOD_TABS: { id: LeaderboardPeriod; label: string; hint: string }[] = [
 ];
 
 export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
+  const navigate = useNavigate();
   const [period, setPeriod] = useState<LeaderboardPeriod>('monthly');
   const [allSeasons, setAllSeasons] = useState(false);
   const [seasonInfo, setSeasonInfo] = useState<SeasonInfo | null>(null);
@@ -26,6 +29,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [heartTarget, setHeartTarget] = useState<{ id: string; name: string } | null>(null);
+  const [h2hTarget, setH2hTarget] = useState<{ id: string; name: string } | null>(null);
 
   const loadBoard = async (targetPeriod: LeaderboardPeriod, includeAllSeasons: boolean) => {
     setLoading(true);
@@ -200,7 +204,20 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
                     </td>
                     <td className="px-1.5 py-2.5 font-semibold text-ink sm:px-4 sm:py-3">
                       <div className="flex min-w-0 items-center gap-1.5">
-                        <span className="truncate">{entry.player_name}</span>
+                        {isMe ? (
+                          <span className="truncate">{entry.player_name}</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setH2hTarget({ id: entry.user_id, name: entry.player_name })
+                            }
+                            className="truncate text-left underline decoration-brand/40 underline-offset-2 transition-colors hover:text-brand-dark hover:decoration-brand"
+                            title={`Kopf-an-Kopf-Bilanz gegen ${entry.player_name} ansehen`}
+                          >
+                            {entry.player_name}
+                          </button>
+                        )}
                         {isMe && (
                           <span className="shrink-0 rounded bg-brand-soft px-1 py-0.5 text-[9px] font-bold text-brand-dark sm:px-1.5 sm:text-[10px]">
                             Du
@@ -259,6 +276,19 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
           </table>
         )}
       </div>
+
+      {h2hTarget && (
+        <HeadToHeadModal
+          currentUserId={player.id}
+          opponentId={h2hTarget.id}
+          opponentName={h2hTarget.name}
+          onClose={() => setH2hTarget(null)}
+          onChallenge={(id, name) =>
+            navigate('/duels', { state: { challengeOpponentId: id, challengeOpponentName: name } })
+          }
+          onSendHeart={(id, name) => setHeartTarget({ id, name })}
+        />
+      )}
 
       {heartTarget && (
         <SendHeartModal

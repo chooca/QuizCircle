@@ -1293,4 +1293,14 @@ export const api = {
     if (error) handleError(error, 'Herausforderung konnte nicht zurückgezogen werden.');
     return Boolean(data);
   },
+
+  async getHeadToHead(userId: string, opponentId: string): Promise<import('../types').HeadToHeadStats> {
+    const { data, error } = await getSupabaseClient().rpc('get_head_to_head', {
+      p_user_id: userId,
+      p_opponent_id: opponentId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Direktbilanz konnte nicht geladen werden.');
+    return data as import('../types').HeadToHeadStats;
+  },
 };
