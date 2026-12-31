@@ -2,6 +2,7 @@ import { getSupabaseClient } from './supabase';
 import { loadStoredPlayer } from './storage';
 import type {
   ActivityFeedItem,
+  ActivityFeedKind,
   AdminQuestion,
   AdminSettings,
   AdminStats,
@@ -1103,5 +1104,25 @@ export const api = {
     });
     if (error) handleError(error, 'Einstellung konnte nicht gespeichert werden.');
     return data !== false;
+  },
+
+  async adminGetActivityFeedConfig(password: string): Promise<ActivityFeedKind[]> {
+    const { data, error } = await getSupabaseClient().rpc('admin_get_activity_feed_config', {
+      p_admin_password: password,
+    });
+    if (error) handleError(error, 'Aktivitätsfeed-Einstellungen konnten nicht geladen werden.');
+    return (data ?? []) as ActivityFeedKind[];
+  },
+
+  async adminSetActivityFeedConfig(
+    password: string,
+    enabledKinds: ActivityFeedKind[]
+  ): Promise<ActivityFeedKind[]> {
+    const { data, error } = await getSupabaseClient().rpc('admin_set_activity_feed_config', {
+      p_admin_password: password,
+      p_enabled_kinds: enabledKinds,
+    });
+    if (error) handleError(error, 'Aktivitätsfeed-Einstellungen konnten nicht gespeichert werden.');
+    return (data ?? []) as ActivityFeedKind[];
   },
 };

@@ -25,6 +25,7 @@ import {
   Circle,
   Bot,
   BarChart3,
+  Activity,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { AdminStatsPanel } from '../components/AdminStatsPanel';
@@ -38,6 +39,7 @@ import {
 } from '../lib/csv';
 import { DIFFICULTY_META, formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import type {
+  ActivityFeedKind,
   AdminQuestion,
   AdminSettings,
   AdminStats,
@@ -53,6 +55,38 @@ import type {
 } from '../types';
 
 type AdminTab = 'questions' | 'import' | 'settings' | 'users' | 'feedback' | 'stats';
+
+const ALL_ACTIVITY_FEED_KINDS: {
+  key: ActivityFeedKind;
+  label: string;
+  description: string;
+}[] = [
+  {
+    key: 'duel_completed',
+    label: 'Abgeschlossene Duelle',
+    description: 'Siege und Unentschieden inkl. Punktestand.',
+  },
+  {
+    key: 'daily_completed',
+    label: 'Gelöste Tageschallenges',
+    description: 'Ergebnisse der täglichen Challenge inkl. 3-Tage-Serie.',
+  },
+  {
+    key: 'joker_won',
+    label: 'Tagessieger & Zeitjoker',
+    description: 'Vergabe neuer Zeitjoker an die Tagessieger.',
+  },
+  {
+    key: 'duel_reaction',
+    label: 'Duell-Reaktionen (Preset-Chips)',
+    description: 'Kurz-Reaktionen wie „Stark!“ oder „Revanche?“ nach Duellen.',
+  },
+  {
+    key: 'new_topic',
+    label: 'Neue Themen',
+    description: 'Hinweis auf neu hinzugefügte Kategorien der letzten 7 Tage.',
+  },
+];
 
 const EMPTY_FORM = {
   id: '' as string,
@@ -128,6 +162,12 @@ export const AdminView: React.FC = () => {
   const [feedbackPriorityFilter, setFeedbackPriorityFilter] = useState<'all' | FeedbackPriority>('all');
   const [feedbackNoteDrafts, setFeedbackNoteDrafts] = useState<Record<string, string>>({});
 
+  // Activity feed config
+  const [feedKinds, setFeedKinds] = useState<ActivityFeedKind[]>(
+    ALL_ACTIVITY_FEED_KINDS.map((k) => k.key)
+  );
+  const [feedConfigBusy, setFeedConfigBusy] = useState(false);
+
   const loadQuestions = useCallback(async (pw: string): Promise<AdminQuestion[]> => {
     setQuestionsLoading(true);
     try {
@@ -142,16 +182,18 @@ export const AdminView: React.FC = () => {
   }, []);
 
   const refreshAll = useCallback(async (pw: string) => {
-    const [s, u, season, fb] = await Promise.all([
+    const [s, u, season, fb, enabledKinds] = await Promise.all([
       api.adminGetSettings(pw),
       api.adminListUsers(pw),
       api.getSeasonInfo().catch(() => null),
       api.adminListFeedback(pw).catch(() => [] as FeedbackItem[]),
+      api.adminGetActivityFeedConfig(pw).catch(() => null),
     ]);
     setSettings(s);
     setNewGroupCode('');
     setUsers(u);
     if (season) setSeasonInfo(season);
+    if (enabledKinds !== null) setFeedKinds(enabledKinds);
     setFeedbackItems(fb);
     setFeedbackNoteDrafts((prev) => {
       const next = { ...prev };
@@ -161,6 +203,29 @@ export const AdminView: React.FC = () => {
       return next;
     });
   }, []);
+
+  const handleToggleFeedKind = async (kind: ActivityFeedKind) => {
+    const isEnabled = feedKinds.includes(kind);
+    const nextKinds = isEnabled
+      ? feedKinds.filter((k) => k !== kind)
+      : [...feedKinds, kind];
+    setFeedConfigBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const saved = await api.adminSetActivityFeedConfig(adminPassword, nextKinds);
+      setFeedKinds(saved);
+      setNotice('Aktivitätsfeed-Einstellungen gespeichert.');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Aktivitätsfeed-Einstellungen konnten nicht gespeichert werden.'
+      );
+    } finally {
+      setFeedConfigBusy(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1260,6 +1325,57 @@ export const AdminView: React.FC = () => {
               beendet werden, und Spieler können Qu·Ci weiterhin manuell herausfordern. Die
               72-Stunden-Aufräumregel läuft im Hintergrund weiter.
             </p>
+          </div>
+
+          <div className="card space-y-3 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Activity className="h-5 w-5 text-brand" />
+                <h2 className="text-base font-bold text-ink">
+                  Mini-Aktivitätsfeed („Gerade in der Runde“)
+                </h2>
+              </div>
+              <span className="rounded-full border border-borderline bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
+                {feedKinds.length} / {ALL_ACTIVITY_FEED_KINDS.length} aktiv
+              </span>
+            </div>
+            <p className="text-xs leading-relaxed text-ink-muted">
+              Lege fest, welche Aktivitätsarten auf der Startseite angezeigt werden. Spieler
+              können ihre eigenen Aktivitäten zusätzlich im Profil ausblenden.
+            </p>
+            <div className="space-y-2">
+              {ALL_ACTIVITY_FEED_KINDS.map((opt) => {
+                const enabled = feedKinds.includes(opt.key);
+                return (
+                  <div
+                    key={opt.key}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-borderline bg-canvas/50 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-ink">{opt.label}</div>
+                      <div className="text-[11px] text-ink-muted">{opt.description}</div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={enabled}
+                      aria-label={`${opt.label} im Aktivitätsfeed anzeigen`}
+                      disabled={feedConfigBusy}
+                      onClick={() => void handleToggleFeedKind(opt.key)}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-50 ${
+                        enabled ? 'bg-brand' : 'bg-slate-300 dark:bg-slate-600'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                          enabled ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           <form onSubmit={(e) => void handleUpdateGroupCode(e)} className="card space-y-3 p-5">
