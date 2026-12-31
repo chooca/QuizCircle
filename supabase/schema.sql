@@ -5077,32 +5077,8 @@ BEGIN
     RETURN jsonb_build_object('questions', '[]'::jsonb, 'pool_reset', FALSE);
   END IF;
 
+  -- Hinweisflag setzen, wenn der Pool erschöpft ist (OHNE die Historie zu löschen!)
   IF v_unplayed_count < v_limit AND v_total_count > 0 THEN
-    IF v_has_multi THEN
-      DELETE FROM public.user_question_history h
-      USING public.questions q, public.topics t
-      WHERE h.question_id = q.id
-        AND q.topic_id = t.id
-        AND t.is_active = TRUE
-        AND q.topic_id = ANY(p_topic_ids)
-        AND (v_diff IS NULL OR q.difficulty = v_diff)
-        AND h.user_id = p_user_id;
-    ELSIF p_topic_id IS NULL THEN
-      DELETE FROM public.user_question_history h
-      USING public.questions q, public.topics t
-      WHERE h.question_id = q.id
-        AND q.topic_id = t.id
-        AND t.is_active = TRUE
-        AND (v_diff IS NULL OR q.difficulty = v_diff)
-        AND h.user_id = p_user_id;
-    ELSE
-      DELETE FROM public.user_question_history h
-      USING public.questions q
-      WHERE h.question_id = q.id
-        AND q.topic_id = p_topic_id
-        AND (v_diff IS NULL OR q.difficulty = v_diff)
-        AND h.user_id = p_user_id;
-    END IF;
     v_pool_reset := TRUE;
   END IF;
 
@@ -5121,6 +5097,8 @@ BEGIN
       q.difficulty
     FROM public.questions q
     JOIN public.topics t ON t.id = q.topic_id
+    LEFT JOIN public.user_question_history h
+      ON h.user_id = p_user_id AND h.question_id = q.id
     WHERE (
       (v_has_multi AND t.is_active = TRUE AND q.topic_id = ANY(p_topic_ids))
       OR (NOT v_has_multi AND p_topic_id IS NULL AND t.is_active = TRUE)
@@ -5128,10 +5106,8 @@ BEGIN
     )
       AND (v_diff IS NULL OR q.difficulty = v_diff)
     ORDER BY
-      CASE WHEN EXISTS (
-        SELECT 1 FROM public.user_question_history h
-        WHERE h.user_id = p_user_id AND h.question_id = q.id
-      ) THEN 1 ELSE 0 END ASC,
+      CASE WHEN h.question_id IS NULL THEN 0 ELSE 1 END ASC,
+      h.answered_at ASC NULLS FIRST,
       random()
     LIMIT v_limit
   ) sub;
