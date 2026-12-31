@@ -103,6 +103,7 @@ export interface TopicStatItem {
 }
 
 export interface PlayerProfileInsights {
+  favorite_topics: TopicStatItem[];
   strengths: TopicStatItem[];
   weaknesses: TopicStatItem[];
   timed_answers_count: number;

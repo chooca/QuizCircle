@@ -858,6 +858,34 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
         </div>
 
+        {/* ⭐ Top 3 Lieblingsthemen */}
+        {insights && insights.favorite_topics.length > 0 && (
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700 dark:bg-slate-800/40">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+              <Sparkles className="h-3.5 w-3.5 text-brand" />
+              <span>Top 3 Lieblingsthemen</span>
+            </div>
+            <ul className="mt-2.5 space-y-1.5">
+              {insights.favorite_topics.map((item, idx) => (
+                <li
+                  key={item.topic_id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white/90 px-2.5 py-1.5 text-[11px] dark:border-slate-700 dark:bg-slate-900/60"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[10px] font-bold text-brand-dark dark:bg-brand/20 dark:text-brand">
+                      {idx + 1}
+                    </span>
+                    <span className="truncate font-semibold text-ink">{item.topic_name}</span>
+                  </div>
+                  <span className="shrink-0 whitespace-nowrap font-medium tabular-nums text-ink-muted">
+                    {item.answered} Fragen · <strong className="text-ink">{item.accuracy} %</strong>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* 📊 Themen: Stärken & Schwächen */}
         {insights && (insights.strengths.length > 0 || insights.weaknesses.length > 0) && (
           <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700 dark:bg-slate-800/40">

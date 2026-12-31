@@ -4768,6 +4768,7 @@ DECLARE
   v_min_answered INTEGER := 10;
   v_topic_count_10 INTEGER := 0;
   v_topic_count_3 INTEGER := 0;
+  v_favorite_topics JSONB := '[]'::jsonb;
   v_strengths JSONB := '[]'::jsonb;
   v_weaknesses JSONB := '[]'::jsonb;
   v_strength_ids UUID[] := ARRAY[]::UUID[];
@@ -4776,6 +4777,32 @@ DECLARE
   v_fastest_correct_ms INTEGER := NULL;
 BEGIN
   PERFORM public._assert_player(p_user_id, p_recovery_code);
+
+  WITH fav_rows AS (
+    SELECT
+      t.id AS topic_id,
+      t.name AS topic_name,
+      COUNT(*)::int AS answered,
+      COUNT(*) FILTER (WHERE se.points > 0)::int AS correct,
+      ROUND((COUNT(*) FILTER (WHERE se.points > 0) * 100.0) / COUNT(*))::int AS accuracy
+    FROM public.score_events se
+    JOIN public.topics t ON t.id = se.topic_id
+    WHERE se.user_id = p_user_id
+      AND se.mode IN ('single', 'mixed', 'mixed_8', 'daily')
+      AND se.topic_id IS NOT NULL
+    GROUP BY t.id, t.name
+    ORDER BY answered DESC, accuracy DESC, lower(topic_name) ASC
+    LIMIT 3
+  )
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'topic_id', topic_id,
+    'topic_name', topic_name,
+    'answered', answered,
+    'correct', correct,
+    'accuracy', accuracy
+  ) ORDER BY answered DESC, accuracy DESC, lower(topic_name) ASC), '[]'::jsonb)
+  INTO v_favorite_topics
+  FROM fav_rows;
 
   SELECT
     COUNT(*) FILTER (WHERE cnt >= 10)::int,
@@ -4891,6 +4918,7 @@ BEGIN
     );
 
   RETURN jsonb_build_object(
+    'favorite_topics', v_favorite_topics,
     'strengths', v_strengths,
     'weaknesses', v_weaknesses,
     'timed_answers_count', v_timed_count,

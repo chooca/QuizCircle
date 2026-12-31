@@ -364,6 +364,7 @@ export const api = {
     if (error) handleError(error, 'Profil-Insights konnten nicht geladen werden.');
     const payload = (data ?? {}) as Partial<PlayerProfileInsights>;
     return {
+      favorite_topics: Array.isArray(payload.favorite_topics) ? payload.favorite_topics : [],
       strengths: Array.isArray(payload.strengths) ? payload.strengths : [],
       weaknesses: Array.isArray(payload.weaknesses) ? payload.weaknesses : [],
       timed_answers_count: Number(payload.timed_answers_count ?? 0),
