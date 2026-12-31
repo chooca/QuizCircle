@@ -1205,6 +1205,30 @@ export const api = {
     return data as PollItem;
   },
 
+  async adminUpdatePoll(
+    password: string,
+    pollId: string,
+    payload: {
+      question: string;
+      options: string[];
+      allow_multiple: boolean;
+      hide_results_until_voted: boolean;
+      ends_at?: string | null;
+    }
+  ): Promise<PollItem> {
+    const { data, error } = await getSupabaseClient().rpc('admin_update_poll', {
+      p_admin_password: password,
+      p_poll_id: pollId,
+      p_question: payload.question,
+      p_options: payload.options,
+      p_allow_multiple: payload.allow_multiple,
+      p_hide_results_until_voted: payload.hide_results_until_voted,
+      p_ends_at: payload.ends_at ?? null,
+    });
+    if (error) handleError(error, 'Umfrage konnte nicht aktualisiert werden.');
+    return data as PollItem;
+  },
+
   async adminSetPollOpen(password: string, pollId: string, isOpen: boolean): Promise<boolean> {
     const { data, error } = await getSupabaseClient().rpc('admin_set_poll_open', {
       p_admin_password: password,

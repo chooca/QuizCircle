@@ -205,6 +205,23 @@ export const AdminView: React.FC = () => {
     setNotice('Neue Umfrage veröffentlicht.');
   };
 
+  const handleUpdatePoll = async (
+    pollId: string,
+    payload: {
+      question: string;
+      options: string[];
+      allow_multiple: boolean;
+      hide_results_until_voted: boolean;
+      ends_at?: string | null;
+    }
+  ) => {
+    setError(null);
+    setNotice(null);
+    const updated = await api.adminUpdatePoll(adminPassword, pollId, payload);
+    setPolls((prev) => prev.map((p) => (p.id === pollId ? updated : p)));
+    setNotice('Umfrage wurde aktualisiert.');
+  };
+
   const handleTogglePollOpen = async (pollId: string, isOpen: boolean) => {
     setError(null);
     setNotice(null);
@@ -2138,6 +2155,7 @@ export const AdminView: React.FC = () => {
           loading={pollsLoading}
           onRefresh={() => void loadPolls(adminPassword)}
           onCreate={handleCreatePoll}
+          onUpdate={handleUpdatePoll}
           onToggleOpen={handleTogglePollOpen}
           onDelete={handleDeletePoll}
         />

@@ -1,7 +1,15 @@
 import React, { useState } from 'react';
-import { Vote, Plus, Trash2, Lock, Unlock, RefreshCw, X } from 'lucide-react';
+import { Vote, Plus, Trash2, Lock, Unlock, RefreshCw, X, Pencil, Check } from 'lucide-react';
 import { formatGermanDate } from '../lib/scoring';
 import type { PollItem } from '../types';
+
+function toLocalDatetimeInput(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 interface AdminPollsPanelProps {
   polls: PollItem[];
@@ -14,6 +22,16 @@ interface AdminPollsPanelProps {
     hide_results_until_voted: boolean;
     ends_at?: string | null;
   }) => Promise<void>;
+  onUpdate: (
+    pollId: string,
+    payload: {
+      question: string;
+      options: string[];
+      allow_multiple: boolean;
+      hide_results_until_voted: boolean;
+      ends_at?: string | null;
+    }
+  ) => Promise<void>;
   onToggleOpen: (pollId: string, isOpen: boolean) => Promise<void>;
   onDelete: (pollId: string) => Promise<void>;
 }
@@ -23,6 +41,7 @@ export const AdminPollsPanel: React.FC<AdminPollsPanelProps> = ({
   loading,
   onRefresh,
   onCreate,
+  onUpdate,
   onToggleOpen,
   onDelete,
 }) => {
@@ -35,6 +54,16 @@ export const AdminPollsPanel: React.FC<AdminPollsPanelProps> = ({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
+  // Edit state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editQuestion, setEditQuestion] = useState('');
+  const [editOptions, setEditOptions] = useState<string[]>(['', '']);
+  const [editAllowMultiple, setEditAllowMultiple] = useState(false);
+  const [editHideUntilVoted, setEditHideUntilVoted] = useState(false);
+  const [editEndsAt, setEditEndsAt] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+
   const handleAddOption = () => {
     if (options.length >= 6) return;
     setOptions((prev) => [...prev, '']);
@@ -43,6 +72,68 @@ export const AdminPollsPanel: React.FC<AdminPollsPanelProps> = ({
   const handleRemoveOption = (idx: number) => {
     if (options.length <= 2) return;
     setOptions((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const startEditing = (poll: PollItem) => {
+    setEditingId(poll.id);
+    setEditQuestion(poll.question);
+    setEditOptions(poll.options.length >= 2 ? [...poll.options] : ['', '']);
+    setEditAllowMultiple(Boolean(poll.allow_multiple));
+    setEditHideUntilVoted(Boolean(poll.hide_results_until_voted));
+    setEditEndsAt(toLocalDatetimeInput(poll.ends_at));
+    setEditError(null);
+  };
+
+  const cancelEditing = () => {
+    setEditingId(null);
+    setEditError(null);
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent, poll: PollItem) => {
+    e.preventDefault();
+    setEditError(null);
+    const trimmedQ = editQuestion.trim();
+    const cleanedOpts = editOptions.map((o) => o.trim()).filter(Boolean);
+
+    if (trimmedQ.length < 3) {
+      setEditError('Bitte gib eine Frage mit mindestens 3 Zeichen ein.');
+      return;
+    }
+    if (cleanedOpts.length < 2) {
+      setEditError('Bitte gib mindestens 2 Antwortoptionen an.');
+      return;
+    }
+
+    let endsAtIso: string | null = null;
+    if (editEndsAt.trim()) {
+      const parsed = new Date(editEndsAt);
+      if (Number.isNaN(parsed.getTime())) {
+        setEditError('Bitte gib ein gültiges Enddatum an.');
+        return;
+      }
+      const existingLocal = toLocalDatetimeInput(poll.ends_at);
+      if (editEndsAt !== existingLocal && parsed.getTime() <= Date.now()) {
+        setEditError('Das Enddatum muss in der Zukunft liegen.');
+        return;
+      }
+      endsAtIso = editEndsAt === existingLocal && poll.ends_at ? poll.ends_at : parsed.toISOString();
+    }
+
+    setSavingEdit(true);
+    try {
+      await onUpdate(poll.id, {
+        question: trimmedQ,
+        options: cleanedOpts,
+        allow_multiple: editAllowMultiple,
+        hide_results_until_voted: editHideUntilVoted,
+        ends_at: endsAtIso,
+      });
+      setEditingId(null);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Umfrage konnte nicht gespeichert werden.');
+    } finally {
+      setSavingEdit(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -246,6 +337,180 @@ export const AdminPollsPanel: React.FC<AdminPollsPanelProps> = ({
               : Math.max(1, poll.total_votes);
             const maxCount = Math.max(1, ...(poll.counts ?? [0]));
             const busy = busyId === poll.id;
+            const isEditing = editingId === poll.id;
+
+            if (isEditing) {
+              return (
+                <form
+                  key={poll.id}
+                  onSubmit={(e) => void handleSaveEdit(e, poll)}
+                  className="card space-y-3 border-brand/50 p-4"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Pencil className="h-4 w-4 text-brand" />
+                      <h3 className="text-sm font-bold text-ink">Umfrage bearbeiten</h3>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingEdit}
+                      onClick={cancelEditing}
+                      className="rounded-lg p-1 text-ink-subtle hover:bg-surface hover:text-ink"
+                      aria-label="Bearbeitung abbrechen"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  <div>
+                    <label htmlFor={`edit-poll-q-${poll.id}`} className="label-text">
+                      Frage
+                    </label>
+                    <input
+                      id={`edit-poll-q-${poll.id}`}
+                      type="text"
+                      required
+                      minLength={3}
+                      maxLength={220}
+                      value={editQuestion}
+                      onChange={(e) => setEditQuestion(e.target.value)}
+                      className="input-field py-2 text-sm"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="label-text mb-0">
+                        Antwortoptionen ({editOptions.length}/6)
+                      </span>
+                      {editOptions.length < 6 && (
+                        <button
+                          type="button"
+                          onClick={() => setEditOptions((prev) => [...prev, ''])}
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-brand-dark hover:bg-surface"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Option hinzufügen</span>
+                        </button>
+                      )}
+                    </div>
+                    {editOptions.map((val, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          maxLength={80}
+                          value={val}
+                          onChange={(e) =>
+                            setEditOptions((prev) =>
+                              prev.map((o, i) => (i === idx ? e.target.value : o))
+                            )
+                          }
+                          placeholder={`Option ${idx + 1}`}
+                          className="input-field py-2 text-sm"
+                        />
+                        {editOptions.length > 2 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditOptions((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            className="rounded-lg p-2 text-ink-subtle hover:bg-red-50 hover:text-wrong"
+                            aria-label={`Option ${idx + 1} entfernen`}
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <p className="text-[11px] text-ink-subtle">
+                      Bestehende Stimmen für beibehaltene Positionen bleiben erhalten. Werden
+                      Optionen am Ende entfernt, werden nur deren Stimmen gelöscht.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="rounded-xl border border-borderline bg-canvas/50 p-3">
+                      <div className="mb-1.5 text-xs font-semibold text-ink">Auswahlmodus</div>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditAllowMultiple(false)}
+                          className={`flex-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                            !editAllowMultiple
+                              ? 'border-brand bg-brand-soft text-brand-dark'
+                              : 'border-borderline bg-white text-ink-muted hover:bg-surface'
+                          }`}
+                        >
+                          Einfachauswahl
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditAllowMultiple(true)}
+                          className={`flex-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                            editAllowMultiple
+                              ? 'border-brand bg-brand-soft text-brand-dark'
+                              : 'border-borderline bg-white text-ink-muted hover:bg-surface'
+                          }`}
+                        >
+                          Mehrfachauswahl
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-borderline bg-canvas/50 p-3">
+                      <label
+                        htmlFor={`edit-poll-end-${poll.id}`}
+                        className="mb-1.5 block text-xs font-semibold text-ink"
+                      >
+                        Enddatum (optional)
+                      </label>
+                      <input
+                        id={`edit-poll-end-${poll.id}`}
+                        type="datetime-local"
+                        value={editEndsAt}
+                        onChange={(e) => setEditEndsAt(e.target.value)}
+                        className="input-field py-1.5 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <label className="flex cursor-pointer items-center gap-2.5 text-xs text-ink-muted">
+                    <input
+                      type="checkbox"
+                      checked={editHideUntilVoted}
+                      onChange={(e) => setEditHideUntilVoted(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand/30"
+                    />
+                    <span>Ergebnis für Spieler erst nach eigener Stimmabgabe anzeigen</span>
+                  </label>
+
+                  {editError && (
+                    <div className="rounded-xl border border-red-200 bg-wrong-soft px-3.5 py-2.5 text-xs text-wrong">
+                      {editError}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={savingEdit}
+                      className="btn-primary px-4 py-2 text-xs"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      <span>{savingEdit ? 'Speichere…' : 'Änderungen speichern'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingEdit}
+                      onClick={cancelEditing}
+                      className="btn-secondary px-4 py-2 text-xs"
+                    >
+                      Abbrechen
+                    </button>
+                  </div>
+                </form>
+              );
+            }
 
             return (
               <div key={poll.id} className="card space-y-3 p-4">
@@ -272,7 +537,16 @@ export const AdminPollsPanel: React.FC<AdminPollsPanelProps> = ({
                       {poll.ends_at ? ` · Ende: ${formatGermanDate(poll.ends_at)}` : ''}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => startEditing(poll)}
+                      className="btn-secondary px-2.5 py-1.5 text-xs"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>Bearbeiten</span>
+                    </button>
                     <button
                       type="button"
                       disabled={busy}
