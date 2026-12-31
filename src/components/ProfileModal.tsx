@@ -820,7 +820,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               difficultyStats.hard.answered <
               difficultyStats.total_answered && (
               <p className="mt-2 text-[10px] leading-snug text-ink-subtle">
-                Gesamtwert entspricht dem Highscore. Die Aufteilung nach Schwierigkeit basiert auf eindeutigen Fragen aus dem Verlauf (ohne Tageschallenge).
+                Gesamtwert entspricht dem Highscore. Ältere, vor der Umstellung überschriebene oder gelöschte Einzelfragen sind ohne Schwierigkeitsstufe nicht mehr eindeutig zuordenbar.
               </p>
             )}
         </div>

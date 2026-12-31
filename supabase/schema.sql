@@ -4525,20 +4525,58 @@ DECLARE
 BEGIN
   PERFORM public._assert_player(p_user_id, p_recovery_code);
 
+  WITH daily_rows AS (
+    SELECT
+      (elem->>'question_id')::uuid AS question_id,
+      COALESCE((elem->>'is_correct')::boolean, FALSE) AS is_correct
+    FROM public.daily_challenge_attempts dca
+    CROSS JOIN LATERAL jsonb_array_elements(COALESCE(dca.answers_json, '[]'::jsonb)) AS elem
+    WHERE dca.user_id = p_user_id
+      AND NULLIF(elem->>'question_id', '') IS NOT NULL
+  ),
+  missing_qa AS (
+    SELECT
+      qa.question_id,
+      (qa.selected_option = q.correct_option) AS is_correct
+    FROM public.question_attempts qa
+    JOIN public.questions q ON q.id = qa.question_id
+    WHERE qa.user_id = p_user_id
+      AND qa.answered_at IS NOT NULL
+      AND qa.mode NOT IN ('daily', 'daily_challenge')
+      AND qa.selected_option IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM public.user_question_history h
+        WHERE h.user_id = p_user_id AND h.question_id = qa.question_id
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM daily_rows d
+        WHERE d.question_id = qa.question_id
+      )
+  ),
+  all_answers AS (
+    SELECT h.question_id, h.is_correct
+    FROM public.user_question_history h
+    WHERE h.user_id = p_user_id
+    UNION ALL
+    SELECT d.question_id, d.is_correct
+    FROM daily_rows d
+    UNION ALL
+    SELECT m.question_id, m.is_correct
+    FROM missing_qa m
+  )
   SELECT
     COUNT(*) FILTER (WHERE q.difficulty = 'easy')::int,
-    COUNT(*) FILTER (WHERE q.difficulty = 'easy' AND h.is_correct)::int,
+    COUNT(*) FILTER (WHERE q.difficulty = 'easy' AND a.is_correct)::int,
     COUNT(*) FILTER (WHERE q.difficulty = 'medium')::int,
-    COUNT(*) FILTER (WHERE q.difficulty = 'medium' AND h.is_correct)::int,
+    COUNT(*) FILTER (WHERE q.difficulty = 'medium' AND a.is_correct)::int,
     COUNT(*) FILTER (WHERE q.difficulty = 'hard')::int,
-    COUNT(*) FILTER (WHERE q.difficulty = 'hard' AND h.is_correct)::int
+    COUNT(*) FILTER (WHERE q.difficulty = 'hard' AND a.is_correct)::int
   INTO
     v_easy_answered, v_easy_correct,
     v_medium_answered, v_medium_correct,
     v_hard_answered, v_hard_correct
-  FROM public.user_question_history h
-  JOIN public.questions q ON q.id = h.question_id
-  WHERE h.user_id = p_user_id;
+  FROM all_answers a
+  JOIN public.questions q ON q.id = a.question_id;
 
   SELECT
     COUNT(*) FILTER (WHERE se.mode IN ('single', 'mixed', 'mixed_8', 'daily'))::int,
