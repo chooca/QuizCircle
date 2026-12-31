@@ -132,6 +132,7 @@ BEGIN
         OR lower(trim(t.name)) LIKE '%kinder%'
         OR lower(trim(t.name)) LIKE '%cleverle%'
         OR lower(trim(t.name)) LIKE '%leseratten%'
+        OR lower(trim(t.name)) LIKE '%bookworms%'
       )
     GROUP BY u.id, u.name
     ORDER BY total_answers DESC, total_points DESC, correct_answers DESC, u.name ASC

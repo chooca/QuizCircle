@@ -33,6 +33,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Trivia for Kids',
   'Quiz für Cleverle',
   'Leseratten',
+  'Bookworms',
   '80er Kult & NDW',
   '90s Tones',
   'Allet Berlin!',
@@ -58,7 +59,7 @@ const SPECIAL_TOPIC_NAMES = [
 ];
 
 // Rein englische Kategorien (Fragen, Antworten und Erklärungen auf Englisch)
-const ENGLISH_TOPIC_NAMES = ['Trivia for Kids'];
+const ENGLISH_TOPIC_NAMES = ['Trivia for Kids', 'Bookworms'];
 
 export function isEnglishTopic(name: string): boolean {
   const norm = name.trim().toLowerCase();
@@ -113,7 +114,8 @@ export function isKidsTopic(name: string): boolean {
     norm.includes('kids') ||
     norm.includes('kinder') ||
     norm.includes('cleverle') ||
-    norm.includes('leseratten')
+    norm.includes('leseratten') ||
+    norm.includes('bookworms')
   );
 }
 
