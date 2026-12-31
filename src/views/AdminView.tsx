@@ -157,6 +157,12 @@ export const AdminView: React.FC = () => {
   const [emailSubject, setEmailSubject] = useState('');
   const [emailBody, setEmailBody] = useState('');
   const [emailCopied, setEmailCopied] = useState(false);
+  const [bulkEmailOpen, setBulkEmailOpen] = useState(false);
+  const [bulkEmailScope, setBulkEmailScope] = useState<'opt_in' | 'all'>('opt_in');
+  const [bulkEmailSubject, setBulkEmailSubject] = useState('');
+  const [bulkEmailBody, setBulkEmailBody] = useState('');
+  const [bulkEmailCopied, setBulkEmailCopied] = useState(false);
+  const [bulkAddressesCopied, setBulkAddressesCopied] = useState(false);
   const [recentResetUser, setRecentResetUser] = useState<AdminUser | null>(null);
 
   // Feedback / Wishes
@@ -683,6 +689,57 @@ export const AdminView: React.FC = () => {
     }
   };
 
+  const openBulkEmailComposer = (
+    template: 'reminder' | 'info' | 'empty' = 'reminder'
+  ) => {
+    setBulkEmailOpen(true);
+    setBulkEmailCopied(false);
+    setBulkAddressesCopied(false);
+    const appUrl = getAppUrl();
+
+    if (template === 'reminder') {
+      setBulkEmailSubject('Neue Fragen & Duelle in QuizCircle');
+      setBulkEmailBody(
+        `Hallo zusammen,\n\nes gibt neue Fragen und Features in unserem Gruppen-Quiz!\n\n` +
+          `Schaut mal vorbei: ${appUrl}\n\n` +
+          `Viele Grüße`
+      );
+    } else if (template === 'info') {
+      setBulkEmailSubject('Wichtige Info zu QuizCircle');
+      setBulkEmailBody(
+        `Hallo zusammen,\n\nkurze Information zu unserem Gruppen-Quiz:\n\n\n\n` +
+          `${appUrl}\n\nViele Grüße`
+      );
+    } else {
+      setBulkEmailSubject('');
+      setBulkEmailBody('Hallo zusammen,\n\n');
+    }
+  };
+
+  const handleCopyBulkAddresses = async (emails: string[]) => {
+    if (emails.length === 0) return;
+    try {
+      await navigator.clipboard.writeText(emails.join(', '));
+      setBulkAddressesCopied(true);
+      setTimeout(() => setBulkAddressesCopied(false), 1800);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  const handleCopyBulkText = async () => {
+    try {
+      const full = bulkEmailSubject
+        ? `Betreff: ${bulkEmailSubject}\n\n${bulkEmailBody}`
+        : bulkEmailBody;
+      await navigator.clipboard.writeText(full);
+      setBulkEmailCopied(true);
+      setTimeout(() => setBulkEmailCopied(false), 1800);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
   const handleCopyRecoveryCode = async (user: AdminUser) => {
     if (!user.recovery_code) return;
     try {
@@ -844,7 +901,15 @@ export const AdminView: React.FC = () => {
     return matchesSearch && matchesTopic && matchesDiff;
   });
 
-  const optInUsers = users.filter((u) => u.email_opt_in && u.email);
+  const optInUsers = users.filter((u) => u.email_opt_in && Boolean(u.email && u.email.trim()));
+  const usersWithEmail = users.filter((u) => Boolean(u.email && u.email.trim()));
+  const bulkRecipientEmails = Array.from(
+    new Set(
+      (bulkEmailScope === 'opt_in' ? optInUsers : usersWithEmail)
+        .map((u) => (u.email ?? '').trim())
+        .filter(Boolean)
+    )
+  );
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -1745,18 +1810,30 @@ export const AdminView: React.FC = () => {
               <div>
                 <h2 className="text-base font-bold text-ink">Spieler & Zugänge verwalten</h2>
                 <p className="text-xs text-ink-muted">
-                  {users.length} registrierte Spieler • {optInUsers.length} mit E-Mail-Opt-in
+                  {users.length} registrierte Spieler • {usersWithEmail.length} mit E-Mail •{' '}
+                  {optInUsers.length} mit Opt-in
                 </p>
               </div>
-              <button
-                type="button"
-                disabled={optInUsers.length === 0}
-                onClick={() => downloadOptInUsersCsv(users)}
-                className="btn-secondary py-2 text-xs"
-              >
-                <Download className="h-4 w-4" />
-                <span>Opt-in CSV exportieren</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={usersWithEmail.length === 0}
+                  onClick={() => openBulkEmailComposer('reminder')}
+                  className="btn-primary py-2 text-xs"
+                >
+                  <Mail className="h-4 w-4" />
+                  <span>E-Mail an alle</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={optInUsers.length === 0}
+                  onClick={() => downloadOptInUsersCsv(users)}
+                  className="btn-secondary py-2 text-xs"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>Opt-in CSV exportieren</span>
+                </button>
+              </div>
             </div>
 
             <div className="relative">
@@ -2404,6 +2481,194 @@ export const AdminView: React.FC = () => {
                   <Send className="h-3.5 w-3.5" />
                   <span>Im E-Mail-Programm öffnen</span>
                 </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: BULK EMAIL COMPOSER (ALL WITH EMAIL / OPT-IN ONLY, BCC) */}
+      {bulkEmailOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="card max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto p-6 shadow-xl animate-fade-in">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-ink">E-Mail an alle senden</h2>
+                <p className="text-xs text-ink-muted">
+                  Versand per <strong className="text-ink">BCC</strong>, damit Empfänger sich
+                  untereinander nicht sehen (DSGVO-freundlich).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBulkEmailOpen(false)}
+                className="rounded-lg p-1 text-ink-subtle hover:bg-slate-100"
+                aria-label="Schließen"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Empfänger-Auswahl */}
+            <div className="rounded-xl border border-borderline bg-canvas/50 p-3">
+              <div className="mb-1.5 text-xs font-semibold text-ink">Empfängergruppe</div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setBulkEmailScope('opt_in')}
+                  className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                    bulkEmailScope === 'opt_in'
+                      ? 'border-brand bg-brand-soft text-brand-dark font-semibold'
+                      : 'border-borderline bg-white text-ink-muted hover:bg-surface'
+                  }`}
+                >
+                  <div>Nur mit Opt-in ({optInUsers.length})</div>
+                  <div className="mt-0.5 text-[10px] opacity-80">Empfohlen für News &amp; Infos</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBulkEmailScope('all')}
+                  className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                    bulkEmailScope === 'all'
+                      ? 'border-brand bg-brand-soft text-brand-dark font-semibold'
+                      : 'border-borderline bg-white text-ink-muted hover:bg-surface'
+                  }`}
+                >
+                  <div>Alle mit E-Mail ({usersWithEmail.length})</div>
+                  <div className="mt-0.5 text-[10px] opacity-80">Nur für wichtige Hinweise</div>
+                </button>
+              </div>
+              {bulkRecipientEmails.length === 0 ? (
+                <p className="mt-2 text-[11px] text-wrong">
+                  Keine E-Mail-Adressen in dieser Gruppe vorhanden.
+                </p>
+              ) : (
+                <p className="mt-2 truncate text-[11px] text-ink-subtle" title={bulkRecipientEmails.join(', ')}>
+                  {bulkRecipientEmails.length} {bulkRecipientEmails.length === 1 ? 'Adresse' : 'Adressen'}:{' '}
+                  {bulkRecipientEmails.join(', ')}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => openBulkEmailComposer('reminder')}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-ink-muted hover:bg-slate-100 hover:text-ink"
+              >
+                Vorlage: Neue Fragen
+              </button>
+              <button
+                type="button"
+                onClick={() => openBulkEmailComposer('info')}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-ink-muted hover:bg-slate-100 hover:text-ink"
+              >
+                Vorlage: Info / Update
+              </button>
+              <button
+                type="button"
+                onClick={() => openBulkEmailComposer('empty')}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-ink-muted hover:bg-slate-100 hover:text-ink"
+              >
+                Leer
+              </button>
+            </div>
+
+            <div>
+              <label className="label-text">Betreff</label>
+              <input
+                type="text"
+                value={bulkEmailSubject}
+                onChange={(e) => setBulkEmailSubject(e.target.value)}
+                className="input-field"
+              />
+            </div>
+
+            <div>
+              <label className="label-text">Nachricht</label>
+              <textarea
+                rows={7}
+                value={bulkEmailBody}
+                onChange={(e) => setBulkEmailBody(e.target.value)}
+                className="input-field text-xs leading-relaxed"
+              />
+            </div>
+
+            <p className="text-[11px] text-ink-subtle">
+              Die E-Mail wird in deinem eigenen E-Mail-Programm mit allen Empfängern im{' '}
+              <strong>BCC</strong>-Feld vorgefüllt geöffnet. Falls du Webmail nutzt, kannst du
+              Adressen und Text hier direkt kopieren.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={bulkRecipientEmails.length === 0}
+                  onClick={() => void handleCopyBulkAddresses(bulkRecipientEmails)}
+                  className="btn-secondary px-3 py-2 text-xs"
+                >
+                  {bulkAddressesCopied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-correct" />
+                      <span>BCC kopiert</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>BCC kopieren</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyBulkText()}
+                  className="btn-secondary px-3 py-2 text-xs"
+                >
+                  {bulkEmailCopied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-correct" />
+                      <span>Text kopiert</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Text kopieren</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBulkEmailOpen(false)}
+                  className="btn-secondary px-3 py-2 text-xs"
+                >
+                  Schließen
+                </button>
+                {bulkRecipientEmails.length > 0 ? (
+                  <a
+                    href={`mailto:?bcc=${encodeURIComponent(
+                      bulkRecipientEmails.join(',')
+                    )}&subject=${encodeURIComponent(
+                      bulkEmailSubject
+                    )}&body=${encodeURIComponent(bulkEmailBody)}`}
+                    className="btn-primary px-4 py-2 text-xs"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    <span>In Mail öffnen (BCC)</span>
+                  </a>
+                ) : (
+                  <button type="button" disabled className="btn-primary px-4 py-2 text-xs">
+                    <Send className="h-3.5 w-3.5" />
+                    <span>In Mail öffnen (BCC)</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
