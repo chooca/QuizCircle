@@ -4337,19 +4337,11 @@ BEGIN
     SELECT
       se.user_id,
       COALESCE(SUM(se.points), 0)::BIGINT AS total_points,
-      COUNT(*) FILTER (WHERE se.mode IN ('single', 'mixed', 'mixed_8'))::BIGINT AS played_questions
+      COUNT(*) FILTER (WHERE se.mode IN ('single', 'mixed', 'mixed_8', 'daily'))::BIGINT AS answered_count,
+      COUNT(*) FILTER (WHERE se.mode IN ('single', 'mixed', 'mixed_8', 'daily') AND se.points > 0)::BIGINT AS correct_count
     FROM public.score_events se
     WHERE v_start_utc IS NULL OR se.earned_at >= v_start_utc
     GROUP BY se.user_id
-  ),
-  history_agg AS (
-    SELECT
-      h.user_id,
-      COUNT(*)::BIGINT AS answered_count,
-      COUNT(*) FILTER (WHERE h.is_correct)::BIGINT AS correct_count
-    FROM public.user_question_history h
-    WHERE v_start_utc IS NULL OR h.answered_at >= v_start_utc
-    GROUP BY h.user_id
   ),
   hearts_agg AS (
     SELECT
@@ -4363,15 +4355,14 @@ BEGIN
       u.id AS user_id,
       u.name AS player_name,
       COALESCE(sa.total_points, 0)::BIGINT AS total_points,
-      COALESCE(GREATEST(ha.answered_count, sa.played_questions), 0)::BIGINT AS answered_count,
-      COALESCE(ha.correct_count, 0)::BIGINT AS correct_count,
+      COALESCE(sa.answered_count, 0)::BIGINT AS answered_count,
+      COALESCE(sa.correct_count, 0)::BIGINT AS correct_count,
       COALESCE(ht.hearts_count, 0)::BIGINT AS hearts_count
     FROM public.users u
     LEFT JOIN score_agg sa ON sa.user_id = u.id
-    LEFT JOIN history_agg ha ON ha.user_id = u.id
     LEFT JOIN hearts_agg ht ON ht.user_id = u.id
     WHERE NOT COALESCE(u.is_bot, FALSE)
-      AND (COALESCE(sa.total_points, 0) > 0 OR COALESCE(ha.answered_count, 0) > 0)
+      AND (COALESCE(sa.total_points, 0) > 0 OR COALESCE(sa.answered_count, 0) > 0)
   )
   SELECT
     ROW_NUMBER() OVER (ORDER BY c.total_points DESC, c.correct_count DESC, lower(c.player_name) ASC) AS rank,
