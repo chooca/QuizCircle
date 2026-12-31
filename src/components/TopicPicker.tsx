@@ -50,6 +50,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Jugendsprache',
   'Kneipenquiz',
   'König Fußball',
+  'Leas Quiz',
   'Let’s Party',
   'NaWi für Profis',
   'Nostalgie-Quiz',
