@@ -870,109 +870,118 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
             </div>
           )}
 
-          <div className="mt-5 text-left">
-            <button
-              type="button"
-              onClick={() => setReviewOpen((prev) => !prev)}
-              aria-expanded={reviewOpen}
-              className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-ink transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:bg-slate-800"
-            >
-              <span>
-                Fragen-Review ({lastRoundResult.results.length}{' '}
-                {lastRoundResult.results.length === 1 ? 'Frage' : 'Fragen'})
-              </span>
-              {reviewOpen ? (
-                <ChevronUp className="h-4 w-4 text-ink-subtle" />
-              ) : (
-                <ChevronDown className="h-4 w-4 text-ink-subtle" />
-              )}
-            </button>
+          {isCompleted ? (
+            <div className="mt-5 text-left">
+              <button
+                type="button"
+                onClick={() => setReviewOpen((prev) => !prev)}
+                aria-expanded={reviewOpen}
+                className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-ink transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:bg-slate-800"
+              >
+                <span>
+                  Fragen-Review ({lastRoundResult.results.length}{' '}
+                  {lastRoundResult.results.length === 1 ? 'Frage' : 'Fragen'})
+                </span>
+                {reviewOpen ? (
+                  <ChevronUp className="h-4 w-4 text-ink-subtle" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-ink-subtle" />
+                )}
+              </button>
 
-            {reviewOpen && (
-              <div className="mt-2.5 space-y-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    void downloadReviewPdf({
-                      title: `Duell: ${activeDuel.challenger_name} vs. ${activeDuel.opponent_name}`,
-                      subtitle: `Runde ${roundPayload.round_number}/${totalR} - ${roundPayload.topic_name}`,
-                      summaryText: `${lastRoundResult.results.filter((x) => x.is_correct).length}/${lastRoundResult.results.length} richtig (+${lastRoundResult.roundPoints} P.)`,
-                      fileNamePrefix: 'quizcircle-duell-review',
-                      items: lastRoundResult.results.map((r, i) => {
-                        const q = roundPayload.questions.find((item) => item.id === r.question_id);
-                        const ans = lastRoundAnswers.find((a) => a.question_id === r.question_id);
-                        const selectedOpt = ans?.selected_option ?? r.selected_option ?? null;
-                        return {
-                          index: i + 1,
-                          questionText: q?.question_text ?? `Frage ${i + 1}`,
-                          isCorrect: r.is_correct,
-                          userAnswerLabel: q ? getDuelOptionLabel(q, selectedOpt) : null,
-                          correctAnswerLabel: q
-                            ? getDuelOptionLabel(q, r.correct_option)
-                            : String(r.correct_option),
-                          explanation: r.explanation,
-                          pointsEarned: r.points_earned,
-                        };
-                      }),
-                    })
-                  }
-                  className="btn-secondary w-full py-2 text-xs"
-                >
-                  <FileDown className="h-3.5 w-3.5 text-brand" />
-                  <span>Als PDF speichern</span>
-                </button>
-                {lastRoundResult.results.map((r, i) => {
-                  const q = roundPayload.questions.find((item) => item.id === r.question_id);
-                  const ans = lastRoundAnswers.find((a) => a.question_id === r.question_id);
-                  const selectedOpt = ans?.selected_option ?? r.selected_option ?? null;
-                  return (
-                    <div
-                      key={r.question_id}
-                      className={`rounded-xl border p-3 text-xs ${
-                        r.is_correct
-                          ? 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-950/20'
-                          : 'border-rose-200/80 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-950/20'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-start gap-2 font-semibold text-ink">
-                          {r.is_correct ? (
-                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-correct" />
-                          ) : (
-                            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-wrong" />
-                          )}
-                          <span>
-                            {i + 1}. {q?.question_text ?? `Frage ${i + 1}`}
+              {reviewOpen && (
+                <div className="mt-2.5 space-y-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void downloadReviewPdf({
+                        title: `Duell: ${activeDuel.challenger_name} vs. ${activeDuel.opponent_name}`,
+                        subtitle: `Runde ${roundPayload.round_number}/${totalR} - ${roundPayload.topic_name}`,
+                        summaryText: `${lastRoundResult.results.filter((x) => x.is_correct).length}/${lastRoundResult.results.length} richtig (+${lastRoundResult.roundPoints} P.)`,
+                        fileNamePrefix: 'quizcircle-duell-review',
+                        items: lastRoundResult.results.map((r, i) => {
+                          const q = roundPayload.questions.find((item) => item.id === r.question_id);
+                          const ans = lastRoundAnswers.find((a) => a.question_id === r.question_id);
+                          const selectedOpt = ans?.selected_option ?? r.selected_option ?? null;
+                          return {
+                            index: i + 1,
+                            questionText: q?.question_text ?? `Frage ${i + 1}`,
+                            isCorrect: r.is_correct,
+                            userAnswerLabel: q ? getDuelOptionLabel(q, selectedOpt) : null,
+                            correctAnswerLabel: q
+                              ? getDuelOptionLabel(q, r.correct_option)
+                              : String(r.correct_option),
+                            explanation: r.explanation,
+                            pointsEarned: r.points_earned,
+                          };
+                        }),
+                      })
+                    }
+                    className="btn-secondary w-full py-2 text-xs"
+                  >
+                    <FileDown className="h-3.5 w-3.5 text-brand" />
+                    <span>Als PDF speichern</span>
+                  </button>
+                  {lastRoundResult.results.map((r, i) => {
+                    const q = roundPayload.questions.find((item) => item.id === r.question_id);
+                    const ans = lastRoundAnswers.find((a) => a.question_id === r.question_id);
+                    const selectedOpt = ans?.selected_option ?? r.selected_option ?? null;
+                    return (
+                      <div
+                        key={r.question_id}
+                        className={`rounded-xl border p-3 text-xs ${
+                          r.is_correct
+                            ? 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-950/20'
+                            : 'border-rose-200/80 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-950/20'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start gap-2 font-semibold text-ink">
+                            {r.is_correct ? (
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-correct" />
+                            ) : (
+                              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-wrong" />
+                            )}
+                            <span>
+                              {i + 1}. {q?.question_text ?? `Frage ${i + 1}`}
+                            </span>
+                          </div>
+                          <span className="shrink-0 font-bold tabular-nums text-ink">
+                            +{r.points_earned} P.
                           </span>
                         </div>
-                        <span className="shrink-0 font-bold tabular-nums text-ink">
-                          +{r.points_earned} P.
-                        </span>
-                      </div>
-                      {q && (
-                        <div className="mt-2 space-y-1 pl-6">
-                          {!r.is_correct && (
-                            <div className="text-wrong">
-                              Deine Antwort: {getDuelOptionLabel(q, selectedOpt)}
+                        {q && (
+                          <div className="mt-2 space-y-1 pl-6">
+                            {!r.is_correct && (
+                              <div className="text-wrong">
+                                Deine Antwort: {getDuelOptionLabel(q, selectedOpt)}
+                              </div>
+                            )}
+                            <div className="font-semibold text-correct">
+                              Richtig: {getDuelOptionLabel(q, r.correct_option)}
                             </div>
-                          )}
-                          <div className="font-semibold text-correct">
-                            Richtig: {getDuelOptionLabel(q, r.correct_option)}
                           </div>
-                        </div>
-                      )}
-                      {r.explanation && (
-                        <p className="mt-1.5 flex items-start gap-1.5 pl-6 text-ink-muted">
-                          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                          <span>{r.explanation}</span>
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                        )}
+                        {r.explanation && (
+                          <p className="mt-1.5 flex items-start gap-1.5 pl-6 text-ink-muted">
+                            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                            <span>{r.explanation}</span>
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="mt-4 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-ink-muted dark:border-slate-700 dark:bg-slate-800/60">
+              <Info className="h-3.5 w-3.5 shrink-0 text-brand" />
+              <span>
+                Das Fragen-Review und der PDF-Download sind erst nach Abschluss des Duells verfügbar.
+              </span>
+            </p>
+          )}
 
           <div className="mt-6 flex flex-col gap-2">
             {canContinue && (

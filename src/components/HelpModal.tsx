@@ -205,13 +205,13 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
             <p className="mt-2 flex items-start gap-2">
               <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
               <span>
-                Direkt nach jeder Solo-Runde, Duell-Runde und Täglichen Challenge kannst du das{' '}
+                Direkt nach jeder Solo-Runde und Täglichen Challenge kannst du das{' '}
                 <strong>Fragen-Review</strong> aufklappen (Frage, eigene Antwort, Lösung &amp;
-                Erklärung) und <strong>als PDF speichern</strong>.{' '}
-                <em>Hinweis:</em> Bei Solo und Tägliche Challenge ist das Review nur direkt nach
-                der Runde sichtbar; bei <strong>abgeschlossenen Duellen</strong> kannst du das
-                Gesamt-Review (alle Runden) auch später jederzeit als PDF herunterladen. Die PDF
-                wird lokal im Browser erzeugt (keine Speicherung auf dem Server).
+                Erklärung) und <strong>als PDF speichern</strong>. Beim <strong>Duell</strong>{' '}
+                stehen das Fragen-Review und der PDF-Download erst <strong>nach Abschluss</strong>{' '}
+                des gesamten Duells bereit (und können für abgeschlossene Duelle auch später
+                jederzeit heruntergeladen werden). Die PDF wird lokal im Browser erzeugt (keine
+                Speicherung auf dem Server).
               </span>
             </p>
           </section>
