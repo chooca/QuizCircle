@@ -1085,4 +1085,23 @@ export const api = {
     if (error) handleError(error, 'Reaktion konnte nicht gespeichert werden.');
     return (data ?? []) as DuelReaction[];
   },
+
+  async getMyActivityFeedVisibility(userId: string): Promise<boolean> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_activity_feed_visibility', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Einstellung konnte nicht geladen werden.');
+    return data !== false;
+  },
+
+  async updateActivityFeedVisibility(userId: string, show: boolean): Promise<boolean> {
+    const { data, error } = await getSupabaseClient().rpc('update_activity_feed_visibility', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_show: show,
+    });
+    if (error) handleError(error, 'Einstellung konnte nicht gespeichert werden.');
+    return data !== false;
+  },
 };
