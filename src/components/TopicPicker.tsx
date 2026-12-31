@@ -43,6 +43,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Challenger',
   'Deep-Lore',
   'Der Orden des Wissens',
+  'Deutschstunde',
   'Englischtest',
   'Griechische Mythologie',
   'Hoops & Strings',
