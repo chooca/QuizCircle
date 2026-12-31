@@ -90,7 +90,7 @@ export const AvatarEditor: React.FC<AvatarEditorProps> = ({
       </div>
 
       {/* Category Tabs */}
-      <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800">
+      <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800">
         <button
           type="button"
           onClick={() => setCategory('animals')}
@@ -111,7 +111,18 @@ export const AvatarEditor: React.FC<AvatarEditorProps> = ({
               : 'text-ink-muted hover:text-ink'
           }`}
         >
-          Kleine Monster
+          Monster
+        </button>
+        <button
+          type="button"
+          onClick={() => setCategory('smileys')}
+          className={`rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+            category === 'smileys'
+              ? 'bg-brand text-white shadow-sm'
+              : 'text-ink-muted hover:text-ink'
+          }`}
+        >
+          Smileys
         </button>
       </div>
 

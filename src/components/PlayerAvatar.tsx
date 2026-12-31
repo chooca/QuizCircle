@@ -382,6 +382,164 @@ function renderCharacter(id: AvatarCharacterId): React.ReactNode {
           <path d="M29 39.5 Q32 42.2 35 39.5" fill="none" stroke="#14532D" strokeWidth="1.5" strokeLinecap="round" />
         </g>
       );
+
+    /* -------------------- KAWAII-SMILEYS -------------------- */
+    case 'happy':
+      return (
+        <g>
+          <circle cx="32" cy="34" r="18.5" fill="#FDE047" />
+          <ellipse cx="25" cy="23.5" rx="6" ry="2.8" transform="rotate(-20 25 23.5)" fill="#FEF9C3" opacity="0.75" />
+          <Blush cx1={19.5} cx2={44.5} cy={38} r={3.5} />
+          {/* Joyful ^ ^ eyes */}
+          <path d="M20.5 32 Q24 27 27.5 32" fill="none" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M36.5 32 Q40 27 43.5 32" fill="none" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" />
+          {/* Wide happy smile */}
+          <path d="M23 38.5 Q32 49.5 41 38.5 Z" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M26 42.5 Q32 47.5 38 42.5 Z" fill="#FB7185" />
+        </g>
+      );
+
+    case 'wink':
+      return (
+        <g>
+          <circle cx="32" cy="34" r="18.5" fill="#FCD34D" />
+          <ellipse cx="25" cy="23.5" rx="6" ry="2.8" transform="rotate(-20 25 23.5)" fill="#FEF3C7" opacity="0.75" />
+          <Blush cx1={19.5} cx2={44.5} cy={38.5} r={3.4} />
+          {/* Left open eye */}
+          <circle cx="24" cy="32" r="3" fill="#1E293B" />
+          <circle cx="23.1" cy="31" r="1.1" fill="#FFFFFF" />
+          {/* Right wink eye */}
+          <path d="M36.5 32 Q40 28 43.5 32" fill="none" stroke="#1E293B" strokeWidth="2.4" strokeLinecap="round" />
+          {/* Playful smile + tongue */}
+          <path d="M24 39.5 Q32 45 40 39.5" fill="none" stroke="#1E293B" strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M30.5 42.2 Q32 48.5 35.8 44 Q35.2 41.2 32.5 41.6 Z" fill="#FB7185" stroke="#E11D48" strokeWidth="0.9" />
+          {/* Tiny floating sparkle */}
+          <path d="M49 20 L50.2 22.8 L53 24 L50.2 25.2 L49 28 L47.8 25.2 L45 24 L47.8 22.8 Z" fill="#F59E0B" />
+        </g>
+      );
+
+    case 'love':
+      return (
+        <g>
+          <circle cx="32" cy="34" r="18.5" fill="#FDBA74" />
+          <ellipse cx="25" cy="23.5" rx="6" ry="2.8" transform="rotate(-20 25 23.5)" fill="#FFEDD5" opacity="0.7" />
+          <Blush cx1={19.5} cx2={44.5} cy={39.5} r={3.6} />
+          {/* Left heart eye */}
+          <path
+            d="M24 36.2 C19.5 32.5 18 29.5 20.5 27.6 C22 26.5 23.4 27.4 24 28.5 C24.6 27.4 26 26.5 27.5 27.6 C30 29.5 28.5 32.5 24 36.2 Z"
+            fill="#F43F5E"
+          />
+          <circle cx="21.4" cy="29.3" r="1" fill="#FFE4E6" opacity="0.85" />
+          {/* Right heart eye */}
+          <path
+            d="M40 36.2 C35.5 32.5 34 29.5 36.5 27.6 C38 26.5 39.4 27.4 40 28.5 C40.6 27.4 42 26.5 43.5 27.6 C46 29.5 44.5 32.5 40 36.2 Z"
+            fill="#F43F5E"
+          />
+          <circle cx="37.4" cy="29.3" r="1" fill="#FFE4E6" opacity="0.85" />
+          {/* Sweet smile */}
+          <path d="M26 41.5 Q32 46.5 38 41.5" fill="none" stroke="#1E293B" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'star_eyes':
+      return (
+        <g>
+          <circle cx="32" cy="34" r="18.5" fill="#FDE047" />
+          <ellipse cx="25" cy="23.5" rx="6" ry="2.8" transform="rotate(-20 25 23.5)" fill="#FEF9C3" opacity="0.75" />
+          <Blush cx1={19} cx2={45} cy={39.5} r={3.2} />
+          {/* Left star eye */}
+          <path
+            d="M23.5 25.5 L25.1 29.4 L29.2 29.7 L26 32.3 L27 36.3 L23.5 34.1 L20 36.3 L21 32.3 L17.8 29.7 L21.9 29.4 Z"
+            fill="#F59E0B"
+            stroke="#B45309"
+            strokeWidth="0.9"
+            strokeLinejoin="round"
+          />
+          {/* Right star eye */}
+          <path
+            d="M40.5 25.5 L42.1 29.4 L46.2 29.7 L43 32.3 L44 36.3 L40.5 34.1 L37 36.3 L38 32.3 L34.8 29.7 L38.9 29.4 Z"
+            fill="#F59E0B"
+            stroke="#B45309"
+            strokeWidth="0.9"
+            strokeLinejoin="round"
+          />
+          {/* Excited open grin */}
+          <path d="M24 40 Q32 49 40 40 Z" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2" strokeLinejoin="round" />
+        </g>
+      );
+
+    case 'sleepy':
+      return (
+        <g>
+          <circle cx="32" cy="35" r="18" fill="#FDE68A" />
+          <ellipse cx="25" cy="25" rx="5.5" ry="2.6" transform="rotate(-20 25 25)" fill="#FFFBEB" opacity="0.7" />
+          <Blush cx1={19.5} cx2={44.5} cy={39} r={3.1} />
+          {/* Closed curved sleepy eyes */}
+          <path d="M20 32.5 Q24 36.5 28 32.5" fill="none" stroke="#334155" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M36 32.5 Q40 36.5 44 32.5" fill="none" stroke="#334155" strokeWidth="2.2" strokeLinecap="round" />
+          {/* Tiny peaceful mouth */}
+          <ellipse cx="32" cy="41.5" rx="2.8" ry="2.2" fill="#FB7185" opacity="0.8" />
+          {/* Dreamy snot/sleep bubble */}
+          <circle cx="36.5" cy="40.5" r="4" fill="#BAE6FD" fillOpacity="0.8" stroke="#38BDF8" strokeWidth="1" />
+          <circle cx="35.3" cy="39.3" r="1.1" fill="#FFFFFF" />
+          {/* Cute floating zZ */}
+          <path d="M44 15 H49 L44 20 H49" fill="none" stroke="#6366F1" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M50 11 H53.5 L50 14.5 H53.5" fill="none" stroke="#818CF8" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      );
+
+    case 'blush':
+      return (
+        <g>
+          <circle cx="32" cy="34" r="18.5" fill="#FDE68A" />
+          <ellipse cx="25" cy="23.5" rx="6" ry="2.8" transform="rotate(-20 25 23.5)" fill="#FFFBEB" opacity="0.75" />
+          {/* Extra rosy cheeks */}
+          <Blush cx1={19.5} cx2={44.5} cy={38.5} r={4.2} />
+          {/* Big glistening kawaii eyes */}
+          <circle cx="23.5" cy="32.5" r="4" fill="#1E293B" />
+          <circle cx="22.1" cy="30.9" r="1.5" fill="#FFFFFF" />
+          <circle cx="24.9" cy="34.1" r="0.75" fill="#FFFFFF" opacity="0.9" />
+          <circle cx="40.5" cy="32.5" r="4" fill="#1E293B" />
+          <circle cx="39.1" cy="30.9" r="1.5" fill="#FFFFFF" />
+          <circle cx="41.9" cy="34.1" r="0.75" fill="#FFFFFF" opacity="0.9" />
+          {/* Shy little cat/wavy mouth */}
+          <path d="M27.5 41.5 Q29.8 44 32 41.5 Q34.2 44 36.5 41.5" fill="none" stroke="#1E293B" strokeWidth="1.9" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'cool':
+      return (
+        <g>
+          <circle cx="32" cy="34" r="18.5" fill="#FCD34D" />
+          <ellipse cx="25" cy="23.5" rx="6" ry="2.8" transform="rotate(-20 25 23.5)" fill="#FEF3C7" opacity="0.7" />
+          <Blush cx1={19} cx2={45} cy={39.5} r={2.9} />
+          {/* Flat-vector sunglasses */}
+          <path d="M15 28 H49 V31 C49 36.2 45 38 41 38 C37 38 34.5 35.5 33.5 32.2 H30.5 C29.5 35.5 27 38 23 38 C19 38 15 36.2 15 31 Z" fill="#0F172A" />
+          <line x1="20" y1="30" x2="23.5" y2="34.5" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" opacity="0.45" />
+          <line x1="36.5" y1="30" x2="40" y2="34.5" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" opacity="0.45" />
+          {/* Confident smirk */}
+          <path d="M26 42.5 Q33 45.8 39 41.2" fill="none" stroke="#1E293B" strokeWidth="2.1" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'party_face':
+      return (
+        <g>
+          {/* Floating confetti dots */}
+          <circle cx="13" cy="20" r="2.2" fill="#F43F5E" />
+          <circle cx="51" cy="19" r="2" fill="#38BDF8" />
+          <rect x="48" y="29" width="4" height="2.4" rx="1" transform="rotate(28 50 30)" fill="#A78BFA" />
+          <rect x="11" y="31" width="4" height="2.4" rx="1" transform="rotate(-24 13 32)" fill="#34D399" />
+          <circle cx="32" cy="35" r="18" fill="#FDE047" />
+          <ellipse cx="25" cy="24.5" rx="5.5" ry="2.6" transform="rotate(-20 25 24.5)" fill="#FEF9C3" opacity="0.75" />
+          <Blush cx1={19.5} cx2={44.5} cy={38.5} r={3.3} />
+          {/* Happy squinting eyes */}
+          <path d="M20.5 32.5 Q24 27.5 27.5 32.5" fill="none" stroke="#1E293B" strokeWidth="2.3" strokeLinecap="round" />
+          <path d="M36.5 32.5 Q40 27.5 43.5 32.5" fill="none" stroke="#1E293B" strokeWidth="2.3" strokeLinecap="round" />
+          {/* Little cheerful party mouth */}
+          <circle cx="32" cy="41.8" r="3.6" fill="#FB7185" stroke="#1E293B" strokeWidth="1.8" />
+        </g>
+      );
   }
 }
 

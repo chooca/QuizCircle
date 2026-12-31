@@ -1,4 +1,4 @@
-export type AvatarCategory = 'animals' | 'monsters';
+export type AvatarCategory = 'animals' | 'monsters' | 'smileys';
 
 export type AvatarCharacterId =
   | 'cat'
@@ -16,7 +16,15 @@ export type AvatarCharacterId =
   | 'cloud'
   | 'dino'
   | 'slime'
-  | 'cactus';
+  | 'cactus'
+  | 'happy'
+  | 'wink'
+  | 'love'
+  | 'star_eyes'
+  | 'sleepy'
+  | 'blush'
+  | 'cool'
+  | 'party_face';
 
 export type AvatarBgId =
   | 'teal'
@@ -84,6 +92,15 @@ export const AVATAR_CHARACTERS: AvatarCharacterMeta[] = [
   { id: 'dino', label: 'Dino-Baby', category: 'monsters' },
   { id: 'slime', label: 'Sterni', category: 'monsters' },
   { id: 'cactus', label: 'Kakti', category: 'monsters' },
+  // Kawaii-Smileys
+  { id: 'happy', label: 'Strahli', category: 'smileys' },
+  { id: 'wink', label: 'Zwinki', category: 'smileys' },
+  { id: 'love', label: 'Verliebt', category: 'smileys' },
+  { id: 'star_eyes', label: 'Stauni', category: 'smileys' },
+  { id: 'sleepy', label: 'Schlafmütze', category: 'smileys' },
+  { id: 'blush', label: 'Schüchtern', category: 'smileys' },
+  { id: 'cool', label: 'Coolie', category: 'smileys' },
+  { id: 'party_face', label: 'Jubel', category: 'smileys' },
 ];
 
 export const AVATAR_BACKGROUNDS: AvatarBgMeta[] = [
