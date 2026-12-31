@@ -153,17 +153,15 @@ export const ActivityFeedCard: React.FC<ActivityFeedCardProps> = ({ items, loadi
     return null;
   }
 
-  const visibleItems = expanded ? items : items.slice(0, 4);
-  const canToggle = items.length > 4;
+  const visibleItems = expanded ? items : items.slice(0, 2);
+  const canToggle = items.length > 2;
 
   return (
-    <section className="card p-4" aria-label="Gerade in der Runde">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-soft text-brand-dark">
-            <Activity className="h-3.5 w-3.5" />
-          </div>
-          <h2 className="text-xs font-extrabold uppercase tracking-wide text-ink">
+    <section className="card px-3 py-2.5" aria-label="Gerade in der Runde">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <Activity className="h-3.5 w-3.5 text-brand" />
+          <h2 className="text-[11px] font-bold uppercase tracking-wide text-ink">
             Gerade in der Runde
           </h2>
         </div>
@@ -171,33 +169,33 @@ export const ActivityFeedCard: React.FC<ActivityFeedCardProps> = ({ items, loadi
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-brand-dark transition-colors hover:bg-surface"
+            className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-brand-dark transition-colors hover:bg-surface"
           >
             <span>{expanded ? 'Weniger' : `Alle (${items.length})`}</span>
             {expanded ? (
-              <ChevronUp className="h-3.5 w-3.5" />
+              <ChevronUp className="h-3 w-3" />
             ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
+              <ChevronDown className="h-3 w-3" />
             )}
           </button>
         )}
       </div>
 
-      <ul className="space-y-2">
+      <ul className={`space-y-1 ${expanded ? 'max-h-56 overflow-y-auto pr-0.5' : ''}`}>
         {visibleItems.map((item) => (
           <li
             key={item.id}
-            className="flex items-start gap-2.5 rounded-xl border border-borderline/70 bg-canvas/55 px-3 py-2 text-xs leading-relaxed text-ink-muted"
+            className="flex items-center gap-2 rounded-lg bg-canvas/55 px-2 py-1 text-[11px] leading-snug text-ink-muted"
           >
-            <FeedItemIcon kind={item.kind} />
-            <div className="min-w-0 flex-1">
-              <div className="break-words">
-                <FeedItemText item={item} />
-              </div>
-              <div className="mt-0.5 text-[10px] text-ink-subtle">
-                {formatRelativeTime(item.created_at)}
-              </div>
+            <span className="shrink-0 scale-90">
+              <FeedItemIcon kind={item.kind} />
+            </span>
+            <div className={`min-w-0 flex-1 ${expanded ? 'break-words' : 'truncate'}`}>
+              <FeedItemText item={item} />
             </div>
+            <span className="shrink-0 whitespace-nowrap text-[10px] text-ink-subtle">
+              {formatRelativeTime(item.created_at)}
+            </span>
           </li>
         ))}
       </ul>
