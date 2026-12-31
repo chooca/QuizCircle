@@ -4778,11 +4778,12 @@ BEGIN
 
   SELECT COUNT(*)::int INTO v_topic_count
   FROM (
-    SELECT q.topic_id
-    FROM public.user_question_history h
-    JOIN public.questions q ON q.id = h.question_id
-    WHERE h.user_id = p_user_id
-    GROUP BY q.topic_id
+    SELECT se.topic_id
+    FROM public.score_events se
+    WHERE se.user_id = p_user_id
+      AND se.mode IN ('single', 'mixed', 'mixed_8', 'daily')
+      AND se.topic_id IS NOT NULL
+    GROUP BY se.topic_id
     HAVING COUNT(*) >= 3
   ) sub;
 
@@ -4795,12 +4796,13 @@ BEGIN
       t.id AS topic_id,
       t.name AS topic_name,
       COUNT(*)::int AS answered,
-      COUNT(*) FILTER (WHERE h.is_correct)::int AS correct,
-      ROUND((COUNT(*) FILTER (WHERE h.is_correct) * 100.0) / COUNT(*))::int AS accuracy
-    FROM public.user_question_history h
-    JOIN public.questions q ON q.id = h.question_id
-    JOIN public.topics t ON t.id = q.topic_id
-    WHERE h.user_id = p_user_id
+      COUNT(*) FILTER (WHERE se.points > 0)::int AS correct,
+      ROUND((COUNT(*) FILTER (WHERE se.points > 0) * 100.0) / COUNT(*))::int AS accuracy
+    FROM public.score_events se
+    JOIN public.topics t ON t.id = se.topic_id
+    WHERE se.user_id = p_user_id
+      AND se.mode IN ('single', 'mixed', 'mixed_8', 'daily')
+      AND se.topic_id IS NOT NULL
     GROUP BY t.id, t.name
     HAVING COUNT(*) >= v_min_answered
   ),
@@ -4826,12 +4828,13 @@ BEGIN
       t.id AS topic_id,
       t.name AS topic_name,
       COUNT(*)::int AS answered,
-      COUNT(*) FILTER (WHERE h.is_correct)::int AS correct,
-      ROUND((COUNT(*) FILTER (WHERE h.is_correct) * 100.0) / COUNT(*))::int AS accuracy
-    FROM public.user_question_history h
-    JOIN public.questions q ON q.id = h.question_id
-    JOIN public.topics t ON t.id = q.topic_id
-    WHERE h.user_id = p_user_id
+      COUNT(*) FILTER (WHERE se.points > 0)::int AS correct,
+      ROUND((COUNT(*) FILTER (WHERE se.points > 0) * 100.0) / COUNT(*))::int AS accuracy
+    FROM public.score_events se
+    JOIN public.topics t ON t.id = se.topic_id
+    WHERE se.user_id = p_user_id
+      AND se.mode IN ('single', 'mixed', 'mixed_8', 'daily')
+      AND se.topic_id IS NOT NULL
       AND NOT (t.id = ANY(v_strength_ids))
     GROUP BY t.id, t.name
     HAVING COUNT(*) >= v_min_answered
@@ -4866,14 +4869,19 @@ BEGIN
     MIN(GREATEST(0, qa.elapsed_ms_server))::int
   INTO v_fastest_correct_ms
   FROM public.question_attempts qa
-  JOIN public.user_question_history h
+  LEFT JOIN public.questions q
+    ON q.id = qa.question_id
+  LEFT JOIN public.user_question_history h
     ON h.user_id = qa.user_id
    AND h.question_id = qa.question_id
-   AND h.is_correct = TRUE
   WHERE qa.user_id = p_user_id
     AND qa.elapsed_ms_server IS NOT NULL
     AND qa.elapsed_ms_server >= 0
-    AND qa.elapsed_ms_server <= 47000;
+    AND qa.elapsed_ms_server <= 47000
+    AND (
+      (qa.selected_option IS NOT NULL AND qa.selected_option = q.correct_option)
+      OR (qa.selected_option IS NULL AND h.is_correct = TRUE)
+    );
 
   RETURN jsonb_build_object(
     'strengths', v_strengths,
