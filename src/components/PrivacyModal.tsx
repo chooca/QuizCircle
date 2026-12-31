@@ -33,10 +33,10 @@ const DATA_CATEGORIES: {
     retention: 'Bis zum Löschen der E-Mail im Profil, Widerruf oder Account-Löschung',
   },
   {
-    name: 'SHA-256-IP-Hash (kein Klartext)',
+    name: 'SHA-256-IP-Hash (pseudonymisiert, nicht anonym)',
     purpose: 'Rate-Limiting / Schutz vor Brute-Force- und Spam-Anfragen',
-    basis: 'Art. 6 Abs. 1 lit. f DSGVO (Missbrauchsschutz)',
-    retention: 'Kurzzeitig für das jeweilige Sperr- bzw. 60-Minuten-Zeitfenster in rate_limits',
+    basis: 'Art. 6 Abs. 1 lit. f DSGVO (Missbrauchsschutz). Hinweis: Ein Hash ist ein pseudonymisiertes personenbezogenes Datum, keine anonyme Information.',
+    retention: '60-Minuten-Zeitfenster bzw. aktive Sperrdauer; automatische Löschung in rate_limits spätestens 24 Stunden nach letzter Aktivität ohne aktive Sperre',
   },
   {
     name: 'Lokale Speicherung (localStorage: Profil/Code, Gruppencode-Status, Einladungs-ID, Design)',
@@ -45,10 +45,16 @@ const DATA_CATEGORIES: {
     retention: 'Ausschließlich lokal im Browser bis zum Abmelden oder Löschen der Browserdaten',
   },
   {
-    name: 'Feedback & Datenschutz-/Kontaktanfragen',
-    purpose: 'Bearbeitung deiner Nachricht bzw. Auskunfts-/Löschanfrage',
-    basis: 'Art. 6 Abs. 1 lit. f DSGVO (bzw. lit. c bei gesetzlichen Pflichten)',
-    retention: 'Bis zur vollständigen Bearbeitung; danach Löschung durch den Admin',
+    name: 'Datenschutz- & Kontaktanfragen',
+    purpose: 'Bearbeitung deiner Auskunfts-, Lösch- oder sonstigen Datenschutzanfrage',
+    basis: 'Art. 6 Abs. 1 lit. f DSGVO (bzw. Art. 6 Abs. 1 lit. c DSGVO bei gesetzlichen Pflichten)',
+    retention: 'Automatische Löschung 30 Tage nach Abschluss der Bearbeitung (status „erledigt“), sofern keine gesetzlichen Aufbewahrungspflichten entgegenstehen',
+  },
+  {
+    name: 'Reguläres Feedback & Fragewünsche',
+    purpose: 'Verbesserung der App und Pflege des Fragenbestands',
+    basis: 'Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Weiterentwicklung)',
+    retention: 'Bis zur Umsetzung/Erledigung oder Löschung durch den Admin bzw. Account-Löschung',
   },
   {
     name: 'PDF-Export & WhatsApp-Teilen',
