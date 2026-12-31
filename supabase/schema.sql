@@ -4765,8 +4765,9 @@ CREATE OR REPLACE FUNCTION public.get_my_profile_insights(p_user_id uuid, p_reco
  SET search_path TO 'public', 'extensions'
 AS $function$
 DECLARE
-  v_min_answered INTEGER := 3;
-  v_topic_count INTEGER := 0;
+  v_min_answered INTEGER := 10;
+  v_topic_count_10 INTEGER := 0;
+  v_topic_count_3 INTEGER := 0;
   v_strengths JSONB := '[]'::jsonb;
   v_weaknesses JSONB := '[]'::jsonb;
   v_strength_ids UUID[] := ARRAY[]::UUID[];
@@ -4776,18 +4777,24 @@ DECLARE
 BEGIN
   PERFORM public._assert_player(p_user_id, p_recovery_code);
 
-  SELECT COUNT(*)::int INTO v_topic_count
+  SELECT
+    COUNT(*) FILTER (WHERE cnt >= 10)::int,
+    COUNT(*) FILTER (WHERE cnt >= 3)::int
+  INTO v_topic_count_10, v_topic_count_3
   FROM (
-    SELECT se.topic_id
+    SELECT se.topic_id, COUNT(*)::int AS cnt
     FROM public.score_events se
     WHERE se.user_id = p_user_id
       AND se.mode IN ('single', 'mixed', 'mixed_8', 'daily')
       AND se.topic_id IS NOT NULL
     GROUP BY se.topic_id
-    HAVING COUNT(*) >= 3
   ) sub;
 
-  IF v_topic_count < 2 THEN
+  IF v_topic_count_10 >= 2 THEN
+    v_min_answered := 10;
+  ELSIF v_topic_count_3 >= 2 THEN
+    v_min_answered := 3;
+  ELSE
     v_min_answered := 1;
   END IF;
 
