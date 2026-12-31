@@ -178,7 +178,7 @@ export const Layout: React.FC<LayoutProps> = ({
             className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-ink-subtle transition-colors hover:bg-surface hover:text-ink"
           >
             <ShieldCheck className="h-3.5 w-3.5 text-brand" />
-            <span>Datenschutz</span>
+            <span>Datenschutz &amp; Hinweis</span>
           </button>
         </footer>
       </main>

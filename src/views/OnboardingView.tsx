@@ -414,7 +414,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onAuthenticated 
             className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-ink-subtle transition-colors hover:bg-surface hover:text-ink"
           >
             <ShieldCheck className="h-3.5 w-3.5 text-brand" />
-            <span>Datenschutz</span>
+            <span>Datenschutz &amp; Hinweis</span>
           </button>
         </div>
       </div>

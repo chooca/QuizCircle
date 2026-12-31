@@ -124,7 +124,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
             </div>
             <div>
               <h2 id="privacy-modal-title" className="text-lg font-extrabold text-ink">
-                Datenschutzerklärung
+                Datenschutz &amp; Hinweis
               </h2>
               <p className="text-xs text-ink-muted">
                 {APP_CONFIG.appName} – Stand: Dezember 2026
@@ -135,13 +135,25 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-ink-subtle transition-colors hover:bg-slate-100 hover:text-ink"
-            aria-label="Datenschutzerklärung schließen"
+            aria-label="Datenschutz und Hinweis schließen"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="mt-5 space-y-3.5 text-xs leading-relaxed text-ink-muted sm:text-sm">
+          {/* Hinweis zum Betrieb */}
+          <section className="rounded-xl border border-teal-200/80 bg-teal-50/60 p-3.5 dark:border-teal-500/35 dark:bg-teal-950/30">
+            <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-teal-900 dark:text-teal-200">
+              Hinweis zum Betrieb (Privatprojekt)
+            </h3>
+            <p className="text-teal-900/90 dark:text-teal-100/90">
+              <strong>{APP_CONFIG.appName}</strong> ist ein rein privates, nicht-geschäftsmäßiges
+              Projekt für Freunde und Familie ohne Gewinnerzielungsabsicht, Werbung oder
+              kommerzielle Angebote. Es besteht daher keine Impressumspflicht gemäß § 5 DDG.
+            </p>
+          </section>
+
           {/* 1. Cookies, Tracking & Consent */}
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
             <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink">
