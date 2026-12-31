@@ -19,6 +19,7 @@ import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { isKidsTopic, isSpecialTopic } from '../components/TopicPicker';
+import { BotBadge, isBotName } from '../components/BotBadge';
 import type {
   DailyChallengeStatus,
   Duel,
@@ -155,10 +156,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <Heart className="h-4 w-4 fill-white" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold text-rose-900">
-              {unreadHeartsCount === 1
-                ? `${latestUnreadHeart.sender_name} hat dir ein Herz geschickt ❤️`
-                : `Du hast ${unreadHeartsCount} neue Herzen erhalten ❤️`}
+            <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-rose-900">
+              {unreadHeartsCount === 1 ? (
+                <>
+                  <span>{latestUnreadHeart.sender_name}</span>
+                  {isBotName(latestUnreadHeart.sender_name) && <BotBadge />}
+                  <span>hat dir ein Herz geschickt ❤️</span>
+                </>
+              ) : (
+                `Du hast ${unreadHeartsCount} neue Herzen erhalten ❤️`
+              )}
             </div>
             <p className="mt-0.5 truncate leading-relaxed text-rose-700">
               {latestUnreadHeart.message
@@ -185,8 +192,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           >
             <BellRing className="mt-0.5 h-5 w-5 shrink-0" />
             <div className="flex-1">
-              <div className="text-sm font-bold">
-                {oppName} hat den Abschluss eines Duells angekündigt!
+              <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold">
+                <span>{oppName}</span>
+                {isBotName(oppName) && <BotBadge />}
+                <span>hat den Abschluss eines Duells angekündigt!</span>
               </div>
               <p className="mt-0.5 leading-relaxed">
                 Du hast bis <strong>{formatGermanDate(duel.close_deadline_at)}</strong> Zeit,
@@ -209,10 +218,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <Swords className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold text-amber-900 dark:text-amber-100">
-              {pendingInvites.length === 1
-                ? `${pendingInvites[0].challenger_name} fordert dich zum Duell heraus!`
-                : `${pendingInvites.length} neue Duell-Herausforderungen`}
+            <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-amber-900 dark:text-amber-100">
+              {pendingInvites.length === 1 ? (
+                <>
+                  <span>{pendingInvites[0].challenger_name}</span>
+                  {isBotName(pendingInvites[0].challenger_name) && <BotBadge />}
+                  <span>fordert dich zum Duell heraus!</span>
+                </>
+              ) : (
+                `${pendingInvites.length} neue Duell-Herausforderungen`
+              )}
             </div>
             <p className="mt-0.5 leading-relaxed text-amber-800 dark:text-amber-200/90">
               Tippe hier, um die Einladung anzunehmen oder abzulehnen.
@@ -356,8 +371,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       <Clock className="h-4 w-4" />
                     </div>
                     <div>
-                      <div className="text-sm font-bold text-ink">
-                        gegen {opponentName}
+                      <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-ink">
+                        <span>gegen {opponentName}</span>
+                        {isBotName(opponentName) && <BotBadge />}
                       </div>
                       <div className="text-xs text-ink-muted">
                         Runde {duel.current_round} von {duel.total_rounds ?? 4} • Stand {myScore} : {oppScore}

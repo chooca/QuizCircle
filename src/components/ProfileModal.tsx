@@ -3,6 +3,7 @@ import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, Messa
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate } from '../lib/scoring';
+import { BotBadge, isBotName } from './BotBadge';
 import type { DailyChallengeStats, DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, StreakInfo, TimeJokerInfo } from '../types';
 
 function formatSeconds(ms: number | null | undefined): string {
@@ -821,8 +822,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     className="rounded-lg border border-rose-100 bg-white px-3 py-2 text-xs dark:border-rose-500/20 dark:bg-slate-900/60"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-ink">
-                        {item.sender_name} <span aria-hidden="true">❤️</span>
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                        <span>{item.sender_name}</span>
+                        {isBotName(item.sender_name) && <BotBadge />}
+                        <span aria-hidden="true">❤️</span>
                       </span>
                       <span className="shrink-0 text-[10px] text-ink-subtle">
                         {formatGermanDate(item.created_at)}
