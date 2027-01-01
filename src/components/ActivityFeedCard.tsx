@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronUp,
   PlusCircle,
+  Trophy,
 } from 'lucide-react';
 import { getReactionMeta } from './DuelReactionChips';
 import type { ActivityFeedItem, ActivityFeedMeta } from '../types';
@@ -72,6 +73,12 @@ function FeedItemIcon({ kind, outcome }: { kind: ActivityFeedItem['kind']; outco
       return (
         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300">
           <Timer className="h-3.5 w-3.5" />
+        </div>
+      );
+    case 'period_winner':
+      return (
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
+          <Trophy className="h-3.5 w-3.5" />
         </div>
       );
     case 'duel_reaction':
@@ -148,6 +155,30 @@ function FeedItemText({ item }: { item: ActivityFeedItem }) {
       <span>
         <BoldName name={item.actor_name} /> ist Tagessieger und erhält{' '}
         <strong>+1 Zeitjoker</strong>.
+      </span>
+    );
+  }
+
+  if (item.kind === 'period_winner') {
+    const rawDetail = item.detail ?? '';
+    const formatMonth = (ym: string) => {
+      const [y, m] = ym.split('-').map(Number);
+      if (!y || !m) return ym;
+      return new Intl.DateTimeFormat('de-DE', {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(new Date(Date.UTC(y, m - 1, 1)));
+    };
+    const label =
+      item.outcome === 'weekly'
+        ? `Wochensieger${rawDetail ? ` (${rawDetail})` : ''}`
+        : item.outcome === 'monthly'
+        ? `Monatssieger${rawDetail ? ` (${formatMonth(rawDetail)})` : ''}`
+        : `Jahressieger${rawDetail ? ` ${rawDetail}` : ''}`;
+    return (
+      <span>
+        <BoldName name={item.actor_name} /> ist <strong>{label}</strong>!
       </span>
     );
   }

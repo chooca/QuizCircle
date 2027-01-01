@@ -80,6 +80,11 @@ const ALL_ACTIVITY_FEED_KINDS: {
     description: 'Vergabe neuer Zeitjoker an die Tagessieger.',
   },
   {
+    key: 'period_winner',
+    label: 'Wochen-, Monats- & Jahressieger',
+    description: 'Sieger der abgeschlossenen Woche, des Monats und des Jahres (vorbereitet für Perioden-Joker).',
+  },
+  {
     key: 'duel_reaction',
     label: 'Duell-Reaktionen',
     description: 'Kurz-Reaktionen wie „Knapp!“ oder „Stark!“ zwischen echten Spielern.',

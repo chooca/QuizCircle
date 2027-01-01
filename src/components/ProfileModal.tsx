@@ -16,6 +16,7 @@ const PLAYER_ACTIVITY_FEED_KINDS: {
   { key: 'duel_completed', label: 'PvP-Duelle (ohne Punktestand)' },
   { key: 'daily_completed', label: 'Tageschallenge (4/5, 5/5 & Serien)' },
   { key: 'joker_won', label: 'Tagessieger & Zeitjoker' },
+  { key: 'period_winner', label: 'Wochen-, Monats- & Jahressieger' },
   { key: 'duel_reaction', label: 'Duell-Reaktionen' },
   { key: 'milestone', label: 'Meilensteine & Serien' },
 ];

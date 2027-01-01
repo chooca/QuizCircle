@@ -499,6 +499,7 @@ export type ActivityFeedKind =
   | 'duel_completed'
   | 'daily_completed'
   | 'joker_won'
+  | 'period_winner'
   | 'duel_reaction'
   | 'milestone'
   | 'new_topic'
