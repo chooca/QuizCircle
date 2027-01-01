@@ -11,6 +11,7 @@ import {
   EyeOff,
   ChevronDown,
   ChevronUp,
+  PlusCircle,
 } from 'lucide-react';
 import { getReactionMeta } from './DuelReactionChips';
 import type { ActivityFeedItem, ActivityFeedMeta } from '../types';
@@ -95,6 +96,12 @@ function FeedItemIcon({ kind, outcome }: { kind: ActivityFeedItem['kind']; outco
           <Sparkles className="h-3.5 w-3.5" />
         </div>
       );
+    case 'topic_expanded':
+      return (
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300">
+          <PlusCircle className="h-3.5 w-3.5" />
+        </div>
+      );
   }
 }
 
@@ -169,6 +176,16 @@ function FeedItemText({ item }: { item: ActivityFeedItem }) {
         <BoldName name={item.actor_name} /> hat{' '}
         <strong className="tabular-nums text-ink">{item.value_int ?? 5}</strong> Fragen in Folge
         richtig beantwortet.
+      </span>
+    );
+  }
+
+  if (item.kind === 'topic_expanded') {
+    const added = item.score_a ?? 0;
+    return (
+      <span>
+        Kategorie aufgestockt: <strong className="text-ink">{item.actor_name}</strong>
+        {added > 0 ? ` (+${added} neue ${added === 1 ? 'Frage' : 'Fragen'})` : ''}
       </span>
     );
   }

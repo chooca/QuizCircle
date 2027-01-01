@@ -501,7 +501,8 @@ export type ActivityFeedKind =
   | 'joker_won'
   | 'duel_reaction'
   | 'milestone'
-  | 'new_topic';
+  | 'new_topic'
+  | 'topic_expanded';
 
 export interface ActivityFeedItem {
   id: string;

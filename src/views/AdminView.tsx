@@ -66,13 +66,13 @@ const ALL_ACTIVITY_FEED_KINDS: {
 }[] = [
   {
     key: 'duel_completed',
-    label: 'Abgeschlossene Duelle',
-    description: 'Siege und Unentschieden inkl. Punktestand.',
+    label: 'PvP-Duelle (neutral)',
+    description: 'Abgeschlossene Duelle zwischen echten Spielern ohne Punktestand (ohne Bot).',
   },
   {
     key: 'daily_completed',
-    label: 'Gelöste Tageschallenges',
-    description: 'Ergebnisse der täglichen Challenge inkl. 3-Tage-Serie.',
+    label: 'Tageschallenge-Highlights',
+    description: 'Nur Ergebnisse ab 4/5, 5/5 oder neue Serien (0/5–3/5 bleiben privat).',
   },
   {
     key: 'joker_won',
@@ -81,13 +81,23 @@ const ALL_ACTIVITY_FEED_KINDS: {
   },
   {
     key: 'duel_reaction',
-    label: 'Duell-Reaktionen (Preset-Chips)',
-    description: 'Kurz-Reaktionen wie „Stark!“ oder „Revanche?“ nach Duellen.',
+    label: 'Duell-Reaktionen',
+    description: 'Kurz-Reaktionen wie „Knapp!“ oder „Stark!“ zwischen echten Spielern.',
+  },
+  {
+    key: 'milestone',
+    label: 'Meilensteine & Serien',
+    description: 'Serien ab 5 bzw. 10 richtigen Antworten in Folge und geheime Erfolge.',
   },
   {
     key: 'new_topic',
     label: 'Neue Themen',
-    description: 'Hinweis auf neu hinzugefügte Kategorien der letzten 7 Tage.',
+    description: 'Hinweis auf neu hinzugefügte Kategorien der letzten 14 Tage.',
+  },
+  {
+    key: 'topic_expanded',
+    label: 'Aufgestockte Kategorien',
+    description: 'Hinweis, wenn eine bestehende Kategorie mit neuen Fragen erweitert wurde.',
   },
 ];
 
@@ -1479,7 +1489,7 @@ export const AdminView: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Activity className="h-5 w-5 text-brand" />
                 <h2 className="text-base font-bold text-ink">
-                  Mini-Aktivitätsfeed („Gerade in der Runde“)
+                  Highlights in der Runde
                 </h2>
               </div>
               <span className="rounded-full border border-borderline bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
@@ -1487,8 +1497,8 @@ export const AdminView: React.FC = () => {
               </span>
             </div>
             <p className="text-xs leading-relaxed text-ink-muted">
-              Lege fest, welche Aktivitätsarten auf der Startseite angezeigt werden. Spieler
-              können ihre eigenen Aktivitäten zusätzlich im Profil ausblenden.
+              Lege fest, welche Highlight-Arten auf der Startseite angezeigt werden. Spieler
+              können ihre eigenen Highlights zusätzlich im Profil unter „Highlights teilen“ steuern.
             </p>
             <div className="space-y-2">
               {ALL_ACTIVITY_FEED_KINDS.map((opt) => {
@@ -1506,7 +1516,7 @@ export const AdminView: React.FC = () => {
                       type="button"
                       role="switch"
                       aria-checked={enabled}
-                      aria-label={`${opt.label} im Aktivitätsfeed anzeigen`}
+                      aria-label={`${opt.label} unter Highlights in der Runde anzeigen`}
                       disabled={feedConfigBusy}
                       onClick={() => void handleToggleFeedKind(opt.key)}
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-50 ${
