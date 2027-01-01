@@ -56,6 +56,7 @@ export interface AnswerSubmissionResult {
   multiplier: number;
   speed_bonus: number;
   points_earned: number;
+  double_joker_used?: boolean;
   streak_current?: number;
   streak_progress?: number;
   streak_bonus?: number;
@@ -373,13 +374,27 @@ export interface FeedbackItem {
 export interface TimeJokerInfo {
   time_jokers: number;
   max_jokers: number;
+  max_time_jokers?: number;
   bonus_seconds: number;
+  swap_jokers: number;
+  max_swap_jokers: number;
+  double_jokers: number;
+  max_double_jokers: number;
+  is_yearly_champion: boolean;
+  champion_year: number | null;
+  eliminate_jokers: number;
+  max_eliminate_jokers: number;
+  eliminate_used_this_week: boolean;
   total_daily_wins: number;
+  total_weekly_wins: number;
+  total_monthly_wins: number;
+  total_yearly_wins: number;
   recent_win_dates: string[];
 }
 
 export interface PeriodWinsStats {
   daily_wins: number;
+  weekly_wins: number;
   monthly_wins: number;
   yearly_wins: number;
   total_wins: number;
@@ -390,6 +405,26 @@ export interface UseTimeJokerResult {
   bonus_seconds: number;
   time_jokers_left: number;
   max_jokers: number;
+}
+
+export interface UseSwapJokerResult {
+  success: boolean;
+  swap_jokers_left: number;
+  max_swap_jokers: number;
+  question: QuizQuestion;
+}
+
+export interface UseDoubleJokerResult {
+  success: boolean;
+  double_jokers_left: number;
+  max_double_jokers: number;
+}
+
+export interface UseEliminateJokerResult {
+  success: boolean;
+  eliminated_option: AnswerOption;
+  eliminate_jokers_left: number;
+  max_eliminate_jokers: number;
 }
 
 export interface AdminStatsOverview {
@@ -406,6 +441,14 @@ export interface AdminStatsOverview {
   total_hearts: number;
   jokers_in_circulation: number;
   jokers_used: number;
+  time_jokers_in_circulation?: number;
+  time_jokers_used?: number;
+  swap_jokers_in_circulation?: number;
+  swap_jokers_used?: number;
+  double_jokers_in_circulation?: number;
+  double_jokers_used?: number;
+  eliminate_jokers_used?: number;
+  yearly_champions_count?: number;
 }
 
 export interface AdminStatsModeBreakdown {
@@ -466,7 +509,12 @@ export interface AdminStatsJokerWinner {
   user_id: string;
   name: string;
   jokers_won: number;
+  weekly_wins?: number;
+  monthly_wins?: number;
+  yearly_wins?: number;
   current_jokers: number;
+  swap_jokers?: number;
+  double_jokers?: number;
 }
 
 export interface AdminStatsKidsPlayer {

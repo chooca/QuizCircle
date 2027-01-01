@@ -6,6 +6,9 @@ import {
   Flame,
   Swords,
   Timer,
+  RefreshCw,
+  Sparkles,
+  Ban,
   Trophy,
   Heart,
   Share2,
@@ -311,7 +314,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
             >
               <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-teal-900 dark:text-teal-200">
                 <Trophy className="h-4 w-4 text-brand" />
-                <span>Belohnungen</span>
+                <span>Sieger, Belohnungen &amp; Joker</span>
               </span>
               {openSections.rewards ? (
                 <ChevronUp className="h-4 w-4 shrink-0 text-teal-700 dark:text-teal-300" />
@@ -320,20 +323,64 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
               )}
             </button>
             {openSections.rewards && (
-              <ul className="mt-2 space-y-1.5">
-                <li className="flex items-start gap-2">
-                  <Timer className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
-                  <span>
-                    <strong>Zeitjoker (+{APP_CONFIG.timeJokerBonusSec} Sek.):</strong> Jeder{' '}
-                    <strong>Tagessieger in der Tagesrangliste</strong> (bei Gleichstand alle
-                    Erstplatzierten) erhält automatisch 1 Zeitjoker (max.{' '}
-                    <strong>{APP_CONFIG.maxTimeJokers}</strong>). Einmalig pro Frage in{' '}
-                    <strong>Solo, Duell &amp; Tageschallenge</strong> einsetzbar – der Speed-Bonus
-                    bleibt erhalten. Deinen Vorrat findest du im <strong>Spielerprofil</strong>{' '}
-                    unter <strong>„Joker“</strong>.
-                  </span>
-                </li>
-              </ul>
+              <div className="mt-2.5 space-y-2.5">
+                <p className="text-[11.5px] leading-relaxed text-teal-950/85 dark:text-teal-100/85">
+                  Joker können in <strong>Solo, Duell &amp; Tageschallenge</strong> eingesetzt
+                  werden – immer <strong>bevor eine Antwort gewählt wird</strong> und solange die
+                  Zeit läuft. Pro Quiz ist regulär <strong>1 Joker</strong> einsetzbar (Ausnahme:
+                  der <strong>Jahresjoker</strong>). Bei Gleichstand erhalten alle Erstplatzierten
+                  die Auszeichnung.
+                </p>
+                <ul className="space-y-1.5">
+                  <li className="flex items-start gap-2">
+                    <Timer className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+                    <span>
+                      <strong>Zeitjoker (Tagessieg, max. {APP_CONFIG.maxTimeJokers}):</strong>{' '}
+                      +{APP_CONFIG.timeJokerBonusSec} Sek. zusätzliche Bedenkzeit für die aktuelle
+                      Frage (Speed-Bonus bleibt erhalten).
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <RefreshCw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
+                    <span>
+                      <strong>Tauschjoker (Wochensieg, max. {APP_CONFIG.maxSwapJokers}):</strong>{' '}
+                      Tauscht die aktuelle Frage gegen eine neue zufällige Frage aus den{' '}
+                      <strong>Standardthemen</strong> bei gleichem Schwierigkeitsgrad.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-purple-600 dark:text-purple-400" />
+                    <span>
+                      <strong>Doppelnjoker (Monatssieg, max. {APP_CONFIG.maxDoubleJokers}):</strong>{' '}
+                      Verdoppelt die Punkte für die aktuelle Frage bei richtiger Antwort.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Ban className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <span>
+                      <strong>
+                        Ausschlussjoker / Jahresjoker (Jahressieg, max.{' '}
+                        {APP_CONFIG.maxEliminateJokers}):
+                      </strong>{' '}
+                      Blendet eine falsche Antwort aus (wird inaktiv). Der amtierende
+                      Jahressieger erhält ihn ein Kalenderjahr lang{' '}
+                      <strong>1× pro Woche neu</strong> (Reset jeden Montag 00:00 Uhr, nicht
+                      ansparbar). Als einziger Joker darf er <strong>zusätzlich</strong> zu einem
+                      anderen Joker im selben Quiz und sogar bei derselben Frage genutzt werden.
+                    </span>
+                  </li>
+                </ul>
+                <p className="rounded-lg border border-amber-200/80 bg-amber-50/70 px-2.5 py-1.5 text-[11px] leading-snug text-amber-900 dark:border-amber-500/35 dark:bg-amber-950/40 dark:text-amber-100">
+                  <strong>Hinweis zum Kombinieren:</strong> Möchtest du erst die Frage tauschen und
+                  dann eine Antwort ausschließen, setze <strong>zuerst den Tauschjoker</strong> ein.
+                  Sobald der Ausschlussjoker aktiv ist, wird der Tauschjoker für diese Frage
+                  ausgegraut.
+                </p>
+                <p className="text-[11px] text-teal-900/75 dark:text-teal-100/75">
+                  Deinen Vorrat findest du im <strong>Spielerprofil</strong> unter{' '}
+                  <strong>„Deine Joker“</strong>.
+                </p>
+              </div>
             )}
           </section>
 

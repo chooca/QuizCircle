@@ -9,6 +9,9 @@ import {
   RotateCcw,
   Flame,
   Timer,
+  RefreshCw,
+  Ban,
+  Sparkles,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { DIFFICULTY_META } from '../lib/scoring';
@@ -20,6 +23,7 @@ import type {
   QuizQuestion,
   RecordedAnswer,
   StreakInfo,
+  TimeJokerInfo,
 } from '../types';
 
 interface QuizEngineProps {
@@ -59,6 +63,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   onComplete,
   onCancel,
 }) => {
+  const [localQuestions, setLocalQuestions] = useState<QuizQuestion[]>(questions);
   const [index, setIndex] = useState(0);
   const [timeLeftMs, setTimeLeftMs] = useState(APP_CONFIG.questionTimeLimitSec * 1000);
   const [selected, setSelected] = useState<AnswerOption | null>(null);
@@ -73,17 +78,26 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   const [liveStreakCurrent, setLiveStreakCurrent] = useState<number>(
     initialStreak?.current_streak ?? 0
   );
-  const [timeJokersLeft, setTimeJokersLeft] = useState<number | null>(null);
-  const [jokerUsedForQuestion, setJokerUsedForQuestion] = useState(false);
-  const [jokerBusy, setJokerBusy] = useState(false);
+  const [jokerInfo, setJokerInfo] = useState<TimeJokerInfo | null>(null);
+  const [regularJokerUsedInQuiz, setRegularJokerUsedInQuiz] = useState(false);
+  const [timeJokerUsedForQuestion, setTimeJokerUsedForQuestion] = useState(false);
+  const [swapJokerUsedForQuestion, setSwapJokerUsedForQuestion] = useState(false);
+  const [doubleJokerUsedForQuestion, setDoubleJokerUsedForQuestion] = useState(false);
+  const [eliminatedOption, setEliminatedOption] = useState<AnswerOption | null>(null);
+  const [jokerBusyKind, setJokerBusyKind] = useState<'time' | 'swap' | 'double' | 'eliminate' | null>(null);
 
   const startTimeRef = useRef<number>(Date.now());
   const lockedRef = useRef<boolean>(false);
   const issuedPromiseRef = useRef<Promise<void> | null>(null);
+  const skipNextIssueRef = useRef<boolean>(false);
   const baseTotalTimeMs = APP_CONFIG.questionTimeLimitSec * 1000;
   const totalTimeMsRef = useRef<number>(baseTotalTimeMs);
 
-  const currentQuestion = questions[index];
+  useEffect(() => {
+    setLocalQuestions(questions);
+  }, [questions]);
+
+  const currentQuestion = localQuestions[index];
   const totalTimeMs = totalTimeMsRef.current;
   const elapsedMsNow = Math.max(0, totalTimeMs - timeLeftMs);
   const secondsLeft = Math.ceil(timeLeftMs / 1000);
@@ -92,12 +106,12 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   useEffect(() => {
     let active = true;
     api
-      .getMyTimeJokers(userId)
+      .getMyJokers(userId)
       .then((info) => {
-        if (active) setTimeJokersLeft(info.time_jokers);
+        if (active) setJokerInfo(info);
       })
       .catch(() => {
-        if (active) setTimeJokersLeft(0);
+        if (active) setJokerInfo(null);
       });
     return () => {
       active = false;
@@ -109,14 +123,23 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     startTimeRef.current = Date.now();
     lockedRef.current = false;
     totalTimeMsRef.current = baseTotalTimeMs;
-    setJokerUsedForQuestion(false);
-    setJokerBusy(false);
+    setTimeJokerUsedForQuestion(false);
+    setSwapJokerUsedForQuestion(false);
+    setDoubleJokerUsedForQuestion(false);
+    setEliminatedOption(null);
+    setJokerBusyKind(null);
     setTimeLeftMs(baseTotalTimeMs);
     setSelected(null);
     setCurrentResult(null);
     setErrorMsg(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index]);
 
-    if (currentQuestion?.id) {
+  useEffect(() => {
+    if (skipNextIssueRef.current) {
+      skipNextIssueRef.current = false;
+      issuedPromiseRef.current = null;
+    } else if (currentQuestion?.id) {
       issuedPromiseRef.current = api
         .markQuestionIssued(userId, currentQuestion.id, duelId, mode)
         .catch(() => {});
@@ -139,22 +162,28 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, currentQuestion?.id]);
 
+  const timeJokersLeft = jokerInfo?.time_jokers ?? 0;
+  const swapJokersLeft = jokerInfo?.swap_jokers ?? 0;
+  const doubleJokersLeft = jokerInfo?.double_jokers ?? 0;
+  const eliminateJokersLeft = jokerInfo?.eliminate_jokers ?? 0;
+  const isYearlyChampion = Boolean(jokerInfo?.is_yearly_champion);
+  const canUseAnyBeforeAnswer =
+    !lockedRef.current && selected === null && !submitting && !finishing && timeLeftMs > 0;
+  const jokerBusy = jokerBusyKind !== null;
+
   const handleUseTimeJoker = async () => {
     if (
       !currentQuestion ||
-      lockedRef.current ||
-      selected !== null ||
-      submitting ||
-      finishing ||
+      !canUseAnyBeforeAnswer ||
       jokerBusy ||
-      jokerUsedForQuestion ||
-      !timeJokersLeft ||
+      regularJokerUsedInQuiz ||
+      timeJokerUsedForQuestion ||
       timeJokersLeft <= 0
     ) {
       return;
     }
 
-    setJokerBusy(true);
+    setJokerBusyKind('time');
     setErrorMsg(null);
     try {
       if (issuedPromiseRef.current) {
@@ -163,8 +192,9 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       const res = await api.useTimeJoker(userId, currentQuestion.id, duelId, mode);
       const bonusMs = res.bonus_seconds * 1000;
       totalTimeMsRef.current += bonusMs;
-      setTimeJokersLeft(res.time_jokers_left);
-      setJokerUsedForQuestion(true);
+      setJokerInfo((prev) => (prev ? { ...prev, time_jokers: res.time_jokers_left } : prev));
+      setTimeJokerUsedForQuestion(true);
+      setRegularJokerUsedInQuiz(true);
       const elapsed = Date.now() - startTimeRef.current;
       setTimeLeftMs(Math.max(0, totalTimeMsRef.current - elapsed));
     } catch (err) {
@@ -172,7 +202,116 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         err instanceof Error ? err.message : 'Zeitjoker konnte nicht eingesetzt werden.'
       );
     } finally {
-      setJokerBusy(false);
+      setJokerBusyKind(null);
+    }
+  };
+
+  const handleUseSwapJoker = async () => {
+    if (
+      !currentQuestion ||
+      !canUseAnyBeforeAnswer ||
+      jokerBusy ||
+      regularJokerUsedInQuiz ||
+      swapJokerUsedForQuestion ||
+      eliminatedOption !== null ||
+      swapJokersLeft <= 0
+    ) {
+      return;
+    }
+
+    setJokerBusyKind('swap');
+    setErrorMsg(null);
+    try {
+      if (issuedPromiseRef.current) {
+        await issuedPromiseRef.current;
+      }
+      const excludeIds = localQuestions.map((q) => q.id);
+      const res = await api.useSwapJoker(userId, currentQuestion.id, duelId, mode, excludeIds);
+      skipNextIssueRef.current = true;
+      startTimeRef.current = Date.now();
+      totalTimeMsRef.current = baseTotalTimeMs;
+      setTimeLeftMs(baseTotalTimeMs);
+      setLocalQuestions((prev) =>
+        prev.map((q, i) => (i === index ? res.question : q))
+      );
+      setJokerInfo((prev) => (prev ? { ...prev, swap_jokers: res.swap_jokers_left } : prev));
+      setSwapJokerUsedForQuestion(true);
+      setRegularJokerUsedInQuiz(true);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Tauschjoker konnte nicht eingesetzt werden.'
+      );
+    } finally {
+      setJokerBusyKind(null);
+    }
+  };
+
+  const handleUseDoubleJoker = async () => {
+    if (
+      !currentQuestion ||
+      !canUseAnyBeforeAnswer ||
+      jokerBusy ||
+      regularJokerUsedInQuiz ||
+      doubleJokerUsedForQuestion ||
+      doubleJokersLeft <= 0
+    ) {
+      return;
+    }
+
+    setJokerBusyKind('double');
+    setErrorMsg(null);
+    try {
+      if (issuedPromiseRef.current) {
+        await issuedPromiseRef.current;
+      }
+      const res = await api.useDoubleJoker(userId, currentQuestion.id, duelId, mode);
+      setJokerInfo((prev) => (prev ? { ...prev, double_jokers: res.double_jokers_left } : prev));
+      setDoubleJokerUsedForQuestion(true);
+      setRegularJokerUsedInQuiz(true);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Doppelnjoker konnte nicht eingesetzt werden.'
+      );
+    } finally {
+      setJokerBusyKind(null);
+    }
+  };
+
+  const handleUseEliminateJoker = async () => {
+    if (
+      !currentQuestion ||
+      !canUseAnyBeforeAnswer ||
+      jokerBusy ||
+      eliminatedOption !== null ||
+      !isYearlyChampion ||
+      eliminateJokersLeft <= 0
+    ) {
+      return;
+    }
+
+    setJokerBusyKind('eliminate');
+    setErrorMsg(null);
+    try {
+      if (issuedPromiseRef.current) {
+        await issuedPromiseRef.current;
+      }
+      const res = await api.useEliminateJoker(userId, currentQuestion.id, duelId, mode);
+      setEliminatedOption(res.eliminated_option);
+      setJokerInfo((prev) =>
+        prev
+          ? {
+              ...prev,
+              eliminate_jokers: res.eliminate_jokers_left,
+              eliminate_used_this_week: true,
+            }
+          : prev
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Ausschlussjoker konnte nicht eingesetzt werden.'
+      );
+    } finally {
+      setJokerBusyKind(null);
     }
   };
 
@@ -432,40 +571,162 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               Speed-Bonus
             </span>
           )}
-          {timeJokersLeft !== null && (timeJokersLeft > 0 || jokerUsedForQuestion) && (
-            <button
-              type="button"
-              disabled={
-                selected !== null ||
-                submitting ||
-                finishing ||
-                jokerBusy ||
-                jokerUsedForQuestion ||
-                timeJokersLeft <= 0
-              }
-              onClick={() => void handleUseTimeJoker()}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
-                jokerUsedForQuestion
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-950/50 dark:text-emerald-300'
-                  : 'border-brand/40 bg-brand-soft text-brand-dark hover:bg-brand hover:text-white disabled:opacity-50'
-              }`}
-              title={
-                jokerUsedForQuestion
-                  ? 'Zeitjoker für diese Frage aktiviert (+20 Sek.)'
-                  : `Zeitjoker einsetzen: +${APP_CONFIG.timeJokerBonusSec} Sekunden für diese Frage (${timeJokersLeft} verfügbar)`
-              }
-            >
-              <Timer className="h-3 w-3" />
-              <span>
-                {jokerUsedForQuestion
-                  ? `+${APP_CONFIG.timeJokerBonusSec}s aktiv`
-                  : jokerBusy
-                  ? '…'
-                  : `+${APP_CONFIG.timeJokerBonusSec}s (${timeJokersLeft})`}
-              </span>
-            </button>
-          )}
         </div>
+
+        {/* Joker-Leiste (immer vor der Antwort & solange die Zeit läuft; max. 1 regulärer Joker pro Quiz + optional Jahresjoker) */}
+        {jokerInfo &&
+          (timeJokersLeft > 0 ||
+            swapJokersLeft > 0 ||
+            doubleJokersLeft > 0 ||
+            isYearlyChampion ||
+            timeJokerUsedForQuestion ||
+            swapJokerUsedForQuestion ||
+            doubleJokerUsedForQuestion ||
+            eliminatedOption !== null) && (
+            <div className="mb-3 flex flex-wrap items-center gap-1.5">
+              {(timeJokersLeft > 0 || timeJokerUsedForQuestion) && (
+                <button
+                  type="button"
+                  disabled={
+                    !canUseAnyBeforeAnswer ||
+                    jokerBusy ||
+                    regularJokerUsedInQuiz ||
+                    timeJokerUsedForQuestion ||
+                    timeJokersLeft <= 0
+                  }
+                  onClick={() => void handleUseTimeJoker()}
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    timeJokerUsedForQuestion
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-950/50 dark:text-emerald-300'
+                      : 'border-brand/40 bg-brand-soft text-brand-dark hover:bg-brand hover:text-white disabled:cursor-not-allowed disabled:opacity-45'
+                  }`}
+                  title={
+                    timeJokerUsedForQuestion
+                      ? `Zeitjoker aktiv (+${APP_CONFIG.timeJokerBonusSec} Sek.)`
+                      : regularJokerUsedInQuiz
+                      ? 'Pro Quiz ist regulär nur 1 Joker einsetzbar.'
+                      : `Zeitjoker: +${APP_CONFIG.timeJokerBonusSec} Sek. für diese Frage (${timeJokersLeft} verfügbar)`
+                  }
+                >
+                  <Timer className="h-3 w-3" />
+                  <span>
+                    {timeJokerUsedForQuestion
+                      ? `+${APP_CONFIG.timeJokerBonusSec}s aktiv`
+                      : jokerBusyKind === 'time'
+                      ? '…'
+                      : `Zeit (${timeJokersLeft})`}
+                  </span>
+                </button>
+              )}
+
+              {(swapJokersLeft > 0 || swapJokerUsedForQuestion) && (
+                <button
+                  type="button"
+                  disabled={
+                    !canUseAnyBeforeAnswer ||
+                    jokerBusy ||
+                    regularJokerUsedInQuiz ||
+                    swapJokerUsedForQuestion ||
+                    eliminatedOption !== null ||
+                    swapJokersLeft <= 0
+                  }
+                  onClick={() => void handleUseSwapJoker()}
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    swapJokerUsedForQuestion
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-950/50 dark:text-emerald-300'
+                      : 'border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-45 dark:border-sky-500/40 dark:bg-sky-950/50 dark:text-sky-200'
+                  }`}
+                  title={
+                    swapJokerUsedForQuestion
+                      ? 'Frage wurde getauscht'
+                      : eliminatedOption !== null
+                      ? 'Ausschlussjoker bereits aktiv — erst tauschen, dann ausschließen.'
+                      : regularJokerUsedInQuiz
+                      ? 'Pro Quiz ist regulär nur 1 Joker einsetzbar.'
+                      : `Tauschjoker: Neue Frage aus Standardthemen bei gleicher Schwierigkeit (${swapJokersLeft} verfügbar)`
+                  }
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  <span>
+                    {swapJokerUsedForQuestion
+                      ? 'Getauscht'
+                      : jokerBusyKind === 'swap'
+                      ? '…'
+                      : `Tausch (${swapJokersLeft})`}
+                  </span>
+                </button>
+              )}
+
+              {(doubleJokersLeft > 0 || doubleJokerUsedForQuestion) && (
+                <button
+                  type="button"
+                  disabled={
+                    !canUseAnyBeforeAnswer ||
+                    jokerBusy ||
+                    regularJokerUsedInQuiz ||
+                    doubleJokerUsedForQuestion ||
+                    doubleJokersLeft <= 0
+                  }
+                  onClick={() => void handleUseDoubleJoker()}
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    doubleJokerUsedForQuestion
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-950/50 dark:text-emerald-300'
+                      : 'border-purple-300 bg-purple-50 text-purple-800 hover:bg-purple-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-45 dark:border-purple-500/40 dark:bg-purple-950/50 dark:text-purple-200'
+                  }`}
+                  title={
+                    doubleJokerUsedForQuestion
+                      ? 'Doppelnjoker aktiv (2× Punkte bei richtiger Antwort)'
+                      : regularJokerUsedInQuiz
+                      ? 'Pro Quiz ist regulär nur 1 Joker einsetzbar.'
+                      : `Doppelnjoker: 2× Punkte bei richtiger Antwort (${doubleJokersLeft} verfügbar)`
+                  }
+                >
+                  <Sparkles className="h-3 w-3" />
+                  <span>
+                    {doubleJokerUsedForQuestion
+                      ? '2× aktiv'
+                      : jokerBusyKind === 'double'
+                      ? '…'
+                      : `2× (${doubleJokersLeft})`}
+                  </span>
+                </button>
+              )}
+
+              {(isYearlyChampion || eliminatedOption !== null) && (
+                <button
+                  type="button"
+                  disabled={
+                    !canUseAnyBeforeAnswer ||
+                    jokerBusy ||
+                    eliminatedOption !== null ||
+                    eliminateJokersLeft <= 0
+                  }
+                  onClick={() => void handleUseEliminateJoker()}
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    eliminatedOption !== null
+                      ? 'border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-500/40 dark:bg-amber-950/60 dark:text-amber-200'
+                      : 'border-amber-400 bg-amber-50 text-amber-800 hover:bg-amber-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-45 dark:border-amber-500/50 dark:bg-amber-950/40 dark:text-amber-200'
+                  }`}
+                  title={
+                    eliminatedOption !== null
+                      ? `Ausschlussjoker aktiv (Antwort ${eliminatedOption} ausgeblendet)`
+                      : eliminateJokersLeft <= 0
+                      ? 'Jahresjoker für diese Woche bereits genutzt (Reset Montag 00:00 Uhr)'
+                      : 'Jahresjoker (Champion-Bonus): Blendet 1 falsche Antwort aus. Kombinierbar mit anderen Jokern!'
+                  }
+                >
+                  <Ban className="h-3 w-3" />
+                  <span>
+                    {eliminatedOption !== null
+                      ? `${eliminatedOption} raus`
+                      : jokerBusyKind === 'eliminate'
+                      ? '…'
+                      : `Ausschluss (${eliminateJokersLeft}/1)`}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
 
         {/* Question */}
         <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
@@ -481,9 +742,13 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           className="mt-3 sm:mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-2.5"
         >
           {OPTION_KEYS.map((opt) => {
+            const isEliminated = eliminatedOption === opt;
             let badgeClass =
               'border-brand/35 bg-brand-soft/70 text-brand-dark dark:border-teal-400/50 dark:bg-teal-500/20 dark:text-teal-200';
-            if (submitPerQuestion && currentResult) {
+            if (isEliminated && !(submitPerQuestion && currentResult)) {
+              badgeClass =
+                'border-slate-200 bg-slate-100 text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500';
+            } else if (submitPerQuestion && currentResult) {
               if (opt === currentResult.correct_option) {
                 badgeClass = 'border-correct/50 bg-correct/20 text-correct';
               } else if (selected === opt && !currentResult.is_correct) {
@@ -500,12 +765,16 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               <button
                 key={`${currentQuestion.id}-${opt}`}
                 type="button"
-                disabled={selected !== null || submitting || finishing}
+                disabled={selected !== null || submitting || finishing || isEliminated}
                 onClick={(e) => {
                   e.currentTarget.blur();
                   void handleAnswer(opt);
                 }}
-                className={getButtonStyle(opt)}
+                className={
+                  isEliminated && !(submitPerQuestion && currentResult)
+                    ? 'w-full flex items-center gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-3 py-2.5 sm:p-3.5 text-left text-[13.5px] sm:text-base font-medium min-h-[46px] sm:min-h-[56px] text-slate-400 line-through opacity-50 cursor-not-allowed dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-500'
+                    : getButtonStyle(opt)
+                }
               >
                 <span
                   className={`flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-extrabold ${badgeClass}`}
@@ -557,6 +826,11 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5">
+                {currentResult.double_joker_used && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
+                    <Sparkles className="h-3 w-3" />2× Doppeln
+                  </span>
+                )}
                 {currentResult.speed_bonus > 0 && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
                     <Zap className="h-3 w-3" />+{currentResult.speed_bonus} Speed

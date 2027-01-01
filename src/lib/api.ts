@@ -46,6 +46,10 @@ import type {
   DailyChallengeStartPayload,
   DailyChallengeSubmitResult,
   DailyChallengeStats,
+  TimeJokerInfo,
+  UseSwapJokerResult,
+  UseDoubleJokerResult,
+  UseEliminateJokerResult,
   Topic,
 } from '../types';
 
@@ -703,32 +707,40 @@ export const api = {
     });
   },
 
-  async getMyTimeJokers(userId: string): Promise<{
-    time_jokers: number;
-    max_jokers: number;
-    bonus_seconds: number;
-    total_daily_wins: number;
-    recent_win_dates: string[];
-  }> {
-    const { data, error } = await getSupabaseClient().rpc('get_my_time_jokers', {
+  async getMyJokers(userId: string): Promise<TimeJokerInfo> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_jokers', {
       p_user_id: userId,
       p_recovery_code: getAuthRecoveryCode(userId),
     });
-    if (error) handleError(error, 'Zeitjoker konnten nicht geladen werden.');
-    const payload = (data ?? {}) as {
-      time_jokers?: number;
-      max_jokers?: number;
-      bonus_seconds?: number;
-      total_daily_wins?: number;
-      recent_win_dates?: string[];
-    };
+    if (error) handleError(error, 'Joker konnten nicht geladen werden.');
+    const payload = (data ?? {}) as Partial<TimeJokerInfo>;
     return {
       time_jokers: Number(payload.time_jokers ?? 0),
-      max_jokers: Number(payload.max_jokers ?? 10),
+      max_jokers: Number(payload.max_jokers ?? payload.max_time_jokers ?? 5),
+      max_time_jokers: Number(payload.max_time_jokers ?? payload.max_jokers ?? 5),
       bonus_seconds: Number(payload.bonus_seconds ?? 20),
+      swap_jokers: Number(payload.swap_jokers ?? 0),
+      max_swap_jokers: Number(payload.max_swap_jokers ?? 3),
+      double_jokers: Number(payload.double_jokers ?? 0),
+      max_double_jokers: Number(payload.max_double_jokers ?? 2),
+      is_yearly_champion: Boolean(payload.is_yearly_champion),
+      champion_year:
+        payload.champion_year === null || payload.champion_year === undefined
+          ? null
+          : Number(payload.champion_year),
+      eliminate_jokers: Number(payload.eliminate_jokers ?? 0),
+      max_eliminate_jokers: Number(payload.max_eliminate_jokers ?? 1),
+      eliminate_used_this_week: Boolean(payload.eliminate_used_this_week),
       total_daily_wins: Number(payload.total_daily_wins ?? 0),
+      total_weekly_wins: Number(payload.total_weekly_wins ?? 0),
+      total_monthly_wins: Number(payload.total_monthly_wins ?? 0),
+      total_yearly_wins: Number(payload.total_yearly_wins ?? 0),
       recent_win_dates: Array.isArray(payload.recent_win_dates) ? payload.recent_win_dates : [],
     };
+  },
+
+  async getMyTimeJokers(userId: string): Promise<TimeJokerInfo> {
+    return this.getMyJokers(userId);
   },
 
   async getMyPeriodWins(userId: string): Promise<PeriodWinsStats> {
@@ -739,13 +751,15 @@ export const api = {
     if (error) handleError(error, 'Siege konnten nicht geladen werden.');
     const payload = (data ?? {}) as Partial<PeriodWinsStats>;
     const dailyWins = Number(payload.daily_wins ?? 0);
+    const weeklyWins = Number(payload.weekly_wins ?? 0);
     const monthlyWins = Number(payload.monthly_wins ?? 0);
     const yearlyWins = Number(payload.yearly_wins ?? 0);
     return {
       daily_wins: dailyWins,
+      weekly_wins: weeklyWins,
       monthly_wins: monthlyWins,
       yearly_wins: yearlyWins,
-      total_wins: Number(payload.total_wins ?? dailyWins + monthlyWins + yearlyWins),
+      total_wins: Number(payload.total_wins ?? dailyWins + weeklyWins + monthlyWins + yearlyWins),
     };
   },
 
@@ -803,7 +817,80 @@ export const api = {
       success: Boolean(payload.success),
       bonus_seconds: Number(payload.bonus_seconds ?? 20),
       time_jokers_left: Number(payload.time_jokers_left ?? 0),
-      max_jokers: Number(payload.max_jokers ?? 10),
+      max_jokers: Number(payload.max_jokers ?? 5),
+    };
+  },
+
+  async useSwapJoker(
+    userId: string,
+    questionId: string,
+    duelId: string | null,
+    mode: QuizMode,
+    excludeIds: string[] = []
+  ): Promise<UseSwapJokerResult> {
+    const { data, error } = await getSupabaseClient().rpc('use_swap_joker', {
+      p_user_id: userId,
+      p_question_id: questionId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_duel_id: duelId,
+      p_mode: mode,
+      p_exclude_ids: excludeIds,
+    });
+    if (error) handleError(error, 'Tauschjoker konnte nicht eingesetzt werden.');
+    const payload = (data ?? {}) as Partial<UseSwapJokerResult>;
+    if (!payload.question) {
+      throw new Error('Ersatzfrage konnte nicht geladen werden.');
+    }
+    return {
+      success: Boolean(payload.success),
+      swap_jokers_left: Number(payload.swap_jokers_left ?? 0),
+      max_swap_jokers: Number(payload.max_swap_jokers ?? 3),
+      question: payload.question,
+    };
+  },
+
+  async useDoubleJoker(
+    userId: string,
+    questionId: string,
+    duelId: string | null,
+    mode: QuizMode
+  ): Promise<UseDoubleJokerResult> {
+    const { data, error } = await getSupabaseClient().rpc('use_double_joker', {
+      p_user_id: userId,
+      p_question_id: questionId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_duel_id: duelId,
+      p_mode: mode,
+    });
+    if (error) handleError(error, 'Doppelnjoker konnte nicht eingesetzt werden.');
+    const payload = (data ?? {}) as Partial<UseDoubleJokerResult>;
+    return {
+      success: Boolean(payload.success),
+      double_jokers_left: Number(payload.double_jokers_left ?? 0),
+      max_double_jokers: Number(payload.max_double_jokers ?? 2),
+    };
+  },
+
+  async useEliminateJoker(
+    userId: string,
+    questionId: string,
+    duelId: string | null,
+    mode: QuizMode
+  ): Promise<UseEliminateJokerResult> {
+    const { data, error } = await getSupabaseClient().rpc('use_eliminate_joker', {
+      p_user_id: userId,
+      p_question_id: questionId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_duel_id: duelId,
+      p_mode: mode,
+    });
+    if (error) handleError(error, 'Ausschlussjoker konnte nicht eingesetzt werden.');
+    const payload = (data ?? {}) as Partial<UseEliminateJokerResult>;
+    return {
+      success: Boolean(payload.success),
+      eliminated_option: (payload.eliminated_option ?? 'A') as AnswerOption,
+      eliminate_jokers_left: Number(payload.eliminate_jokers_left ?? 0),
+      max_eliminate_jokers: Number(payload.max_eliminate_jokers ?? 1),
     };
   },
 

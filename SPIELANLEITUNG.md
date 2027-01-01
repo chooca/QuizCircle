@@ -73,22 +73,37 @@ Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die
 
 ---
 
-## 4. Belohnungen
+## 4. Sieger, Belohnungen & Joker
 
-- **⏱️ Zeitjoker (+20 Sekunden):** Jeder **Tagessieger in der Tagesrangliste** (bei Gleichstand alle Erstplatzierten) erhält automatisch **1 Zeitjoker** (max. **10 Joker** sammelbar). Du kannst ihn einmalig pro Frage in **Solo, Duell & Tägliche Challenge** einsetzen – der Zeitjoker ist danach verbraucht, der **Speed-Bonus bleibt erhalten**. Deinen Vorrat siehst du jederzeit im **Spielerprofil** unter **„Joker“**.
+Joker können in **jedem Quiz** (Solo, Duell & Tägliche Challenge) eingesetzt werden – immer **bevor eine Antwort gewählt wird** und **solange die Zeit noch läuft**. Pro Quiz ist regulär **1 Joker** einsetzbar (Ausnahme: der **Jahresjoker / Ausschlussjoker**). Bei Punktgleichheit erhalten alle Erstplatzierten die jeweilige Auszeichnung (Bots sind ausgeschlossen).
+
+### Übersicht der Joker & abgestufte Limits
+- **⏱️ Zeitjoker (Tagessieg) – max. 5:** Schenkt dir **+20 Sekunden** zusätzliche Bedenkzeit für die aktuelle Frage (der Speed-Bonus bleibt erhalten).
+- **🔁 Tauschjoker (Wochensieg) – max. 3:** Tauscht die aktuelle Frage gegen eine neue zufällige Frage aus den **Standardthemen** – bei **gleichem Schwierigkeitsgrad**.
+- **✨ Doppelnjoker (Monatssieg) – max. 2:** Verdoppelt die Punkte für die aktuelle Frage **bei richtiger Antwort**.
+- **🚫 Ausschlussjoker / Jahresjoker (Jahressieg, Champion-Bonus) – max. 1:** Blendet eine falsche Antwortmöglichkeit aus (wird inaktiv).
+
+### Besonderheit: Der Jahresjoker (Champion-Bonus)
+- **Wochen-Reset ohne Ansparen:** Der amtierende Jahressieger erhält den Ausschlussjoker **1× pro Woche** neu (Reset jeden **Montag um 00:00 Uhr**, `Europe/Berlin`). Nicht genutzte Wochen-Joker verfallen und sammeln sich nicht an.
+- **Geltungsdauer:** Der Bonus läuft genau **ein Kalenderjahr** lang für den amtierenden Jahressieger, bis im nächsten Jahr der neue Titel vergeben wird.
+- **Kombinierbar:** Als einziger Joker darf er **zusätzlich zu einem anderen Joker** im selben Quiz und sogar **bei derselben Frage** genutzt werden.
+- **Reihenfolge beim Kombinieren:** Wenn du erst die Frage tauschen und danach eine Antwort ausschließen möchtest, setze **zuerst den Tauschjoker** ein. Sobald der Ausschlussjoker aktiv ist, wird der Tauschjoker für diese Frage ausgegraut.
+
+Deinen aktuellen Vorrat findest du jederzeit im **Spielerprofil** unter **„Deine Joker“**.
 
 ---
 
 ## 5. Dein Spielerprofil, Highscore, Herzen & Extras
 
 - **📊 DEINE STATISTIK (im Profil aufklappbar):**
+  - **Siege:** Anzahl deiner Periodensiege nach **Tag / Woche / Monat / Jahr** (inkl. Gesamtzahl)
   - **Mixed-Streak (Solo):** Aktuell, Bestwert, 5er-Streaks
   - **Duell-Bilanz:** Gespielt, Gewonnen, Unentschieden, Verloren & Siegquote
   - **Fragen nach Schwierigkeit:** Leicht / Mittel / Schwer inkl. Trefferquote
   - **Antworten:** Schnellste richtige Antwort & Durchschnittszeit
   - **Themen – Stärken & Schwächen:** Top 3 Kategorien & Ausbaubedarf
   - **Tägliche Challenge:** Teilnahmen, 3er-Serien, Richtige & aktueller Streak
-- **📰 Mini-Aktivitätsfeed („Gerade in der Runde“):** Auf der Startseite (zu- und aufklappbar) siehst du die letzten **10 Aktivitäten** der Gruppe (z. B. beendete Duelle, Tageschallenges, Zeitjoker-Gewinne, Reaktionen oder neue Themen). Im **Spielerprofil** kannst du für jede Aktivitätsart einzeln ein- oder ausschalten, ob sie im Feed angezeigt wird.
+- **📰 Mini-Aktivitätsfeed („Highlights in der Runde“):** Auf der Startseite (zu- und aufklappbar) siehst du die letzten **10 Aktivitäten** der Gruppe (z. B. beendete Duelle, Tageschallenges, Tages-/Wochen-/Monats-/Jahressieger, Reaktionen oder neue Themen). Im **Spielerprofil** kannst du unter **„Highlights teilen“** für jede Art einzeln einstellen, ob sie angezeigt wird.
 - **🗳️ Umfragen:** Auf der Startseite erscheinen (zu- und aufklappbar) gelegentlich **Umfragen** für die Gruppe (z. B. zu neuen Features oder Live-Quiz-Themen). Je nach Umfrage gilt **Einfach- oder Mehrfachauswahl**; solange sie offen ist, kannst du deine Stimme jederzeit ändern oder zurücknehmen.
 - **Highscore:** Zeigt die besten Spieler für **Tag, Woche, Monat, Jahr** und **Gesamt** (inkl. Saison-System / „Ewige Bestenliste“).
 - **❤️ Herzen:** Du kannst anderen Spielern als Anerkennung ein Herz (mit kurzer Nachricht) senden – z. B. in der Highscore-Liste oder nach einem Duell. Deine erhaltenen Herzen findest du aufklappbar im **Spielerprofil**.

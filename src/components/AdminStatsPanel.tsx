@@ -179,13 +179,19 @@ export const AdminStatsPanel: React.FC<AdminStatsPanelProps> = ({
         <div className="card p-3.5">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-subtle">
             <Timer className="h-3.5 w-3.5 text-violet-600" />
-            <span>Zeitjoker</span>
+            <span>Joker</span>
           </div>
           <div className="mt-1 text-xl font-extrabold text-ink">
             {formatGermanNumber(ov.jokers_in_circulation)}
           </div>
           <div className="text-[10px] text-ink-muted">
             im Umlauf · {ov.jokers_used} genutzt
+          </div>
+          <div className="mt-1 text-[9.5px] leading-tight text-ink-subtle tabular-nums">
+            Z {ov.time_jokers_in_circulation ?? 0}/{ov.time_jokers_used ?? 0} · T{' '}
+            {ov.swap_jokers_in_circulation ?? 0}/{ov.swap_jokers_used ?? 0} · D{' '}
+            {ov.double_jokers_in_circulation ?? 0}/{ov.double_jokers_used ?? 0} · J{' '}
+            {ov.yearly_champions_count ?? 0}/{ov.eliminate_jokers_used ?? 0}
           </div>
         </div>
       </div>
@@ -422,34 +428,46 @@ export const AdminStatsPanel: React.FC<AdminStatsPanelProps> = ({
           </div>
         </section>
 
-        {/* Top 3 Zeitjoker-Sieger */}
+        {/* Top Joker- & Periodensieger */}
         <section className="card space-y-2.5 p-4">
           <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink">
             <Timer className="h-4 w-4 text-violet-600" />
-            <span>Top 3 Zeitjoker-Sieger</span>
+            <span>Top Joker-Sieger</span>
           </h3>
           {stats.top_joker_winners.length === 0 ? (
-            <EmptyRow text="Noch keine Tagessieger vergeben." />
+            <EmptyRow text="Noch keine Periodensieger vergeben." />
           ) : (
             <div className="space-y-1.5">
-              {stats.top_joker_winners.map((p, i) => (
-                <div
-                  key={p.user_id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-borderline bg-canvas/60 px-2.5 py-2 text-xs"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate font-semibold text-ink">
-                      {MEDALS[i]} {p.name}
+              {stats.top_joker_winners.map((p, i) => {
+                const totalWins =
+                  (p.jokers_won ?? 0) +
+                  (p.weekly_wins ?? 0) +
+                  (p.monthly_wins ?? 0) +
+                  (p.yearly_wins ?? 0);
+                return (
+                  <div
+                    key={p.user_id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-borderline bg-canvas/60 px-2.5 py-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-semibold text-ink">
+                        {MEDALS[i] ?? `${i + 1}.`} {p.name}
+                      </div>
+                      <div className="text-[10px] text-ink-subtle tabular-nums">
+                        T {p.jokers_won} · W {p.weekly_wins ?? 0} · M {p.monthly_wins ?? 0} · J{' '}
+                        {p.yearly_wins ?? 0}
+                      </div>
+                      <div className="text-[9.5px] text-ink-subtle tabular-nums">
+                        Vorrat: Z {p.current_jokers} · T {p.swap_jokers ?? 0} · D{' '}
+                        {p.double_jokers ?? 0}
+                      </div>
                     </div>
-                    <div className="text-[10px] text-ink-subtle">
-                      aktuell {p.current_jokers} im Besitz
-                    </div>
+                    <span className="shrink-0 font-bold tabular-nums text-violet-700 dark:text-violet-300">
+                      {totalWins}×
+                    </span>
                   </div>
-                  <span className="shrink-0 font-bold tabular-nums text-violet-700 dark:text-violet-300">
-                    {p.jokers_won}×
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
