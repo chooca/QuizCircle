@@ -5,6 +5,7 @@ interface AvatarStoreValue {
   byUserId: Record<string, string>;
   byName: Record<string, string>;
   getAvatarKey: (userId?: string | null, name?: string | null) => string | null;
+  getChampionYear: (userId?: string | null, name?: string | null) => number | null;
   setPlayerAvatar: (userId: string, name: string, avatarKey: string | null) => void;
   refreshAvatars: () => Promise<void>;
 }
@@ -13,6 +14,7 @@ const AvatarContext = createContext<AvatarStoreValue>({
   byUserId: {},
   byName: {},
   getAvatarKey: () => null,
+  getChampionYear: () => null,
   setPlayerAvatar: () => {},
   refreshAvatars: async () => {},
 });
@@ -23,11 +25,16 @@ export const AvatarProvider: React.FC<{
 }> = ({ children, enabled = true }) => {
   const [byUserId, setByUserId] = useState<Record<string, string>>({});
   const [byName, setByName] = useState<Record<string, string>>({});
+  const [championByUserId, setChampionByUserId] = useState<Record<string, number>>({});
+  const [championByName, setChampionByName] = useState<Record<string, number>>({});
 
   const refreshAvatars = useCallback(async () => {
     if (!enabled) return;
     try {
-      const rows = await api.getPlayerAvatars();
+      const [rows, champions] = await Promise.all([
+        api.getPlayerAvatars(),
+        api.getYearlyChampions(),
+      ]);
       const nextById: Record<string, string> = {};
       const nextByName: Record<string, string> = {};
       for (const row of rows) {
@@ -40,6 +47,19 @@ export const AvatarProvider: React.FC<{
       }
       setByUserId(nextById);
       setByName(nextByName);
+
+      const nextChampId: Record<string, number> = {};
+      const nextChampName: Record<string, number> = {};
+      for (const champ of champions) {
+        if (champ.user_id && champ.award_year) {
+          nextChampId[champ.user_id] = champ.award_year;
+        }
+        if (champ.player_name && champ.award_year) {
+          nextChampName[champ.player_name.trim().toLowerCase()] = champ.award_year;
+        }
+      }
+      setChampionByUserId(nextChampId);
+      setChampionByName(nextChampName);
     } catch {
       // Fallback-Avatare werden deterministisch gerendert
     }
@@ -88,15 +108,28 @@ export const AvatarProvider: React.FC<{
     [byUserId, byName]
   );
 
+  const getChampionYear = useCallback(
+    (userId?: string | null, name?: string | null): number | null => {
+      if (userId && championByUserId[userId]) return championByUserId[userId];
+      if (name) {
+        const key = name.trim().toLowerCase();
+        if (championByName[key]) return championByName[key];
+      }
+      return null;
+    },
+    [championByUserId, championByName]
+  );
+
   const value = useMemo<AvatarStoreValue>(
     () => ({
       byUserId,
       byName,
       getAvatarKey,
+      getChampionYear,
       setPlayerAvatar,
       refreshAvatars,
     }),
-    [byUserId, byName, getAvatarKey, setPlayerAvatar, refreshAvatars]
+    [byUserId, byName, getAvatarKey, getChampionYear, setPlayerAvatar, refreshAvatars]
   );
 
   return <AvatarContext.Provider value={value}>{children}</AvatarContext.Provider>;

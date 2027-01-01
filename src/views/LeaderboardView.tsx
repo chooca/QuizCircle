@@ -7,6 +7,7 @@ import { formatGermanNumber } from '../lib/scoring';
 import { SendHeartModal } from '../components/SendHeartModal';
 import { HeadToHeadModal } from '../components/HeadToHeadModal';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { ChampionCrown } from '../components/ChampionCrown';
 import { useAvatars } from '../lib/avatarStore';
 import type {
   LeaderboardEntry,
@@ -344,17 +345,21 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ player }) => {
                         />
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-1.5">
                           {isMe ? (
-                            <span className="truncate leading-tight">{entry.player_name}</span>
+                            <span className="inline-flex min-w-0 items-center gap-1 leading-tight">
+                              <span className="truncate">{entry.player_name}</span>
+                              <ChampionCrown userId={entry.user_id} name={entry.player_name} compact />
+                            </span>
                           ) : (
                             <button
                               type="button"
                               onClick={() =>
                                 setH2hTarget({ id: entry.user_id, name: entry.player_name })
                               }
-                              className="truncate text-left leading-tight underline decoration-brand/40 underline-offset-2 transition-colors hover:text-brand-dark hover:decoration-brand"
+                              className="inline-flex min-w-0 items-center gap-1 text-left leading-tight underline decoration-brand/40 underline-offset-2 transition-colors hover:text-brand-dark hover:decoration-brand"
                               title={`Kopf-an-Kopf-Bilanz gegen ${entry.player_name} ansehen`}
                             >
-                              {entry.player_name}
+                              <span className="truncate">{entry.player_name}</span>
+                              <ChampionCrown userId={entry.user_id} name={entry.player_name} compact />
                             </button>
                           )}
                           <div className="flex flex-wrap items-center gap-1.5 sm:flex-1 sm:flex-nowrap">

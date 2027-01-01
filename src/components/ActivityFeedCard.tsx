@@ -15,6 +15,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { getReactionMeta } from './DuelReactionChips';
+import { ChampionCrown } from './ChampionCrown';
 import type { ActivityFeedItem, ActivityFeedMeta } from '../types';
 
 interface ActivityFeedCardProps {
@@ -52,7 +53,12 @@ function formatCoarseTime(iso: string): string {
 }
 
 function BoldName({ name }: { name: string }) {
-  return <span className="font-semibold text-ink">{name}</span>;
+  return (
+    <span className="inline-flex items-center gap-0.5 align-baseline font-semibold text-ink">
+      <span>{name}</span>
+      <ChampionCrown name={name} compact />
+    </span>
+  );
 }
 
 function FeedItemIcon({ kind, outcome }: { kind: ActivityFeedItem['kind']; outcome?: string | null }) {

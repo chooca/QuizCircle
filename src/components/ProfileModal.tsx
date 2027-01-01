@@ -7,6 +7,7 @@ import { useAvatars } from '../lib/avatarStore';
 import { AvatarEditor } from './AvatarEditor';
 import { PlayerAvatar } from './PlayerAvatar';
 import { BotBadge, isBotName } from './BotBadge';
+import { ChampionCrown } from './ChampionCrown';
 import type { ActivityFeedKind, DailyChallengeStats, DuelStats, HeartsSummary, PeriodWinsStats, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, PointsHistoryItem, PointsHistorySummary, StreakInfo, TimeJokerInfo } from '../types';
 
 const PLAYER_ACTIVITY_FEED_KINDS: {
@@ -437,8 +438,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               {!editingName ? (
                 <>
                   <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="truncate text-sm font-medium text-ink-muted">
+                    <span className="inline-flex items-center gap-1 truncate text-sm font-medium text-ink-muted">
                       {player.name}
+                      <ChampionCrown userId={player.id} name={player.name} />
                     </span>
                     <button
                       type="button"

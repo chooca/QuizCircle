@@ -15,6 +15,7 @@ import { APP_CONFIG } from '../config';
 import { useAvatars } from '../lib/avatarStore';
 import { AppLogo } from './AppLogo';
 import { PlayerAvatar } from './PlayerAvatar';
+import { ChampionCrown } from './ChampionCrown';
 import { PrivacyModal } from './PrivacyModal';
 import type { PlayerProfile } from '../types';
 
@@ -162,6 +163,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 size={24}
               />
               <span className="max-w-[78px] truncate sm:max-w-[140px]">{player.name}</span>
+              <ChampionCrown userId={player.id} name={player.name} compact />
               {unreadHearts > 0 && (
                 <span
                   className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-slate-900"

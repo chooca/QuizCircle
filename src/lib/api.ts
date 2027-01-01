@@ -196,6 +196,22 @@ export const api = {
     return (data ?? []) as { user_id: string; player_name: string; avatar_key: string }[];
   },
 
+  async getYearlyChampions(): Promise<
+    { user_id: string; player_name: string; award_year: number }[]
+  > {
+    const { data, error } = await getSupabaseClient().rpc('get_yearly_champions');
+    if (error) {
+      return [];
+    }
+    return ((data ?? []) as { user_id: string; player_name: string; award_year: number }[]).map(
+      (row) => ({
+        user_id: row.user_id,
+        player_name: row.player_name,
+        award_year: Number(row.award_year),
+      })
+    );
+  },
+
   async updatePlayerAvatar(
     userId: string,
     recoveryCode: string,

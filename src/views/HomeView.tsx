@@ -21,6 +21,7 @@ import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { isKidsTopic, isSpecialTopic } from '../components/TopicPicker';
 import { BotBadge, isBotName } from '../components/BotBadge';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { ChampionCrown } from '../components/ChampionCrown';
 import { useAvatars } from '../lib/avatarStore';
 import { ActivityFeedCard } from '../components/ActivityFeedCard';
 import { PollListCard } from '../components/PollCard';
@@ -245,8 +246,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
     <div className="space-y-6 animate-fade-in">
       {/* Greeting */}
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-          Hallo {player.name}
+        <h1 className="inline-flex items-center gap-1.5 text-2xl font-extrabold tracking-tight text-ink">
+          <span>Hallo {player.name}</span>
+          <ChampionCrown userId={player.id} name={player.name} />
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
           Bereit für eine schnelle Solo-Runde oder ein neues Duell?
@@ -596,6 +598,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         }`}
                       >
                         {entry.player_name}
+                        <ChampionCrown userId={entry.user_id} name={entry.player_name} compact />
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {isMe && (
