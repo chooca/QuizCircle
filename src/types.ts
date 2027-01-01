@@ -574,5 +574,30 @@ export interface HeadToHeadStats {
   } | null;
 }
 
+export type PointsHistoryKind =
+  | 'duel'
+  | 'duel_bonus'
+  | 'daily'
+  | 'daily_bonus'
+  | 'streak_bonus'
+  | 'solo_single'
+  | 'solo_mixed'
+  | 'solo_mixed_8'
+  | 'other';
 
+export interface PointsHistoryItem {
+  day: string;
+  kind: PointsHistoryKind;
+  points: number;
+  questions_count: number;
+  correct_count: number;
+  topic_name: string | null;
+  opponent_name: string | null;
+  last_earned_at: string;
+}
 
+export interface PointsHistorySummary {
+  days: number;
+  total_points: number;
+  items: PointsHistoryItem[];
+}

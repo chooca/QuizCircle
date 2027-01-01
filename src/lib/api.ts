@@ -29,6 +29,8 @@ import type {
   OpenChallengeItem,
   OptInUser,
   PlayerProfile,
+  PointsHistoryItem,
+  PointsHistorySummary,
   PollItem,
   PublicPlayer,
   QuizMode,
@@ -724,6 +726,31 @@ export const api = {
       bonus_seconds: Number(payload.bonus_seconds ?? 20),
       total_daily_wins: Number(payload.total_daily_wins ?? 0),
       recent_win_dates: Array.isArray(payload.recent_win_dates) ? payload.recent_win_dates : [],
+    };
+  },
+
+  async getMyPointsHistory(userId: string, days = 7): Promise<PointsHistorySummary> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_points_history', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_days: days,
+    });
+    if (error) handleError(error, 'Punkte-Verlauf konnte nicht geladen werden.');
+    const payload = (data ?? {}) as Partial<PointsHistorySummary>;
+    const rawItems = Array.isArray(payload.items) ? (payload.items as PointsHistoryItem[]) : [];
+    return {
+      days: Number(payload.days ?? days),
+      total_points: Number(payload.total_points ?? 0),
+      items: rawItems.map((item) => ({
+        day: String(item.day),
+        kind: item.kind,
+        points: Number(item.points ?? 0),
+        questions_count: Number(item.questions_count ?? 0),
+        correct_count: Number(item.correct_count ?? 0),
+        topic_name: item.topic_name ?? null,
+        opponent_name: item.opponent_name ?? null,
+        last_earned_at: String(item.last_earned_at),
+      })),
     };
   },
 

@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart3, CalendarCheck2, Eye, EyeOff, Timer, Activity, Sparkles } from 'lucide-react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart3, CalendarCheck2, Eye, EyeOff, Timer, Activity, Sparkles, History, Trophy, Zap } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
-import { formatGermanDate } from '../lib/scoring';
+import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { useAvatars } from '../lib/avatarStore';
 import { AvatarEditor } from './AvatarEditor';
 import { PlayerAvatar } from './PlayerAvatar';
 import { BotBadge, isBotName } from './BotBadge';
-import type { ActivityFeedKind, DailyChallengeStats, DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, StreakInfo, TimeJokerInfo } from '../types';
+import type { ActivityFeedKind, DailyChallengeStats, DuelStats, HeartsSummary, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, PointsHistoryItem, PointsHistorySummary, StreakInfo, TimeJokerInfo } from '../types';
 
 const PLAYER_ACTIVITY_FEED_KINDS: {
   key: ActivityFeedKind;
@@ -22,6 +22,92 @@ const PLAYER_ACTIVITY_FEED_KINDS: {
 function formatSeconds(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || Number.isNaN(ms)) return '–';
   return `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
+}
+
+function getBerlinDateKey(date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Berlin',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const year = parts.find((p) => p.type === 'year')?.value ?? '';
+  const month = parts.find((p) => p.type === 'month')?.value ?? '';
+  const day = parts.find((p) => p.type === 'day')?.value ?? '';
+  return `${year}-${month}-${day}`;
+}
+
+function formatPointsDayLabel(isoDay: string): string {
+  const today = new Date();
+  if (isoDay === getBerlinDateKey(today)) return 'Heute';
+  const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+  if (isoDay === getBerlinDateKey(yesterday)) return 'Gestern';
+  const [y, m, d] = isoDay.split('-').map(Number);
+  if (!y || !m || !d) return isoDay;
+  return new Intl.DateTimeFormat('de-DE', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+function describePointsItem(item: PointsHistoryItem): {
+  title: string;
+  detail: string | null;
+} {
+  const qDetail =
+    item.questions_count > 0
+      ? `${item.questions_count} ${item.questions_count === 1 ? 'Frage' : 'Fragen'} • ${item.correct_count} richtig`
+      : null;
+
+  switch (item.kind) {
+    case 'duel':
+      return {
+        title: item.opponent_name ? `Duell gegen ${item.opponent_name}` : 'Duell',
+        detail: qDetail,
+      };
+    case 'duel_bonus':
+      return {
+        title: 'Duell-Sieg-Bonus',
+        detail: item.opponent_name ? `Gegen ${item.opponent_name}` : 'Gewonnenes Duell',
+      };
+    case 'daily':
+      return {
+        title: 'Tageschallenge',
+        detail: qDetail,
+      };
+    case 'daily_bonus':
+      return {
+        title: 'Tageschallenge-Bonus',
+        detail: 'Tagessieger-Bonus',
+      };
+    case 'streak_bonus':
+      return {
+        title: 'Streak-Bonus',
+        detail: 'Mixed-Serie belohnt',
+      };
+    case 'solo_single':
+      return {
+        title: item.topic_name ? `Solo • ${item.topic_name}` : 'Solo-Quiz',
+        detail: qDetail,
+      };
+    case 'solo_mixed':
+      return {
+        title: 'Solo-Mix',
+        detail: qDetail,
+      };
+    case 'solo_mixed_8':
+      return {
+        title: 'Solo-Mix (8 Themen)',
+        detail: qDetail,
+      };
+    default:
+      return {
+        title: 'Quiz-Punkte',
+        detail: qDetail,
+      };
+  }
 }
 
 interface ProfileModalProps {
@@ -54,6 +140,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [insights, setInsights] = useState<PlayerProfileInsights | null>(null);
   const [dailyStats, setDailyStats] = useState<DailyChallengeStats | null>(null);
   const [timeJokerInfo, setTimeJokerInfo] = useState<TimeJokerInfo | null>(null);
+  const [pointsHistory, setPointsHistory] = useState<PointsHistorySummary | null>(null);
   const [feedKinds, setFeedKinds] = useState<ActivityFeedKind[]>(
     PLAYER_ACTIVITY_FEED_KINDS.map((k) => k.key)
   );
@@ -63,13 +150,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [feedOpen, setFeedOpen] = useState(false);
   const [jokerOpen, setJokerOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [pointsHistoryOpen, setPointsHistoryOpen] = useState(false);
   const [heartsOpen, setHeartsOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
     const syncProfileData = async () => {
       try {
-        const [fresh, streak, stats, diffStats, profInsights, dcStats, jokerInfo, myFeedKinds] = await Promise.all([
+        const [fresh, streak, stats, diffStats, profInsights, dcStats, jokerInfo, myFeedKinds, historyData] = await Promise.all([
           api.getMyHearts(player.id),
           api.getMyStreak(player.id).catch(() => null),
           api.getMyDuelStats(player.id).catch(() => null),
@@ -78,6 +166,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           api.getMyDailyChallengeStats(player.id).catch(() => null),
           api.getMyTimeJokers(player.id).catch(() => null),
           api.getMyActivityFeedKinds(player.id).catch(() => null),
+          api.getMyPointsHistory(player.id, 7).catch(() => null),
         ]);
         if (!active) return;
         if (streak) setStreakInfo(streak);
@@ -87,6 +176,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         if (dcStats) setDailyStats(dcStats);
         if (jokerInfo) setTimeJokerInfo(jokerInfo);
         if (myFeedKinds !== null) setFeedKinds(myFeedKinds);
+        if (historyData) setPointsHistory(historyData);
         setLocalHearts(fresh);
         if (fresh.unread_count > 0) {
           await api.markHeartsRead(player.id);
@@ -1053,6 +1143,112 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
         </div>
             </div>
+          )}
+        </div>
+
+        {/* 📈 Punkte-Verlauf (letzte 7 Tage, zuklappbar) */}
+        <div className="mt-3 rounded-xl border border-teal-200/80 bg-teal-50/40 p-4 dark:border-teal-500/30 dark:bg-teal-950/20">
+          <button
+            type="button"
+            onClick={() => setPointsHistoryOpen((prev) => !prev)}
+            aria-expanded={pointsHistoryOpen}
+            className="flex w-full items-center justify-between gap-2 text-left"
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-teal-800 dark:text-teal-300">
+              <History className="h-3.5 w-3.5 text-brand" />
+              <span>Punkte-History (7 Tage)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-teal-800 tabular-nums dark:bg-teal-900/50 dark:text-teal-200">
+                +{formatGermanNumber(pointsHistory?.total_points ?? 0)}
+              </span>
+              {pointsHistoryOpen ? (
+                <ChevronUp className="h-4 w-4 text-teal-700 dark:text-teal-300" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-teal-700 dark:text-teal-300" />
+              )}
+            </div>
+          </button>
+
+          {pointsHistoryOpen && (
+            !pointsHistory || pointsHistory.items.length === 0 ? (
+              <p className="mt-2.5 text-xs text-ink-muted">
+                In den letzten 7 Tagen wurden noch keine Punkte gesammelt.
+              </p>
+            ) : (
+              <div className="mt-3 max-h-60 space-y-3 overflow-y-auto pr-1">
+                {Array.from(
+                  pointsHistory.items.reduce((acc, item) => {
+                    const list = acc.get(item.day) ?? [];
+                    list.push(item);
+                    acc.set(item.day, list);
+                    return acc;
+                  }, new Map<string, PointsHistoryItem[]>())
+                ).map(([day, dayItems]) => {
+                  const dayTotal = dayItems.reduce((sum, item) => sum + item.points, 0);
+                  return (
+                    <div key={day} className="space-y-1.5">
+                      <div className="flex items-center justify-between px-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-subtle">
+                        <span>{formatPointsDayLabel(day)}</span>
+                        <span className="tabular-nums text-teal-700 dark:text-teal-300">
+                          +{formatGermanNumber(dayTotal)} Pkt.
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {dayItems.map((item, idx) => {
+                          const { title, detail } = describePointsItem(item);
+                          const Icon =
+                            item.kind === 'duel' || item.kind === 'duel_bonus'
+                              ? Swords
+                              : item.kind === 'daily' || item.kind === 'daily_bonus'
+                              ? Trophy
+                              : item.kind === 'streak_bonus'
+                              ? Flame
+                              : Zap;
+                          const iconTint =
+                            item.kind === 'duel_bonus' || item.kind === 'daily_bonus'
+                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                              : item.kind === 'streak_bonus'
+                              ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300'
+                              : item.kind === 'duel'
+                              ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'
+                              : item.kind === 'daily'
+                              ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300'
+                              : 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300';
+                          return (
+                            <div
+                              key={`${day}-${item.kind}-${idx}-${item.last_earned_at}`}
+                              className="flex items-center justify-between gap-2.5 rounded-lg border border-teal-100 bg-white px-2.5 py-2 text-xs dark:border-teal-500/20 dark:bg-slate-900/60"
+                            >
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span
+                                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${iconTint}`}
+                                >
+                                  <Icon className="h-3.5 w-3.5" />
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="truncate font-semibold text-ink">
+                                    {title}
+                                  </div>
+                                  {detail && (
+                                    <div className="truncate text-[10px] text-ink-subtle">
+                                      {detail}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                              <span className="shrink-0 font-bold tabular-nums text-teal-700 dark:text-teal-300">
+                                +{formatGermanNumber(item.points)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )
           )}
         </div>
 
