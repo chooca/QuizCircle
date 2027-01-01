@@ -291,6 +291,88 @@ function renderCharacter(id: AvatarCharacterId): React.ReactNode {
         </g>
       );
 
+    case 'bear':
+      return (
+        <g>
+          {/* Round ears */}
+          <circle cx="17.5" cy="21" r="7" fill="#92400E" />
+          <circle cx="46.5" cy="21" r="7" fill="#92400E" />
+          <circle cx="17.5" cy="21" r="3.8" fill="#D97706" />
+          <circle cx="46.5" cy="21" r="3.8" fill="#D97706" />
+          {/* Head */}
+          <ellipse cx="32" cy="36" rx="18.5" ry="16.5" fill="#B45309" />
+          {/* Muzzle */}
+          <ellipse cx="32" cy="41" rx="8.5" ry="6.2" fill="#FDE68A" />
+          <Blush cx1={19} cx2={45} cy={38.5} />
+          <CuteEyes x1={23.5} x2={40.5} y={32.5} />
+          {/* Nose & gentle smile */}
+          <ellipse cx="32" cy="38.2" rx="3.4" ry="2.3" fill="#451A03" />
+          <path d="M29 41.5 Q32 44.2 35 41.5" fill="none" stroke="#451A03" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'penguin':
+      return (
+        <g>
+          {/* Feet */}
+          <ellipse cx="24" cy="50.5" rx="5" ry="2.6" fill="#F97316" />
+          <ellipse cx="40" cy="50.5" rx="5" ry="2.6" fill="#F97316" />
+          {/* Dark flippers */}
+          <ellipse cx="14.5" cy="37" rx="4.5" ry="9" transform="rotate(14 14.5 37)" fill="#1E293B" />
+          <ellipse cx="49.5" cy="37" rx="4.5" ry="9" transform="rotate(-14 49.5 37)" fill="#1E293B" />
+          {/* Plump body */}
+          <ellipse cx="32" cy="35" rx="17" ry="17" fill="#334155" />
+          {/* Heart-shaped white belly/face */}
+          <path
+            d="M32 49.5 C21 49.5 18 41.5 18 35 C18 28.5 22 25 26.5 25 C29.5 25 31 27 32 28.5 C33 27 34.5 25 37.5 25 C42 25 46 28.5 46 35 C46 41.5 43 49.5 32 49.5 Z"
+            fill="#F8FAFC"
+          />
+          <Blush cx1={21.5} cx2={42.5} cy={38} />
+          <CuteEyes x1={25.5} x2={38.5} y={32.5} />
+          {/* Cute orange beak */}
+          <path d="M28.5 36.2 Q32 34.8 35.5 36.2 L32 40.6 Z" fill="#F97316" />
+        </g>
+      );
+
+    case 'owl':
+      return (
+        <g>
+          {/* Ear tufts */}
+          <path d="M18 24 L15 13 L25 20 Z" fill="#9A3412" />
+          <path d="M46 24 L49 13 L39 20 Z" fill="#9A3412" />
+          {/* Round feathery head */}
+          <ellipse cx="32" cy="35.5" rx="18" ry="16.5" fill="#C2410C" />
+          {/* Belly patch */}
+          <ellipse cx="32" cy="46.5" rx="10" ry="5.5" fill="#FED7AA" opacity="0.85" />
+          {/* Big cream eye masks */}
+          <circle cx="24" cy="32.5" r="7.2" fill="#FFF7ED" />
+          <circle cx="40" cy="32.5" r="7.2" fill="#FFF7ED" />
+          <CuteEyes x1={24} x2={40} y={32.5} r={3.2} />
+          <Blush cx1={19} cx2={45} cy={40} r={2.6} />
+          {/* Golden beak */}
+          <path d="M29.4 37.2 L34.6 37.2 L32 42.2 Z" fill="#F59E0B" />
+        </g>
+      );
+
+    case 'piglet':
+      return (
+        <g>
+          {/* Floppy pink ears */}
+          <path d="M17 29 L13 16 L26 21 Z" fill="#F472B6" />
+          <path d="M47 29 L51 16 L38 21 Z" fill="#F472B6" />
+          <path d="M17.5 26.5 L15.8 19.5 L23.5 22 Z" fill="#FBCFE8" />
+          <path d="M46.5 26.5 L48.2 19.5 L40.5 22 Z" fill="#FBCFE8" />
+          {/* Plump pink head */}
+          <ellipse cx="32" cy="36" rx="18.5" ry="16" fill="#F9A8D4" />
+          <Blush cx1={18.5} cx2={45.5} cy={38.5} />
+          <CuteEyes x1={23.5} x2={40.5} y={31.5} />
+          {/* Cute snout */}
+          <ellipse cx="32" cy="40.2" rx="7.2" ry="5" fill="#F472B6" />
+          <ellipse cx="29.4" cy="40.2" rx="1.4" ry="2" fill="#9D174D" />
+          <ellipse cx="34.6" cy="40.2" rx="1.4" ry="2" fill="#9D174D" />
+        </g>
+      );
+
     /* -------------------- SÜSSE MONSTER -------------------- */
     case 'blob':
       return (
@@ -449,6 +531,86 @@ function renderCharacter(id: AvatarCharacterId): React.ReactNode {
         </g>
       );
 
+    case 'ghost':
+      return (
+        <g>
+          {/* Floating cute ghost sheet */}
+          <path
+            d="M16 49 L16 32 C16 21.5 23 15 32 15 C41 15 48 21.5 48 32 L48 49 Q44 45 40 49 Q36 45 32 49 Q28 45 24 49 Q20 45 16 49 Z"
+            fill="#F8FAFC"
+            stroke="#CBD5E1"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+          <ellipse cx="25" cy="23" rx="4.5" ry="2.2" transform="rotate(-22 25 23)" fill="#FFFFFF" />
+          <Blush cx1={21.5} cx2={42.5} cy={36.5} r={2.8} />
+          <CuteEyes x1={25.5} x2={38.5} y={31.5} r={2.9} />
+          {/* Little cheerful oo mouth */}
+          <ellipse cx="32" cy="39" rx="2.6" ry="3.2" fill="#334155" />
+        </g>
+      );
+
+    case 'bat':
+      return (
+        <g>
+          {/* Cute bat wings */}
+          <path d="M18 33 L7 25 Q9 34 11 38 Q14 37 16 41 Z" fill="#4C1D95" />
+          <path d="M46 33 L57 25 Q55 34 53 38 Q50 37 48 41 Z" fill="#4C1D95" />
+          {/* Pointy ears */}
+          <path d="M21 26 L18 14 L29 21 Z" fill="#6D28D9" />
+          <path d="M43 26 L46 14 L35 21 Z" fill="#6D28D9" />
+          <path d="M22 24 L20.5 17.5 L27 21.5 Z" fill="#F472B6" />
+          <path d="M42 24 L43.5 17.5 L37 21.5 Z" fill="#F472B6" />
+          {/* Round fluffy bat body */}
+          <ellipse cx="32" cy="35.5" rx="15.5" ry="14.5" fill="#7C3AED" />
+          <Blush cx1={21.5} cx2={42.5} cy={38} r={2.7} />
+          <CuteEyes x1={25.5} x2={38.5} y={33} />
+          {/* Tiny fang smile */}
+          <path d="M27.5 39.5 Q32 43 36.5 39.5" fill="none" stroke="#1E1B4B" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M29.2 40.5 L30.2 42.6 L31.2 40.8 Z" fill="#FFFFFF" />
+          <path d="M32.8 40.8 L33.8 42.6 L34.8 40.5 Z" fill="#FFFFFF" />
+        </g>
+      );
+
+    case 'octopus':
+      return (
+        <g>
+          {/* Wiggling tentacles */}
+          <circle cx="17" cy="46.5" r="4.8" fill="#FB7185" />
+          <circle cx="24.5" cy="48.5" r="4.6" fill="#F43F5E" />
+          <circle cx="32" cy="49.2" r="4.6" fill="#FB7185" />
+          <circle cx="39.5" cy="48.5" r="4.6" fill="#F43F5E" />
+          <circle cx="47" cy="46.5" r="4.8" fill="#FB7185" />
+          {/* Big bulbous head */}
+          <ellipse cx="32" cy="32" rx="17.5" ry="16" fill="#FB7185" />
+          <ellipse cx="24.5" cy="22.5" rx="5.2" ry="2.4" transform="rotate(-22 24.5 22.5)" fill="#FFE4E6" opacity="0.6" />
+          <Blush cx1={20.5} cx2={43.5} cy={36} r={2.9} />
+          <CuteEyes x1={24.5} x2={39.5} y={31.5} />
+          {/* O-shaped cute spout */}
+          <circle cx="32" cy="37.5" r="2.7" fill="#9F1239" />
+        </g>
+      );
+
+    case 'mushroom':
+      return (
+        <g>
+          {/* Cream stem face */}
+          <path d="M22 33 H42 V44.5 C42 48.5 38 50.5 32 50.5 C26 50.5 22 48.5 22 44.5 Z" fill="#FEF3C7" />
+          {/* Spotted red cap */}
+          <path
+            d="M11.5 33.5 C12.5 19.5 21 13.5 32 13.5 C43 13.5 51.5 19.5 52.5 33.5 Q42 36.5 32 36.5 Q22 36.5 11.5 33.5 Z"
+            fill="#EF4444"
+          />
+          <circle cx="23" cy="23.5" r="3.4" fill="#FFFBEB" />
+          <circle cx="36" cy="20" r="4.2" fill="#FFFBEB" />
+          <circle cx="44" cy="28" r="2.8" fill="#FFFBEB" />
+          <circle cx="17.5" cy="29.5" r="2.2" fill="#FFFBEB" />
+          <Blush cx1={24.5} cx2={39.5} cy={43.5} r={2.2} />
+          <CuteEyes x1={27.5} x2={36.5} y={40.5} r={2.3} />
+          <path d="M29.8 44.8 Q32 46.8 34.2 44.8" fill="none" stroke="#78350F" strokeWidth="1.5" strokeLinecap="round" />
+        </g>
+      );
+
     /* -------------------- KAWAII-SMILEYS -------------------- */
     case 'happy':
       return (
@@ -604,6 +766,73 @@ function renderCharacter(id: AvatarCharacterId): React.ReactNode {
           <path d="M36.5 32.5 Q40 27.5 43.5 32.5" fill="none" stroke="#1E293B" strokeWidth="2.3" strokeLinecap="round" />
           {/* Little cheerful party mouth */}
           <circle cx="32" cy="41.8" r="3.6" fill="#FB7185" stroke="#1E293B" strokeWidth="1.8" />
+        </g>
+      );
+
+    case 'laugh':
+      return (
+        <g>
+          <circle cx="32" cy="34" r="18.5" fill="#FDE047" />
+          <ellipse cx="25" cy="23.5" rx="6" ry="2.8" transform="rotate(-20 25 23.5)" fill="#FEF9C3" opacity="0.75" />
+          <Blush cx1={19} cx2={45} cy={38} r={3.2} />
+          {/* Happy squinting arcs */}
+          <path d="M20 31.5 Q23.8 27 27.6 31.5" fill="none" stroke="#1E293B" strokeWidth="2.3" strokeLinecap="round" />
+          <path d="M36.4 31.5 Q40.2 27 44 31.5" fill="none" stroke="#1E293B" strokeWidth="2.3" strokeLinecap="round" />
+          {/* Joy tears */}
+          <path d="M18.2 32.5 C14.5 34.8 13.8 37.5 15.2 38.8 C16.6 40 18.8 38.8 18.2 32.5 Z" fill="#38BDF8" stroke="#0284C7" strokeWidth="1" strokeLinejoin="round" />
+          <path d="M45.8 32.5 C49.5 34.8 50.2 37.5 48.8 38.8 C47.4 40 45.2 38.8 45.8 32.5 Z" fill="#38BDF8" stroke="#0284C7" strokeWidth="1" strokeLinejoin="round" />
+          {/* Wide open laugh mouth */}
+          <path d="M23.5 37.2 Q32 35.8 40.5 37.2 C40.5 43.2 36.8 46.2 32 46.2 C27.2 46.2 23.5 43.2 23.5 37.2 Z" fill="#7F1D1D" stroke="#1E293B" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M26.8 43.6 C28.6 41.4 35.4 41.4 37.2 43.6 C35.8 45.4 34 46.1 32 46.1 C30 46.1 28.2 45.4 26.8 43.6 Z" fill="#FB7185" />
+        </g>
+      );
+
+    case 'surprised':
+      return (
+        <g>
+          <circle cx="32" cy="34" r="18.5" fill="#FDE047" />
+          <ellipse cx="25" cy="23.5" rx="6" ry="2.8" transform="rotate(-20 25 23.5)" fill="#FEF9C3" opacity="0.75" />
+          {/* Raised brows */}
+          <path d="M20.5 26 Q23.8 23.2 27.2 25.5" fill="none" stroke="#1E293B" strokeWidth="1.9" strokeLinecap="round" />
+          <path d="M36.8 25.5 Q40.2 23.2 43.5 26" fill="none" stroke="#1E293B" strokeWidth="1.9" strokeLinecap="round" />
+          <Blush cx1={19} cx2={45} cy={38} r={3.1} />
+          <CuteEyes x1={23.8} x2={40.2} y={32} r={3} />
+          {/* Big surprised O mouth */}
+          <ellipse cx="32" cy="41.2" rx="4.2" ry="5.2" fill="#7F1D1D" stroke="#1E293B" strokeWidth="1.7" />
+          <ellipse cx="32" cy="43.8" rx="2.4" ry="1.6" fill="#FB7185" />
+        </g>
+      );
+
+    case 'silly':
+      return (
+        <g>
+          <circle cx="32" cy="34" r="18.5" fill="#FDE047" />
+          <ellipse cx="25" cy="23.5" rx="6" ry="2.8" transform="rotate(-20 25 23.5)" fill="#FEF9C3" opacity="0.75" />
+          <Blush cx1={19} cx2={45} cy={37.5} r={3.2} />
+          {/* Playful wink + bright eye */}
+          <path d="M20.5 29.8 L27 32 L20.5 34.2" fill="none" stroke="#1E293B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <CuteEyes x1={40.2} x2={40.2} y={32} r={3} />
+          {/* Grin + cheeky sticking-out tongue */}
+          <path d="M23.5 38.2 Q32 42.2 40.5 38.2" fill="none" stroke="#1E293B" strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M29 39.8 V43.2 C29 46.2 31.2 47.4 33.2 47.4 C35.2 47.4 37.2 46.2 37.2 43.2 V39.5 Z" fill="#FB7185" stroke="#1E293B" strokeWidth="1.5" strokeLinejoin="round" />
+          <line x1="33.1" y1="40.5" x2="33.1" y2="44.8" stroke="#E11D48" strokeWidth="1.2" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'angel':
+      return (
+        <g>
+          {/* Floating golden halo */}
+          <ellipse cx="32" cy="11.5" rx="12" ry="3.4" fill="none" stroke="#38BDF8" strokeWidth="2.6" />
+          <ellipse cx="32" cy="11.5" rx="12" ry="3.4" fill="none" stroke="#BAE6FD" strokeWidth="1" />
+          <circle cx="32" cy="35" r="18" fill="#FDE047" />
+          <ellipse cx="25" cy="24.5" rx="5.5" ry="2.6" transform="rotate(-20 25 24.5)" fill="#FEF9C3" opacity="0.75" />
+          <Blush cx1={19.5} cx2={44.5} cy={38.5} r={3.4} />
+          {/* Sweet happy arcs */}
+          <path d="M20.5 32.5 Q24 27.8 27.5 32.5" fill="none" stroke="#1E293B" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M36.5 32.5 Q40 27.8 43.5 32.5" fill="none" stroke="#1E293B" strokeWidth="2.2" strokeLinecap="round" />
+          {/* Gentle innocent smile */}
+          <path d="M26.5 40 Q32 44.5 37.5 40" fill="none" stroke="#1E293B" strokeWidth="2.1" strokeLinecap="round" />
         </g>
       );
 

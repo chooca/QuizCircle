@@ -9,6 +9,10 @@ export type AvatarCharacterId =
   | 'frog'
   | 'duck'
   | 'koala'
+  | 'bear'
+  | 'penguin'
+  | 'owl'
+  | 'piglet'
   | 'blob'
   | 'cyclops'
   | 'horn'
@@ -17,6 +21,10 @@ export type AvatarCharacterId =
   | 'dino'
   | 'slime'
   | 'cactus'
+  | 'ghost'
+  | 'bat'
+  | 'octopus'
+  | 'mushroom'
   | 'happy'
   | 'wink'
   | 'love'
@@ -25,6 +33,10 @@ export type AvatarCharacterId =
   | 'blush'
   | 'cool'
   | 'party_face'
+  | 'laugh'
+  | 'surprised'
+  | 'silly'
+  | 'angel'
   | 'dump_happy'
   | 'dump_wink'
   | 'dump_love'
@@ -95,6 +107,10 @@ export const AVATAR_CHARACTERS: AvatarCharacterMeta[] = [
   { id: 'frog', label: 'Fröschchen', category: 'animals' },
   { id: 'duck', label: 'Küken', category: 'animals' },
   { id: 'koala', label: 'Koala', category: 'animals' },
+  { id: 'bear', label: 'Bärchen', category: 'animals' },
+  { id: 'penguin', label: 'Pinguin', category: 'animals' },
+  { id: 'owl', label: 'Eulchen', category: 'animals' },
+  { id: 'piglet', label: 'Ferkel', category: 'animals' },
   // Monster
   { id: 'blob', label: 'Flausch-Blob', category: 'monsters' },
   { id: 'cyclops', label: 'Einauge', category: 'monsters' },
@@ -104,6 +120,10 @@ export const AVATAR_CHARACTERS: AvatarCharacterMeta[] = [
   { id: 'dino', label: 'Dino-Baby', category: 'monsters' },
   { id: 'slime', label: 'Sterni', category: 'monsters' },
   { id: 'cactus', label: 'Kakti', category: 'monsters' },
+  { id: 'ghost', label: 'Geisti', category: 'monsters' },
+  { id: 'bat', label: 'Fleder', category: 'monsters' },
+  { id: 'octopus', label: 'Oktopi', category: 'monsters' },
+  { id: 'mushroom', label: 'Pilzi', category: 'monsters' },
   // Kawaii-Smileys
   { id: 'happy', label: 'Strahli', category: 'smileys' },
   { id: 'wink', label: 'Zwinki', category: 'smileys' },
@@ -113,6 +133,10 @@ export const AVATAR_CHARACTERS: AvatarCharacterMeta[] = [
   { id: 'blush', label: 'Schüchtern', category: 'smileys' },
   { id: 'cool', label: 'Coolie', category: 'smileys' },
   { id: 'party_face', label: 'Jubel', category: 'smileys' },
+  { id: 'laugh', label: 'Lachflash', category: 'smileys' },
+  { id: 'surprised', label: 'Oh-oh!', category: 'smileys' },
+  { id: 'silly', label: 'Frech', category: 'smileys' },
+  { id: 'angel', label: 'Engel', category: 'smileys' },
   // Dumplings
   { id: 'dump_happy', label: 'Fröhlich', category: 'dumplings' },
   { id: 'dump_wink', label: 'Zwinki', category: 'dumplings' },
