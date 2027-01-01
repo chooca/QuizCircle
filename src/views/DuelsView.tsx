@@ -43,6 +43,7 @@ import { SendHeartModal } from '../components/SendHeartModal';
 import { HeadToHeadModal } from '../components/HeadToHeadModal';
 import { BotBadge, isBotName } from '../components/BotBadge';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { ChampionCrown } from '../components/ChampionCrown';
 import { useAvatars } from '../lib/avatarStore';
 import { DuelReactionChips } from '../components/DuelReactionChips';
 import type {
@@ -901,6 +902,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 />
                 <div className="flex items-center justify-center gap-1 text-xs font-medium text-ink-muted">
                   <span>{activeDuel.challenger_name}</span>
+                  <ChampionCrown userId={activeDuel.challenger_id} name={activeDuel.challenger_name} compact />
                   {isBotName(activeDuel.challenger_name) && <BotBadge compact />}
                 </div>
                 <div className="tabular-nums text-ink">
@@ -926,6 +928,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                 />
                 <div className="flex items-center justify-center gap-1 text-xs font-medium text-ink-muted">
                   <span>{activeDuel.opponent_name}</span>
+                  <ChampionCrown userId={activeDuel.opponent_id} name={activeDuel.opponent_name} compact />
                   {isBotName(activeDuel.opponent_name) && <BotBadge compact />}
                 </div>
                 <div className="tabular-nums text-ink">
@@ -1503,6 +1506,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                         aria-label={isOnline ? 'Gerade online' : 'Offline / inaktiv'}
                       />
                       <span className="truncate font-semibold text-ink">{p.name}</span>
+                      <ChampionCrown userId={p.id} name={p.name} compact />
                       {isBotName(p.name) && <BotBadge />}
                     </div>
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-ink">
@@ -1650,6 +1654,11 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                               <span>{opponentName}</span>
                             )}
                             {isBotName(opponentName) && <BotBadge />}
+                            <ChampionCrown
+                              userId={isChallenger ? duel.opponent_id : duel.challenger_id}
+                              name={opponentName}
+                              compact
+                            />
                           </span>
                           <span className="rounded-full bg-amberwarm-soft px-2 py-0.5 text-[11px] font-semibold text-amberwarm dark:bg-amber-500/20 dark:text-amber-300">
                             {isChallenger ? 'Wartet auf Annahme' : 'Neu'}
@@ -1826,6 +1835,11 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                             <span className="font-bold text-ink">vs. {opponentName}</span>
                           )}
                           {isBotName(opponentName) && <BotBadge />}
+                          <ChampionCrown
+                            userId={isChallenger ? duel.opponent_id : duel.challenger_id}
+                            name={opponentName}
+                            compact
+                          />
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
                             {modeLabel} ({totalR}×{qPerR})
                           </span>
@@ -2000,6 +2014,13 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                           <span>vs. Spieler ausgetreten</span>
                         )}
                         {!opponentDeleted && isBotName(opponentName) && <BotBadge />}
+                        {!opponentDeleted && (
+                          <ChampionCrown
+                            userId={opponentId}
+                            name={opponentName}
+                            compact
+                          />
+                        )}
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-ink-muted dark:border-slate-700 dark:bg-slate-800">

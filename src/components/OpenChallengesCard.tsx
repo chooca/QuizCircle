@@ -130,13 +130,11 @@ export const OpenChallengesCard: React.FC<OpenChallengesCardProps> = ({
                       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                         <span className="inline-flex items-center gap-1 font-bold text-ink">
                           <span>{c.is_mine ? 'Du' : c.challenger_name}</span>
-                          {!c.is_mine && (
-                            <ChampionCrown
-                              userId={c.challenger_id}
-                              name={c.challenger_name}
-                              compact
-                            />
-                          )}
+                          <ChampionCrown
+                            userId={c.challenger_id}
+                            name={c.challenger_name}
+                            compact
+                          />
                         </span>
                         <span className="text-ink-subtle">•</span>
                         <span className="truncate font-semibold text-brand-dark">

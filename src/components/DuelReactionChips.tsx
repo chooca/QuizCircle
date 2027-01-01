@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChampionCrown } from './ChampionCrown';
 import type { DuelReaction, DuelReactionKey } from '../types';
 
 export const DUEL_REACTION_PRESETS: {
@@ -76,8 +77,12 @@ export const DuelReactionChips: React.FC<DuelReactionChipsProps> = ({
                 className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2 py-0.5 font-medium text-amber-900 dark:border-amber-500/35 dark:bg-amber-950/40 dark:text-amber-200"
               >
                 <span aria-hidden="true">{meta.emoji}</span>
-                <span>
-                  <strong>{r.sender_name}:</strong> {meta.label}
+                <span className="inline-flex items-center gap-1">
+                  <strong className="inline-flex items-center gap-0.5">
+                    {r.sender_name}
+                    <ChampionCrown userId={r.sender_id} name={r.sender_name} compact />:
+                  </strong>{' '}
+                  {meta.label}
                 </span>
               </span>
             );

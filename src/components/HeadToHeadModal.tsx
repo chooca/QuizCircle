@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { BotBadge, isBotName } from './BotBadge';
 import { PlayerAvatar } from './PlayerAvatar';
+import { ChampionCrown } from './ChampionCrown';
 import { useAvatars } from '../lib/avatarStore';
 import type { HeadToHeadStats } from '../types';
 
@@ -86,6 +87,7 @@ export const HeadToHeadModal: React.FC<HeadToHeadModalProps> = ({
               <div className="flex flex-wrap items-center gap-1 text-xs text-ink-muted">
                 <span>Du vs.</span>
                 <strong className="truncate text-ink">{displayName}</strong>
+                <ChampionCrown userId={opponentId} name={displayName} compact />
                 {showBot && <BotBadge compact />}
               </div>
             </div>
@@ -136,8 +138,9 @@ export const HeadToHeadModal: React.FC<HeadToHeadModalProps> = ({
                   </div>
                   <div className="text-2xl font-bold text-slate-300 dark:text-slate-600">:</div>
                   <div className="min-w-[64px]">
-                    <div className="max-w-[110px] truncate text-xs font-semibold text-ink-muted">
-                      {displayName}
+                    <div className="flex max-w-[130px] items-center justify-center gap-1 text-xs font-semibold text-ink-muted">
+                      <span className="truncate">{displayName}</span>
+                      <ChampionCrown userId={opponentId} name={displayName} compact />
                     </div>
                     <div
                       className={`text-3xl font-extrabold tabular-nums ${

@@ -310,6 +310,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {unreadHeartsCount === 1 ? (
                 <>
                   <span>{latestUnreadHeart.sender_name}</span>
+                  <ChampionCrown name={latestUnreadHeart.sender_name} compact />
                   {isBotName(latestUnreadHeart.sender_name) && <BotBadge />}
                   <span>hat dir ein Herz geschickt ❤️</span>
                 </>
@@ -344,6 +345,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold">
                 <span>{oppName}</span>
+                <ChampionCrown name={oppName} compact />
                 {isBotName(oppName) && <BotBadge />}
                 <span>hat den Abschluss eines Duells angekündigt!</span>
               </div>
@@ -372,6 +374,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {pendingInvites.length === 1 ? (
                 <>
                   <span>{pendingInvites[0].challenger_name}</span>
+                  <ChampionCrown
+                    userId={pendingInvites[0].challenger_id}
+                    name={pendingInvites[0].challenger_name}
+                    compact
+                  />
                   {isBotName(pendingInvites[0].challenger_name) && <BotBadge />}
                   <span>fordert dich zum Duell heraus!</span>
                 </>
@@ -527,6 +534,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-ink">
                         <span>gegen {opponentName}</span>
+                        <ChampionCrown
+                          userId={isChallenger ? duel.opponent_id : duel.challenger_id}
+                          name={opponentName}
+                          compact
+                        />
                         {isBotName(opponentName) && <BotBadge />}
                       </div>
                       <div className="text-xs text-ink-muted">

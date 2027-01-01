@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { ContactInquiryForm } from './ContactInquiryForm';
+import { ChampionCrown } from './ChampionCrown';
 
 interface HelpModalProps {
   onClose: () => void;
@@ -376,6 +377,47 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                   Sobald der Ausschlussjoker aktiv ist, wird der Tauschjoker für diese Frage
                   ausgegraut.
                 </p>
+                <div className="rounded-lg border border-teal-200/80 bg-white/75 px-3 py-2.5 text-[11.5px] leading-snug text-ink dark:border-teal-500/30 dark:bg-slate-900/50">
+                  <div className="font-bold text-teal-900 dark:text-teal-200">
+                    Wanderpokal-Badges (neben dem Namen)
+                  </div>
+                  <p className="mt-1 text-ink-muted">
+                    Aktuelle Sieger tragen ein Badge überall neben ihrem Namen (Startseite,
+                    Highscore, Duelle, Highlights, Profil usw.). Jeder Titel wandert automatisch
+                    nach Ablauf der Phase. Bei mehreren Titeln wird{' '}
+                    <strong>nur die höchste Auszeichnung</strong> angezeigt:
+                  </p>
+                  <ul className="mt-2 space-y-1 text-ink-muted">
+                    <li className="flex items-center gap-2">
+                      <ChampionCrown badgeKind="yearly" />
+                      <span>
+                        <strong className="text-ink">Jahreschampion</strong> – wechselt am 1.
+                        Januar
+                      </span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <ChampionCrown badgeKind="monthly" />
+                      <span>
+                        <strong className="text-ink">Monatssieger</strong> – wechselt am 1. des
+                        Monats
+                      </span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <ChampionCrown badgeKind="weekly" />
+                      <span>
+                        <strong className="text-ink">Wochensieger</strong> – wechselt montags
+                        00:00 Uhr
+                      </span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <ChampionCrown badgeKind="daily" />
+                      <span>
+                        <strong className="text-ink">Tagessieger</strong> – wechselt täglich
+                        00:00 Uhr
+                      </span>
+                    </li>
+                  </ul>
+                </div>
                 <p className="text-[11px] text-teal-900/75 dark:text-teal-100/75">
                   Deinen Vorrat findest du im <strong>Spielerprofil</strong> unter{' '}
                   <strong>„Deine Joker“</strong>.

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Heart, X, Send, CheckCircle2 } from 'lucide-react';
 import { api } from '../lib/api';
+import { ChampionCrown } from './ChampionCrown';
 import type { PlayerProfile } from '../types';
 
 interface SendHeartModalProps {
@@ -71,8 +72,12 @@ export const SendHeartModal: React.FC<SendHeartModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-extrabold text-ink">Herz senden</h2>
-              <p className="text-xs text-ink-muted">
-                Anerkennung an <strong className="text-ink">{recipientName}</strong>
+              <p className="inline-flex flex-wrap items-center gap-1 text-xs text-ink-muted">
+                <span>Anerkennung an</span>
+                <strong className="inline-flex items-center gap-1 text-ink">
+                  {recipientName}
+                  <ChampionCrown userId={recipientId} name={recipientName} compact />
+                </strong>
               </p>
             </div>
           </div>
@@ -92,7 +97,12 @@ export const SendHeartModal: React.FC<SendHeartModalProps> = ({
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <p className="text-sm font-semibold text-ink">
-              Du hast <span className="text-rose-600">{recipientName}</span> ein ❤️ geschickt!
+              Du hast{' '}
+              <span className="inline-flex items-center gap-1 text-rose-600">
+                {recipientName}
+                <ChampionCrown userId={recipientId} name={recipientName} compact />
+              </span>{' '}
+              ein ❤️ geschickt!
             </p>
             <button type="button" onClick={onClose} className="btn-primary w-full">
               Fertig

@@ -89,6 +89,14 @@ Joker können in **jedem Quiz** (Solo, Duell & Tägliche Challenge) eingesetzt w
 - **Kombinierbar:** Als einziger Joker darf er **zusätzlich zu einem anderen Joker** im selben Quiz und sogar **bei derselben Frage** genutzt werden.
 - **Reihenfolge beim Kombinieren:** Wenn du erst die Frage tauschen und danach eine Antwort ausschließen möchtest, setze **zuerst den Tauschjoker** ein. Sobald der Ausschlussjoker aktiv ist, wird der Tauschjoker für diese Frage ausgegraut.
 
+### Wanderpokal-Badges (neben dem Spielernamen)
+Die aktuellen Sieger tragen ein **Wanderpokal-Badge** direkt neben ihrem Namen – überall in der App (Startseite, Highscore, Duelle, Offene Herausforderungen, Highlights, Profil, Kopf-an-Kopf usw.). Jeder Titel wandert automatisch zum jeweils neuen Sieger der zuletzt abgeschlossenen Phase (`Europe/Berlin`). Hält ein Spieler mehrere Titel gleichzeitig, wird **nur die höchste Auszeichnung** angezeigt (`Jahr > Monat > Woche > Tag`):
+
+- **👑 Goldene Krone (Jahreschampion):** Wechselt jedes Jahr am **1. Januar**.
+- **🏅 Blaue Medaille mit Band und Stern (Monatssieger):** Wechselt am **1. Tag jedes Monats**.
+- **⚡ Grüner Blitz (Wochensieger):** Wechselt jeden **Montag um 00:00 Uhr**.
+- **☀️ Orange Sonne (Tagessieger):** Wechselt **täglich um 00:00 Uhr**.
+
 Deinen aktuellen Vorrat findest du jederzeit im **Spielerprofil** unter **„Deine Joker“**.
 
 ---

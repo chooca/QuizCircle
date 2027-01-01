@@ -1461,6 +1461,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
                         <span>{item.sender_name}</span>
+                        <ChampionCrown name={item.sender_name} compact />
                         {isBotName(item.sender_name) && <BotBadge />}
                         <span aria-hidden="true">❤️</span>
                       </span>
