@@ -25,6 +25,7 @@ import { ChampionCrown } from '../components/ChampionCrown';
 import { useAvatars } from '../lib/avatarStore';
 import { ActivityFeedCard } from '../components/ActivityFeedCard';
 import { AppNewsCard } from '../components/AppNewsCard';
+import { QuciDailyReminder } from '../components/QuciDailyReminder';
 import { PollListCard } from '../components/PollCard';
 import { OpenChallengesCard } from '../components/OpenChallengesCard';
 import { CreateOpenChallengeModal } from '../components/CreateOpenChallengeModal';
@@ -405,6 +406,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
         </Link>
       )}
+
+      {/* Freundlicher Qu·Ci Hinweis ab 17:00 Uhr (wenn Tageschallenge noch offen) */}
+      <QuciDailyReminder playerId={player.id} dailyStatus={dailyStatus} />
 
       {/* Tägliche Quiz-Challenge */}
       <Link
