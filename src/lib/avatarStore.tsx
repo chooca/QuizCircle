@@ -1,10 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from './api';
+import type { WinnerBadgeInfo } from '../types';
 
 interface AvatarStoreValue {
   byUserId: Record<string, string>;
   byName: Record<string, string>;
   getAvatarKey: (userId?: string | null, name?: string | null) => string | null;
+  getWinnerBadge: (userId?: string | null, name?: string | null) => WinnerBadgeInfo | null;
   getChampionYear: (userId?: string | null, name?: string | null) => number | null;
   setPlayerAvatar: (userId: string, name: string, avatarKey: string | null) => void;
   refreshAvatars: () => Promise<void>;
@@ -14,6 +16,7 @@ const AvatarContext = createContext<AvatarStoreValue>({
   byUserId: {},
   byName: {},
   getAvatarKey: () => null,
+  getWinnerBadge: () => null,
   getChampionYear: () => null,
   setPlayerAvatar: () => {},
   refreshAvatars: async () => {},
@@ -25,15 +28,15 @@ export const AvatarProvider: React.FC<{
 }> = ({ children, enabled = true }) => {
   const [byUserId, setByUserId] = useState<Record<string, string>>({});
   const [byName, setByName] = useState<Record<string, string>>({});
-  const [championByUserId, setChampionByUserId] = useState<Record<string, number>>({});
-  const [championByName, setChampionByName] = useState<Record<string, number>>({});
+  const [badgeByUserId, setBadgeByUserId] = useState<Record<string, WinnerBadgeInfo>>({});
+  const [badgeByName, setBadgeByName] = useState<Record<string, WinnerBadgeInfo>>({});
 
   const refreshAvatars = useCallback(async () => {
     if (!enabled) return;
     try {
-      const [rows, champions] = await Promise.all([
+      const [rows, badges] = await Promise.all([
         api.getPlayerAvatars(),
-        api.getYearlyChampions(),
+        api.getCurrentWinnerBadges(),
       ]);
       const nextById: Record<string, string> = {};
       const nextByName: Record<string, string> = {};
@@ -48,18 +51,18 @@ export const AvatarProvider: React.FC<{
       setByUserId(nextById);
       setByName(nextByName);
 
-      const nextChampId: Record<string, number> = {};
-      const nextChampName: Record<string, number> = {};
-      for (const champ of champions) {
-        if (champ.user_id && champ.award_year) {
-          nextChampId[champ.user_id] = champ.award_year;
+      const nextBadgeId: Record<string, WinnerBadgeInfo> = {};
+      const nextBadgeName: Record<string, WinnerBadgeInfo> = {};
+      for (const badge of badges) {
+        if (badge.user_id) {
+          nextBadgeId[badge.user_id] = badge;
         }
-        if (champ.player_name && champ.award_year) {
-          nextChampName[champ.player_name.trim().toLowerCase()] = champ.award_year;
+        if (badge.player_name) {
+          nextBadgeName[badge.player_name.trim().toLowerCase()] = badge;
         }
       }
-      setChampionByUserId(nextChampId);
-      setChampionByName(nextChampName);
+      setBadgeByUserId(nextBadgeId);
+      setBadgeByName(nextBadgeName);
     } catch {
       // Fallback-Avatare werden deterministisch gerendert
     }
@@ -108,16 +111,28 @@ export const AvatarProvider: React.FC<{
     [byUserId, byName]
   );
 
-  const getChampionYear = useCallback(
-    (userId?: string | null, name?: string | null): number | null => {
-      if (userId && championByUserId[userId]) return championByUserId[userId];
+  const getWinnerBadge = useCallback(
+    (userId?: string | null, name?: string | null): WinnerBadgeInfo | null => {
+      if (userId && badgeByUserId[userId]) return badgeByUserId[userId];
       if (name) {
         const key = name.trim().toLowerCase();
-        if (championByName[key]) return championByName[key];
+        if (badgeByName[key]) return badgeByName[key];
       }
       return null;
     },
-    [championByUserId, championByName]
+    [badgeByUserId, badgeByName]
+  );
+
+  const getChampionYear = useCallback(
+    (userId?: string | null, name?: string | null): number | null => {
+      const badge = getWinnerBadge(userId, name);
+      if (badge && badge.badge_kind === 'yearly') {
+        const y = Number(badge.period_label);
+        return Number.isFinite(y) ? y : null;
+      }
+      return null;
+    },
+    [getWinnerBadge]
   );
 
   const value = useMemo<AvatarStoreValue>(
@@ -125,11 +140,20 @@ export const AvatarProvider: React.FC<{
       byUserId,
       byName,
       getAvatarKey,
+      getWinnerBadge,
       getChampionYear,
       setPlayerAvatar,
       refreshAvatars,
     }),
-    [byUserId, byName, getAvatarKey, getChampionYear, setPlayerAvatar, refreshAvatars]
+    [
+      byUserId,
+      byName,
+      getAvatarKey,
+      getWinnerBadge,
+      getChampionYear,
+      setPlayerAvatar,
+      refreshAvatars,
+    ]
   );
 
   return <AvatarContext.Provider value={value}>{children}</AvatarContext.Provider>;

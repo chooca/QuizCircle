@@ -400,6 +400,15 @@ export interface PeriodWinsStats {
   total_wins: number;
 }
 
+export type WinnerBadgeKind = 'yearly' | 'monthly' | 'weekly' | 'daily';
+
+export interface WinnerBadgeInfo {
+  user_id: string;
+  player_name: string;
+  badge_kind: WinnerBadgeKind;
+  period_label: string;
+}
+
 export interface UseTimeJokerResult {
   success: boolean;
   bonus_seconds: number;

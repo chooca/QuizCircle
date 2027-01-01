@@ -212,6 +212,26 @@ export const api = {
     );
   },
 
+  async getCurrentWinnerBadges(): Promise<
+    {
+      user_id: string;
+      player_name: string;
+      badge_kind: 'yearly' | 'monthly' | 'weekly' | 'daily';
+      period_label: string;
+    }[]
+  > {
+    const { data, error } = await getSupabaseClient().rpc('get_current_winner_badges');
+    if (error) {
+      return [];
+    }
+    return (data ?? []) as {
+      user_id: string;
+      player_name: string;
+      badge_kind: 'yearly' | 'monthly' | 'weekly' | 'daily';
+      period_label: string;
+    }[];
+  },
+
   async updatePlayerAvatar(
     userId: string,
     recoveryCode: string,
