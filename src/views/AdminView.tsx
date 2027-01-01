@@ -282,7 +282,7 @@ export const AdminView: React.FC = () => {
   const handleCreateNews = async (payload: {
     title: string;
     body: string | null;
-    source: 'manual' | 'feature';
+    source: 'manual' | 'quizcircle' | 'feature';
   }) => {
     setError(null);
     setNotice(null);
@@ -295,6 +295,39 @@ export const AdminView: React.FC = () => {
     setNewsItems((prev) => [created, ...prev]);
     setNewsLoaded(true);
     setNotice('QuizCircle News veröffentlicht.');
+  };
+
+  const handleUpdateNews = async (
+    itemKey: string,
+    payload: {
+      title: string;
+      body: string | null;
+      source?: 'manual' | 'quizcircle' | 'feature' | null;
+    }
+  ) => {
+    setError(null);
+    setNotice(null);
+    const updated = await api.adminUpdateAppNews(
+      adminPassword,
+      itemKey,
+      payload.title,
+      payload.body,
+      payload.source ?? null
+    );
+    setNewsItems((prev) =>
+      prev.map((item) =>
+        item.item_key === itemKey
+          ? {
+              ...item,
+              title: updated.title,
+              body: updated.body,
+              source: updated.source,
+              is_auto: updated.is_auto,
+            }
+          : item
+      )
+    );
+    setNotice('News-Eintrag aktualisiert.');
   };
 
   const handleDeleteNews = async (itemKey: string) => {
@@ -2291,6 +2324,7 @@ export const AdminView: React.FC = () => {
           loading={newsLoading}
           onRefresh={() => loadNews(adminPassword)}
           onCreate={handleCreateNews}
+          onUpdate={handleUpdateNews}
           onDelete={handleDeleteNews}
         />
       )}

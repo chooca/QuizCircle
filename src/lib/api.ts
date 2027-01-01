@@ -1383,7 +1383,7 @@ export const api = {
     password: string,
     title: string,
     body: string | null,
-    source: Extract<AppNewsSource, 'manual' | 'feature'> = 'manual'
+    source: Extract<AppNewsSource, 'manual' | 'quizcircle' | 'feature'> = 'manual'
   ): Promise<AppNewsItem> {
     const { data, error } = await getSupabaseClient().rpc('admin_create_app_news', {
       p_admin_password: password,
@@ -1392,6 +1392,24 @@ export const api = {
       p_source: source,
     });
     if (error) handleError(error, 'News-Eintrag konnte nicht angelegt werden.');
+    return data as AppNewsItem;
+  },
+
+  async adminUpdateAppNews(
+    password: string,
+    itemKey: string,
+    title: string,
+    body: string | null,
+    source?: Extract<AppNewsSource, 'manual' | 'quizcircle' | 'feature'> | null
+  ): Promise<AppNewsItem> {
+    const { data, error } = await getSupabaseClient().rpc('admin_update_app_news', {
+      p_admin_password: password,
+      p_item_key: itemKey,
+      p_title: title,
+      p_body: body,
+      p_source: source ?? null,
+    });
+    if (error) handleError(error, 'News-Eintrag konnte nicht aktualisiert werden.');
     return data as AppNewsItem;
   },
 

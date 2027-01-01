@@ -3,6 +3,9 @@ import {
   Newspaper,
   Plus,
   Trash2,
+  Pencil,
+  Check,
+  X,
   Sparkles,
   FolderPlus,
   PlusCircle,
@@ -19,13 +22,28 @@ interface AdminNewsPanelProps {
   onCreate: (payload: {
     title: string;
     body: string | null;
-    source: 'manual' | 'feature';
+    source: 'manual' | 'quizcircle' | 'feature';
   }) => Promise<void>;
+  onUpdate: (
+    itemKey: string,
+    payload: {
+      title: string;
+      body: string | null;
+      source?: 'manual' | 'quizcircle' | 'feature' | null;
+    }
+  ) => Promise<void>;
   onDelete: (itemKey: string) => Promise<void>;
 }
 
 function getSourceBadge(source: AppNewsSource) {
   switch (source) {
+    case 'quizcircle':
+      return {
+        label: 'QuizCircle',
+        icon: Megaphone,
+        className:
+          'border-amber-300/80 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-300',
+      };
     case 'feature':
       return {
         label: 'Feature (auto)',
@@ -62,14 +80,65 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
   loading,
   onRefresh,
   onCreate,
+  onUpdate,
   onDelete,
 }) => {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [source, setSource] = useState<'manual' | 'feature'>('manual');
+  const [source, setSource] = useState<'manual' | 'quizcircle' | 'feature'>('manual');
   const [submitting, setSubmitting] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editBody, setEditBody] = useState('');
+  const [editSource, setEditSource] = useState<'manual' | 'quizcircle' | 'feature'>('manual');
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const startEdit = (item: AppNewsItem) => {
+    setLocalError(null);
+    setEditingKey(item.item_key);
+    setEditTitle(item.title);
+    setEditBody(item.body ?? '');
+    setEditSource(
+      item.source === 'feature'
+        ? 'feature'
+        : item.source === 'quizcircle'
+        ? 'quizcircle'
+        : 'manual'
+    );
+  };
+
+  const cancelEdit = () => {
+    setEditingKey(null);
+    setLocalError(null);
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent, item: AppNewsItem) => {
+    e.preventDefault();
+    const trimmedTitle = editTitle.trim();
+    if (trimmedTitle.length < 2) {
+      setLocalError('Bitte gib einen Titel mit mindestens 2 Zeichen ein.');
+      return;
+    }
+    setLocalError(null);
+    setSavingEdit(true);
+    try {
+      const canChangeSource =
+        item.source === 'manual' || item.source === 'quizcircle' || item.source === 'feature';
+      await onUpdate(item.item_key, {
+        title: trimmedTitle,
+        body: editBody.trim() || null,
+        source: canChangeSource ? editSource : null,
+      });
+      setEditingKey(null);
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'News konnte nicht gespeichert werden.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -156,10 +225,11 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
             <select
               id="news-source"
               value={source}
-              onChange={(e) => setSource(e.target.value as 'manual' | 'feature')}
+              onChange={(e) => setSource(e.target.value as 'manual' | 'quizcircle' | 'feature')}
               className="input-field text-sm"
             >
               <option value="manual">App-News</option>
+              <option value="quizcircle">QuizCircle</option>
               <option value="feature">Neues Feature</option>
             </select>
           </div>
@@ -225,38 +295,140 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
               const badge = getSourceBadge(item.source);
               const Icon = badge.icon;
               const isBusy = busyKey === item.item_key;
+              const isEditing = editingKey === item.item_key;
+              const canChangeSource =
+                item.source === 'manual' ||
+                item.source === 'quizcircle' ||
+                item.source === 'feature';
               return (
                 <li
                   key={item.item_key}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-borderline bg-canvas/50 px-3.5 py-2.5"
+                  className="rounded-xl border border-borderline bg-canvas/50 px-3.5 py-2.5"
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.className}`}
+                  {isEditing ? (
+                    <form
+                      onSubmit={(e) => void handleSaveEdit(e, item)}
+                      className="space-y-2.5"
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.className}`}
+                        >
+                          <Icon className="h-2.5 w-2.5" />
+                          <span>{badge.label}</span>
+                        </span>
+                        <span className="text-[11px] text-ink-subtle">Bearbeiten</span>
+                      </div>
+
+                      <div
+                        className={`grid grid-cols-1 gap-2 ${
+                          canChangeSource ? 'sm:grid-cols-3' : ''
+                        }`}
                       >
-                        <Icon className="h-2.5 w-2.5" />
-                        <span>{badge.label}</span>
-                      </span>
-                      <span className="text-[11px] text-ink-subtle">
-                        {formatGermanDate(item.created_at)}
-                      </span>
+                        <input
+                          type="text"
+                          required
+                          minLength={2}
+                          maxLength={160}
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          placeholder="Titel"
+                          className={`input-field py-2 text-sm ${
+                            canChangeSource ? 'sm:col-span-2' : ''
+                          }`}
+                          autoFocus
+                        />
+                        {canChangeSource && (
+                          <select
+                            value={editSource}
+                            onChange={(e) =>
+                              setEditSource(
+                                e.target.value as 'manual' | 'quizcircle' | 'feature'
+                              )
+                            }
+                            className="input-field py-2 text-sm"
+                          >
+                            <option value="manual">App-News</option>
+                            <option value="quizcircle">QuizCircle</option>
+                            <option value="feature">Neues Feature</option>
+                          </select>
+                        )}
+                      </div>
+
+                      <textarea
+                        rows={2}
+                        maxLength={600}
+                        value={editBody}
+                        onChange={(e) => setEditBody(e.target.value)}
+                        placeholder="Beschreibung (optional)…"
+                        className="input-field resize-none py-2 text-sm"
+                      />
+
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={savingEdit}
+                          onClick={cancelEdit}
+                          className="btn-secondary px-3 py-1.5 text-xs"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          <span>Abbrechen</span>
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={savingEdit || editTitle.trim().length < 2}
+                          className="btn-primary px-3 py-1.5 text-xs disabled:opacity-50"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          <span>{savingEdit ? 'Speichere…' : 'Speichern'}</span>
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.className}`}
+                          >
+                            <Icon className="h-2.5 w-2.5" />
+                            <span>{badge.label}</span>
+                          </span>
+                          <span className="text-[11px] text-ink-subtle">
+                            {formatGermanDate(item.created_at)}
+                          </span>
+                        </div>
+                        <div className="mt-1 text-sm font-semibold text-ink">{item.title}</div>
+                        {item.body && (
+                          <p className="mt-0.5 text-xs text-ink-muted">{item.body}</p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => startEdit(item)}
+                          title="News bearbeiten"
+                          className="inline-flex items-center gap-1 rounded-lg border border-borderline bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-muted transition-colors hover:border-brand/40 hover:bg-brand-soft/40 hover:text-brand-dark disabled:opacity-50 dark:bg-slate-900"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span className="hidden sm:inline">Bearbeiten</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleDelete(item)}
+                          title={
+                            item.is_auto ? 'Automatischen Eintrag entfernen' : 'News löschen'
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-wrong transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-500/35 dark:bg-slate-900 dark:hover:bg-red-950/40"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span className="hidden sm:inline">{isBusy ? '…' : 'Löschen'}</span>
+                        </button>
+                      </div>
                     </div>
-                    <div className="mt-1 text-sm font-semibold text-ink">{item.title}</div>
-                    {item.body && (
-                      <p className="mt-0.5 text-xs text-ink-muted">{item.body}</p>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => void handleDelete(item)}
-                    title={item.is_auto ? 'Automatischen Eintrag entfernen' : 'News löschen'}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-wrong transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-500/35 dark:bg-slate-900 dark:hover:bg-red-950/40"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">{isBusy ? '…' : 'Löschen'}</span>
-                  </button>
+                  )}
                 </li>
               );
             })}

@@ -591,7 +591,7 @@ export interface ActivityFeedMeta {
   my_is_public: boolean;
 }
 
-export type AppNewsSource = 'manual' | 'feature' | 'new_topic' | 'topic_expanded';
+export type AppNewsSource = 'manual' | 'quizcircle' | 'feature' | 'new_topic' | 'topic_expanded';
 
 export interface AppNewsItem {
   id: string;

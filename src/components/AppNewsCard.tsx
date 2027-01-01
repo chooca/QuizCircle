@@ -51,6 +51,15 @@ function getSourceMeta(source: AppNewsSource): {
   badgeClass: string;
 } {
   switch (source) {
+    case 'quizcircle':
+      return {
+        label: 'QuizCircle',
+        icon: Megaphone,
+        iconWrapClass:
+          'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300',
+        badgeClass:
+          'bg-amber-50 text-amber-800 border-amber-300/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-500/40',
+      };
     case 'feature':
       return {
         label: 'Neues Feature',
