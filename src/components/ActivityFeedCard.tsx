@@ -184,8 +184,8 @@ function FeedItemText({ item }: { item: ActivityFeedItem }) {
     const added = item.score_a ?? 0;
     return (
       <span>
-        Kategorie aufgestockt: <strong className="text-ink">{item.actor_name}</strong>
-        {added > 0 ? ` (+${added} neue ${added === 1 ? 'Frage' : 'Fragen'})` : ''}
+        Aufstockung: <strong className="text-ink">{item.actor_name}</strong>
+        {added > 0 ? ` (+${added} ${added === 1 ? 'Frage' : 'Fragen'})` : ''}
       </span>
     );
   }
