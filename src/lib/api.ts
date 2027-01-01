@@ -29,6 +29,7 @@ import type {
   LeaderboardRpcPeriod,
   OpenChallengeItem,
   OptInUser,
+  PeriodWinsStats,
   PlayerProfile,
   PointsHistoryItem,
   PointsHistorySummary,
@@ -727,6 +728,24 @@ export const api = {
       bonus_seconds: Number(payload.bonus_seconds ?? 20),
       total_daily_wins: Number(payload.total_daily_wins ?? 0),
       recent_win_dates: Array.isArray(payload.recent_win_dates) ? payload.recent_win_dates : [],
+    };
+  },
+
+  async getMyPeriodWins(userId: string): Promise<PeriodWinsStats> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_period_wins', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Siege konnten nicht geladen werden.');
+    const payload = (data ?? {}) as Partial<PeriodWinsStats>;
+    const dailyWins = Number(payload.daily_wins ?? 0);
+    const monthlyWins = Number(payload.monthly_wins ?? 0);
+    const yearlyWins = Number(payload.yearly_wins ?? 0);
+    return {
+      daily_wins: dailyWins,
+      monthly_wins: monthlyWins,
+      yearly_wins: yearlyWins,
+      total_wins: Number(payload.total_wins ?? dailyWins + monthlyWins + yearlyWins),
     };
   },
 

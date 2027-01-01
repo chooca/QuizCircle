@@ -378,6 +378,13 @@ export interface TimeJokerInfo {
   recent_win_dates: string[];
 }
 
+export interface PeriodWinsStats {
+  daily_wins: number;
+  monthly_wins: number;
+  yearly_wins: number;
+  total_wins: number;
+}
+
 export interface UseTimeJokerResult {
   success: boolean;
   bonus_seconds: number;
