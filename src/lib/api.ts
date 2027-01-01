@@ -3,6 +3,7 @@ import { loadStoredPlayer } from './storage';
 import type {
   ActivityFeedItem,
   ActivityFeedKind,
+  ActivityFeedMeta,
   AdminQuestion,
   AdminSettings,
   AdminStats,
@@ -1110,6 +1111,21 @@ export const api = {
     });
     if (error) handleError(error, 'Aktivitätsfeed konnte nicht geladen werden.');
     return (data ?? []) as ActivityFeedItem[];
+  },
+
+  async getActivityFeedMeta(userId: string): Promise<ActivityFeedMeta> {
+    const { data, error } = await getSupabaseClient().rpc('get_activity_feed_meta', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Runden-Statistik konnte nicht geladen werden.');
+    const payload = (data ?? {}) as Partial<ActivityFeedMeta>;
+    return {
+      today_games_count: Number(payload.today_games_count ?? 0),
+      today_daily_solved_count: Number(payload.today_daily_solved_count ?? 0),
+      my_completed_games_count: Number(payload.my_completed_games_count ?? 0),
+      my_is_public: Boolean(payload.my_is_public ?? false),
+    };
   },
 
   async getDuelReactionsForUser(

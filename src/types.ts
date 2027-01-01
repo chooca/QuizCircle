@@ -214,6 +214,7 @@ export interface DuelFullReviewItem {
   index: number;
   question_id: string;
   question_text: string;
+  difficulty?: DifficultyKey | null;
   option_a: string;
   option_b: string;
   option_c: string;
@@ -499,6 +500,7 @@ export type ActivityFeedKind =
   | 'daily_completed'
   | 'joker_won'
   | 'duel_reaction'
+  | 'milestone'
   | 'new_topic';
 
 export interface ActivityFeedItem {
@@ -514,6 +516,13 @@ export interface ActivityFeedItem {
   outcome: string | null;
   detail: string | null;
   value_int: number | null;
+}
+
+export interface ActivityFeedMeta {
+  today_games_count: number;
+  today_daily_solved_count: number;
+  my_completed_games_count: number;
+  my_is_public: boolean;
 }
 
 export interface PollItem {

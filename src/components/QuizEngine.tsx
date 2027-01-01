@@ -389,7 +389,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
           <span
             className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold sm:px-2.5 sm:text-xs ${diffMeta.badgeClass}`}
           >
-            {diffMeta.label} ({diffMeta.basePoints} P.)
+            {diffMeta.label} • Basis {diffMeta.basePoints} P.
           </span>
           {onCancel && !finishing && (
             <button

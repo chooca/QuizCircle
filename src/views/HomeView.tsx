@@ -28,6 +28,7 @@ import { OpenChallengesCard } from '../components/OpenChallengesCard';
 import { CreateOpenChallengeModal } from '../components/CreateOpenChallengeModal';
 import type {
   ActivityFeedItem,
+  ActivityFeedMeta,
   DailyChallengeStatus,
   DifficultyKey,
   Duel,
@@ -62,6 +63,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [topics, setTopics] = useState<Topic[]>([]);
   const [dailyStatus, setDailyStatus] = useState<DailyChallengeStatus | null>(null);
   const [feedItems, setFeedItems] = useState<ActivityFeedItem[]>([]);
+  const [feedMeta, setFeedMeta] = useState<ActivityFeedMeta | null>(null);
   const [polls, setPolls] = useState<PollItem[]>([]);
   const [busyPollId, setBusyPollId] = useState<string | null>(null);
   const [openChallenges, setOpenChallenges] = useState<OpenChallengeItem[]>([]);
@@ -76,12 +78,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
     let active = true;
     const load = async () => {
       try {
-        const [duelList, board, topicList, daily, feed, activePolls, openList] = await Promise.all([
+        const [duelList, board, topicList, daily, feed, meta, activePolls, openList] = await Promise.all([
           api.listUserDuels(player.id),
           api.getLeaderboard('daily'),
           api.getTopics().catch(() => null),
           api.getDailyChallengeStatus(player.id).catch(() => null),
           api.getActivityFeed(player.id, 10).catch(() => []),
+          api.getActivityFeedMeta(player.id).catch(() => null),
           api.getActivePolls(player.id).catch(() => [] as PollItem[]),
           api.listOpenChallenges(player.id).catch(() => [] as OpenChallengeItem[]),
         ]);
@@ -91,6 +94,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         if (topicList) setTopics(topicList);
         if (daily) setDailyStatus(daily);
         setFeedItems(feed);
+        if (meta) setFeedMeta(meta);
         setPolls(activePolls);
         setOpenChallenges(openList);
         const turns = duelList.filter((d) => {
@@ -249,8 +253,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </p>
       </div>
 
-      {/* Mini-Aktivitätsfeed */}
-      <ActivityFeedCard items={feedItems} loading={loading} />
+      {/* Highlights-Pinnwand */}
+      <ActivityFeedCard
+        playerId={player.id}
+        items={feedItems}
+        meta={feedMeta}
+        loading={loading}
+        onToggleVisibility={async (nextPublic) => {
+          const updated = await api.updateActivityFeedVisibility(player.id, nextPublic);
+          setFeedMeta((prev) => (prev ? { ...prev, my_is_public: updated } : prev));
+          const refreshed = await api.getActivityFeed(player.id, 10).catch(() => null);
+          if (refreshed) setFeedItems(refreshed);
+        }}
+      />
 
       {/* Aktive Umfragen / Voting */}
       <PollListCard polls={polls} busyPollId={busyPollId} onVote={handlePollVote} />

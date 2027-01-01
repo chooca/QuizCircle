@@ -31,7 +31,7 @@ import {
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
 import { downloadReviewPdf } from '../lib/reviewPdf';
-import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
+import { DIFFICULTY_META, formatGermanDate, formatGermanNumber } from '../lib/scoring';
 import { TopicPicker } from '../components/TopicPicker';
 import {
   DifficultyPicker,
@@ -1047,7 +1047,11 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                                     {roundCorrect}/{round.items.length} • +{roundPts} P.
                                   </span>
                                 </div>
-                                {round.items.map((item) => (
+                                {round.items.map((item) => {
+                                  const diffMeta = item.difficulty
+                                    ? DIFFICULTY_META[item.difficulty]
+                                    : null;
+                                  return (
                                   <div
                                     key={`${round.round_number}-${item.question_id}-${item.index}`}
                                     className={`rounded-xl border p-3 text-xs ${
@@ -1067,9 +1071,16 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                                           {item.index}. {item.question_text}
                                         </span>
                                       </div>
-                                      <span className="shrink-0 font-bold tabular-nums text-ink">
-                                        +{item.points_earned} P.
-                                      </span>
+                                      <div className="shrink-0 text-right">
+                                        <div className="font-bold tabular-nums text-ink">
+                                          +{item.points_earned} P.
+                                        </div>
+                                        {diffMeta && (
+                                          <div className="text-[10px] font-medium tabular-nums text-ink-subtle">
+                                            Basis: {diffMeta.basePoints} P.
+                                          </div>
+                                        )}
+                                      </div>
                                     </div>
                                     <div className="mt-2 space-y-1 pl-6">
                                       {!item.is_correct && (
@@ -1089,7 +1100,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                                       </p>
                                     )}
                                   </div>
-                                ))}
+                                  );
+                                })}
                               </div>
                             );
                           })
@@ -1103,6 +1115,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                             );
                             const selectedOpt =
                               ans?.selected_option ?? r.selected_option ?? null;
+                            const diffMeta = q?.difficulty ? DIFFICULTY_META[q.difficulty] : null;
                             return (
                               <div
                                 key={r.question_id}
@@ -1123,9 +1136,16 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
                                       {i + 1}. {q?.question_text ?? `Frage ${i + 1}`}
                                     </span>
                                   </div>
-                                  <span className="shrink-0 font-bold tabular-nums text-ink">
-                                    +{r.points_earned} P.
-                                  </span>
+                                  <div className="shrink-0 text-right">
+                                    <div className="font-bold tabular-nums text-ink">
+                                      +{r.points_earned} P.
+                                    </div>
+                                    {diffMeta && (
+                                      <div className="text-[10px] font-medium tabular-nums text-ink-subtle">
+                                        Basis: {diffMeta.basePoints} P.
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
                                 {q && (
                                   <div className="mt-2 space-y-1 pl-6">

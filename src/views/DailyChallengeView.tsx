@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { downloadReviewPdf } from '../lib/reviewPdf';
-import { formatGermanNumber } from '../lib/scoring';
+import { DIFFICULTY_META, formatGermanNumber } from '../lib/scoring';
 import { QuizEngine } from '../components/QuizEngine';
 import type {
   AnswerOption,
@@ -272,6 +272,7 @@ export const DailyChallengeView: React.FC<DailyChallengeViewProps> = ({ player }
                 </button>
                 {submitResult.results.map((r, i) => {
                   const q = questions.find((item) => item.id === r.question_id);
+                  const diffMeta = q?.difficulty ? DIFFICULTY_META[q.difficulty] : null;
                   return (
                     <div
                       key={r.question_id}
@@ -292,9 +293,16 @@ export const DailyChallengeView: React.FC<DailyChallengeViewProps> = ({ player }
                             {i + 1}. {q?.question_text ?? `Frage ${i + 1}`}
                           </span>
                         </div>
-                        <span className="shrink-0 font-bold tabular-nums text-ink">
-                          +{r.points_earned} P.
-                        </span>
+                        <div className="shrink-0 text-right">
+                          <div className="font-bold tabular-nums text-ink">
+                            +{r.points_earned} P.
+                          </div>
+                          {diffMeta && (
+                            <div className="text-[10px] font-medium tabular-nums text-ink-subtle">
+                              Basis: {diffMeta.basePoints} P.
+                            </div>
+                          )}
+                        </div>
                       </div>
                       {q && (
                         <div className="mt-2 space-y-1 pl-6">

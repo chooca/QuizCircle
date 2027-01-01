@@ -15,7 +15,7 @@ import {
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
 import { downloadReviewPdf } from '../lib/reviewPdf';
-import { formatGermanNumber } from '../lib/scoring';
+import { DIFFICULTY_META, formatGermanNumber } from '../lib/scoring';
 import { TopicPicker, isSpecialTopic } from '../components/TopicPicker';
 import {
   DifficultyPicker,
@@ -299,6 +299,7 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
                   {summaryResults.map((r, i) => {
                     const ans = summaryAnswers[i];
                     const q = questions.find((item) => item.id === ans?.question_id) ?? questions[i];
+                    const diffMeta = q?.difficulty ? DIFFICULTY_META[q.difficulty] : null;
                     return (
                       <div
                         key={q?.id ?? i}
@@ -319,9 +320,16 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
                               {i + 1}. {q?.question_text ?? `Frage ${i + 1}`}
                             </span>
                           </div>
-                          <span className="shrink-0 font-bold tabular-nums text-ink">
-                            +{r.points_earned} P.
-                          </span>
+                          <div className="shrink-0 text-right">
+                            <div className="font-bold tabular-nums text-ink">
+                              +{r.points_earned} P.
+                            </div>
+                            {diffMeta && (
+                              <div className="text-[10px] font-medium tabular-nums text-ink-subtle">
+                                Basis: {diffMeta.basePoints} P.
+                              </div>
+                            )}
+                          </div>
                         </div>
                         {q && (
                           <div className="mt-2 space-y-1 pl-6">
