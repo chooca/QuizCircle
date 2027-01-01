@@ -27,6 +27,7 @@ import {
   ChevronUp,
   RotateCcw,
   FileDown,
+  Users,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
@@ -847,6 +848,10 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     const isWinner = lastRoundResult.winnerId === player.id;
     const isDraw = isCompleted && lastRoundResult.winnerId === null;
     const canContinue = !isCompleted && lastRoundResult.nextRound !== null;
+    const isOpenWaiting =
+      !isCompleted &&
+      activeDuel.challenger_id === player.id &&
+      activeDuel.opponent_id === null;
 
     return (
       <div className="mx-auto max-w-lg space-y-4 animate-fade-in">
@@ -878,7 +883,9 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
             <strong className="text-ink">+{lastRoundResult.roundPoints} Punkte</strong> geholt.
             {!isCompleted && !canContinue && (
               <span className="mt-1 block text-xs">
-                Dein Gegner hat 48 Stunden Zeit, seine Runden abzuschließen.
+                {isOpenWaiting
+                  ? 'Deine Herausforderung ist offen für alle – sobald jemand annimmt, geht es weiter.'
+                  : 'Dein Gegner hat 48 Stunden Zeit, seine Runden abzuschließen.'}
               </span>
             )}
           </p>
@@ -915,28 +922,42 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
               </div>
               <span className="text-slate-300">:</span>
               <div className="flex flex-col items-center text-center">
-                <PlayerAvatar
-                  avatarKey={
-                    activeDuel.opponent_id === player.id
-                      ? player.avatar_key ?? getAvatarKey(activeDuel.opponent_id, activeDuel.opponent_name)
-                      : getAvatarKey(activeDuel.opponent_id, activeDuel.opponent_name)
-                  }
-                  seed={activeDuel.opponent_id || activeDuel.opponent_name}
-                  name={activeDuel.opponent_name}
-                  size={40}
-                  className="mb-1 shadow-sm"
-                />
+                {isOpenWaiting ? (
+                  <div
+                    className="mb-1 flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-slate-300 bg-slate-100 text-ink-subtle dark:border-slate-600 dark:bg-slate-800"
+                    aria-hidden="true"
+                  >
+                    <Users className="h-5 w-5" />
+                  </div>
+                ) : (
+                  <PlayerAvatar
+                    avatarKey={
+                      activeDuel.opponent_id === player.id
+                        ? player.avatar_key ?? getAvatarKey(activeDuel.opponent_id, activeDuel.opponent_name)
+                        : getAvatarKey(activeDuel.opponent_id, activeDuel.opponent_name)
+                    }
+                    seed={activeDuel.opponent_id || activeDuel.opponent_name}
+                    name={activeDuel.opponent_name}
+                    size={40}
+                    className="mb-1 shadow-sm"
+                  />
+                )}
                 <div className="flex items-center justify-center gap-1 text-xs font-medium text-ink-muted">
-                  <span>{activeDuel.opponent_name}</span>
-                  <ChampionCrown userId={activeDuel.opponent_id} name={activeDuel.opponent_name} compact />
-                  {isBotName(activeDuel.opponent_name) && <BotBadge compact />}
+                  <span>{isOpenWaiting ? 'Offen für alle' : activeDuel.opponent_name}</span>
+                  {!isOpenWaiting && (
+                    <ChampionCrown userId={activeDuel.opponent_id} name={activeDuel.opponent_name} compact />
+                  )}
+                  {!isOpenWaiting && isBotName(activeDuel.opponent_name) && <BotBadge compact />}
                 </div>
                 <div className="tabular-nums text-ink">
-                  {formatGermanNumber(lastRoundResult.opponentScore)}
+                  {isOpenWaiting ? '–' : formatGermanNumber(lastRoundResult.opponentScore)}
                 </div>
                 <div className="mt-0.5 text-[11px] font-medium text-ink-subtle">
-                  {getPlayerCompletedRounds(activeDuel, activeDuel.opponent_id)}/{totalR}{' '}
-                  {totalR === 1 ? 'Runde' : 'Runden'}
+                  {isOpenWaiting
+                    ? 'Wartet auf Gegner'
+                    : `${getPlayerCompletedRounds(activeDuel, activeDuel.opponent_id)}/${totalR} ${
+                        totalR === 1 ? 'Runde' : 'Runden'
+                      }`}
                 </div>
               </div>
             </div>
@@ -947,7 +968,9 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
             )}
             {!isCompleted && !canContinue && !lastRoundResult.opponentDone && (
               <p className="mt-2.5 text-[11px] text-ink-subtle">
-                Aktualisiert sich automatisch, sobald dein Gegner abgeschlossen hat.
+                {isOpenWaiting
+                  ? 'Aktualisiert sich automatisch, sobald jemand annimmt und abgeschlossen hat.'
+                  : 'Aktualisiert sich automatisch, sobald dein Gegner abgeschlossen hat.'}
               </p>
             )}
           </div>
