@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart3, CalendarCheck2, Eye, EyeOff, Timer, Activity, Sparkles, History, Trophy, Zap } from 'lucide-react';
+import { Copy, Check, LogOut, X, KeyRound, Mail, Pencil, Trash2, UserPlus, MessageSquarePlus, Heart, AlertTriangle, Flame, Swords, Target, Clock, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart3, CalendarCheck2, Eye, EyeOff, Timer, Sparkles, History, Trophy, Zap } from 'lucide-react';
 import { api } from '../lib/api';
 import { saveStoredPlayer } from '../lib/storage';
 import { formatGermanDate, formatGermanNumber } from '../lib/scoring';
@@ -13,10 +13,11 @@ const PLAYER_ACTIVITY_FEED_KINDS: {
   key: ActivityFeedKind;
   label: string;
 }[] = [
-  { key: 'duel_completed', label: 'Abgeschlossene Duelle' },
-  { key: 'daily_completed', label: 'Gelöste Tageschallenges' },
+  { key: 'duel_completed', label: 'PvP-Duelle (ohne Punktestand)' },
+  { key: 'daily_completed', label: 'Tageschallenge (4/5, 5/5 & Serien)' },
   { key: 'joker_won', label: 'Tagessieger & Zeitjoker' },
   { key: 'duel_reaction', label: 'Duell-Reaktionen' },
+  { key: 'milestone', label: 'Meilensteine & Serien' },
 ];
 
 function formatSeconds(ms: number | null | undefined): string {
@@ -244,6 +245,27 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     }
   };
 
+  const handleSetFeedPublic = async (nextPublic: boolean) => {
+    setSavingFeedVis(true);
+    setError(null);
+    setSavedNotice(null);
+    try {
+      const savedPublic = await api.updateActivityFeedVisibility(player.id, nextPublic);
+      setFeedKinds(savedPublic ? PLAYER_ACTIVITY_FEED_KINDS.map((k) => k.key) : []);
+      setSavedNotice(
+        savedPublic
+          ? 'Deine Highlights werden jetzt geteilt.'
+          : 'Deine Highlights sind jetzt privat.'
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Einstellung konnte nicht gespeichert werden.'
+      );
+    } finally {
+      setSavingFeedVis(false);
+    }
+  };
+
   const handleToggleFeedKind = async (kind: ActivityFeedKind) => {
     const next = feedKinds.includes(kind)
       ? feedKinds.filter((k) => k !== kind)
@@ -254,7 +276,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     try {
       const saved = await api.updateActivityFeedKinds(player.id, next);
       setFeedKinds(saved);
-      setSavedNotice('Aktivitätsfeed-Einstellungen gespeichert.');
+      setSavedNotice('Highlights-Einstellungen gespeichert.');
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Einstellung konnte nicht gespeichert werden.'
@@ -708,7 +730,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           )}
         </div>
 
-        {/* Aktivitätsfeed-Sichtbarkeit je Art */}
+        {/* Highlights teilen (Privat/Öffentlich + einzeln je Art) */}
         <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700/70 dark:bg-slate-900/40">
           <button
             type="button"
@@ -717,13 +739,21 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             className="flex w-full items-center justify-between gap-2 text-left"
           >
             <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
-              <Activity className="h-3.5 w-3.5 text-brand" />
-              <span>Aktivitätsfeed</span>
+              <Sparkles className="h-3.5 w-3.5 text-brand" />
+              <span>Highlights teilen</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold tabular-nums text-ink-muted shadow-sm dark:bg-slate-800 dark:text-slate-200">
-                {feedKinds.length} / {PLAYER_ACTIVITY_FEED_KINDS.length} aktiv
-              </span>
+              {feedKinds.length > 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft/70 px-2 py-0.5 text-[10px] font-bold text-brand-dark">
+                  <Eye className="h-2.5 w-2.5" />
+                  <span>Öffentlich ({feedKinds.length}/{PLAYER_ACTIVITY_FEED_KINDS.length})</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-ink-muted shadow-sm dark:bg-slate-800 dark:text-slate-300">
+                  <EyeOff className="h-2.5 w-2.5" />
+                  <span>Privat</span>
+                </span>
+              )}
               {feedOpen ? (
                 <ChevronUp className="h-4 w-4 shrink-0 text-ink-subtle" />
               ) : (
@@ -733,9 +763,40 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </button>
           {feedOpen && (
             <>
+              {/* Master Privat / Öffentlich Schalter */}
+              <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800">
+                <button
+                  type="button"
+                  disabled={savingFeedVis}
+                  onClick={() => void handleSetFeedPublic(false)}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                    feedKinds.length === 0
+                      ? 'bg-slate-700 text-white shadow-sm dark:bg-slate-600'
+                      : 'text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  <EyeOff className="h-3.5 w-3.5" />
+                  <span>Privat</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={savingFeedVis}
+                  onClick={() => void handleSetFeedPublic(true)}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                    feedKinds.length > 0
+                      ? 'bg-brand text-white shadow-sm'
+                      : 'text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>Öffentlich</span>
+                </button>
+              </div>
+
               <p className="mt-2.5 text-xs leading-relaxed text-ink-muted">
-                Wähle einzeln aus, welche deiner Aktivitäten unter{' '}
-                <strong>„Gerade in der Runde“</strong> auf der Startseite erscheinen.
+                Wähle einzeln aus, welche deiner Highlights unter{' '}
+                <strong>„Highlights in der Runde“</strong> erscheinen. Bot-Spiele und
+                Tageschallenges unter 4/5 bleiben immer privat.
               </p>
               <div className="mt-3 space-y-2">
                 {PLAYER_ACTIVITY_FEED_KINDS.map((opt) => {
@@ -750,7 +811,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                         type="button"
                         role="switch"
                         aria-checked={enabled}
-                        aria-label={`${opt.label} im Aktivitätsfeed anzeigen`}
+                        aria-label={`${opt.label} unter Highlights teilen`}
                         disabled={savingFeedVis}
                         onClick={() => void handleToggleFeedKind(opt.key)}
                         className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-50 ${
