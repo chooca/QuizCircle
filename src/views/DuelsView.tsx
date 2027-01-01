@@ -48,6 +48,7 @@ import { DuelReactionChips } from '../components/DuelReactionChips';
 import type {
   AnswerOption,
   Duel,
+  DuelFullReview,
   DuelModeKey,
   DuelReaction,
   DuelReactionKey,
@@ -229,6 +230,9 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
   } | null>(null);
   const [lastRoundAnswers, setLastRoundAnswers] = useState<RecordedAnswer[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [fullReview, setFullReview] = useState<DuelFullReview | null>(null);
+  const [fullReviewLoading, setFullReviewLoading] = useState(false);
+  const [fullReviewError, setFullReviewError] = useState<string | null>(null);
   const [reactionsByDuel, setReactionsByDuel] = useState<Record<string, DuelReaction[]>>({});
   const [reactingDuelId, setReactingDuelId] = useState<string | null>(null);
 
@@ -658,6 +662,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     );
     setLastRoundAnswers(answers);
     setReviewOpen(false);
+    setFullReview(null);
+    setFullReviewError(null);
     setLastRoundResult({
       roundPoints: res.round_points,
       results: res.results,
@@ -707,7 +713,10 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     setBusy(true);
     setError(null);
     try {
-      const review = await api.getDuelFullReview(duel.id, player.id);
+      const review =
+        fullReview && fullReview.duel_id === duel.id
+          ? fullReview
+          : await api.getDuelFullReview(duel.id, player.id);
       const getTextForOption = (
         item: { option_a: string; option_b: string; option_c: string; option_d: string },
         opt: AnswerOption | null
@@ -763,6 +772,40 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    const completed =
+      mode === 'round_summary' &&
+      activeDuel &&
+      (lastRoundResult?.status === 'completed' || activeDuel.status === 'completed');
+    if (!completed || !activeDuel) return;
+    if (fullReview && fullReview.duel_id === activeDuel.id) return;
+
+    let cancelled = false;
+    setFullReviewLoading(true);
+    setFullReviewError(null);
+    api
+      .getDuelFullReview(activeDuel.id, player.id)
+      .then((data) => {
+        if (!cancelled) setFullReview(data);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setFullReviewError(
+            err instanceof Error
+              ? err.message
+              : 'Gesamt-Review konnte nicht geladen werden.'
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setFullReviewLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, activeDuel, lastRoundResult?.status, fullReview, player.id]);
 
   const buildDeadlineWhatsAppUrl = (duel: Duel, opponentName: string) => {
     const appUrl = `${window.location.origin}${window.location.pathname}#/duels`;
@@ -923,107 +966,194 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
 
           {isCompleted ? (
             <div className="mt-5 text-left">
-              <button
-                type="button"
-                onClick={() => setReviewOpen((prev) => !prev)}
-                aria-expanded={reviewOpen}
-                className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-ink transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:bg-slate-800"
-              >
-                <span>
-                  Fragen-Review ({lastRoundResult.results.length}{' '}
-                  {lastRoundResult.results.length === 1 ? 'Frage' : 'Fragen'})
-                </span>
-                {reviewOpen ? (
-                  <ChevronUp className="h-4 w-4 text-ink-subtle" />
-                ) : (
-                  <ChevronDown className="h-4 w-4 text-ink-subtle" />
-                )}
-              </button>
+              {(() => {
+                const activeFullReview =
+                  fullReview && fullReview.duel_id === activeDuel.id ? fullReview : null;
+                const totalReviewQuestions = activeFullReview
+                  ? activeFullReview.rounds.reduce((sum, round) => sum + round.items.length, 0)
+                  : lastRoundResult.results.length;
+                const totalReviewRounds = activeFullReview ? activeFullReview.rounds.length : 1;
+                const formatOptText = (
+                  item: { option_a: string; option_b: string; option_c: string; option_d: string },
+                  opt: AnswerOption | null
+                ) => {
+                  if (!opt) return 'Keine Antwort (Zeit abgelaufen)';
+                  switch (opt) {
+                    case 'A':
+                      return `A: ${item.option_a}`;
+                    case 'B':
+                      return `B: ${item.option_b}`;
+                    case 'C':
+                      return `C: ${item.option_c}`;
+                    case 'D':
+                      return `D: ${item.option_d}`;
+                  }
+                };
 
-              {reviewOpen && (
-                <div className="mt-2.5 space-y-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void downloadReviewPdf({
-                        title: `Duell: ${activeDuel.challenger_name} vs. ${activeDuel.opponent_name}`,
-                        subtitle: `Runde ${roundPayload.round_number}/${totalR} - ${roundPayload.topic_name}`,
-                        summaryText: `${lastRoundResult.results.filter((x) => x.is_correct).length}/${lastRoundResult.results.length} richtig (+${lastRoundResult.roundPoints} P.)`,
-                        fileNamePrefix: 'quizcircle-duell-review',
-                        items: lastRoundResult.results.map((r, i) => {
-                          const q = roundPayload.questions.find((item) => item.id === r.question_id);
-                          const ans = lastRoundAnswers.find((a) => a.question_id === r.question_id);
-                          const selectedOpt = ans?.selected_option ?? r.selected_option ?? null;
-                          return {
-                            index: i + 1,
-                            questionText: q?.question_text ?? `Frage ${i + 1}`,
-                            isCorrect: r.is_correct,
-                            userAnswerLabel: q ? getDuelOptionLabel(q, selectedOpt) : null,
-                            correctAnswerLabel: q
-                              ? getDuelOptionLabel(q, r.correct_option)
-                              : String(r.correct_option),
-                            explanation: r.explanation,
-                            pointsEarned: r.points_earned,
-                          };
-                        }),
-                      })
-                    }
-                    className="btn-secondary w-full py-2 text-xs"
-                  >
-                    <FileDown className="h-3.5 w-3.5 text-brand" />
-                    <span>Als PDF speichern</span>
-                  </button>
-                  {lastRoundResult.results.map((r, i) => {
-                    const q = roundPayload.questions.find((item) => item.id === r.question_id);
-                    const ans = lastRoundAnswers.find((a) => a.question_id === r.question_id);
-                    const selectedOpt = ans?.selected_option ?? r.selected_option ?? null;
-                    return (
-                      <div
-                        key={r.question_id}
-                        className={`rounded-xl border p-3 text-xs ${
-                          r.is_correct
-                            ? 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-950/20'
-                            : 'border-rose-200/80 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-950/20'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-start gap-2 font-semibold text-ink">
-                            {r.is_correct ? (
-                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-correct" />
-                            ) : (
-                              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-wrong" />
-                            )}
-                            <span>
-                              {i + 1}. {q?.question_text ?? `Frage ${i + 1}`}
-                            </span>
-                          </div>
-                          <span className="shrink-0 font-bold tabular-nums text-ink">
-                            +{r.points_earned} P.
-                          </span>
-                        </div>
-                        {q && (
-                          <div className="mt-2 space-y-1 pl-6">
-                            {!r.is_correct && (
-                              <div className="text-wrong">
-                                Deine Antwort: {getDuelOptionLabel(q, selectedOpt)}
-                              </div>
-                            )}
-                            <div className="font-semibold text-correct">
-                              Richtig: {getDuelOptionLabel(q, r.correct_option)}
-                            </div>
-                          </div>
-                        )}
-                        {r.explanation && (
-                          <p className="mt-1.5 flex items-start gap-1.5 pl-6 text-ink-muted">
-                            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                            <span>{r.explanation}</span>
+                return (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setReviewOpen((prev) => !prev)}
+                      aria-expanded={reviewOpen}
+                      className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-ink transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:bg-slate-800"
+                    >
+                      <span>
+                        {activeFullReview && totalReviewRounds > 1
+                          ? `Fragen-Review (${totalReviewRounds} Runden • ${totalReviewQuestions} ${totalReviewQuestions === 1 ? 'Frage' : 'Fragen'})`
+                          : `Fragen-Review (${totalReviewQuestions} ${totalReviewQuestions === 1 ? 'Frage' : 'Fragen'})`}
+                      </span>
+                      {reviewOpen ? (
+                        <ChevronUp className="h-4 w-4 text-ink-subtle" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 text-ink-subtle" />
+                      )}
+                    </button>
+
+                    {reviewOpen && (
+                      <div className="mt-2.5 space-y-3">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleDownloadFullDuelPdf(activeDuel)}
+                          className="btn-secondary w-full py-2 text-xs"
+                        >
+                          <FileDown className="h-3.5 w-3.5 text-brand" />
+                          <span>Gesamt-Review (alle Runden) als PDF</span>
+                        </button>
+
+                        {fullReviewLoading && !activeFullReview ? (
+                          <p className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-4 text-center text-xs text-ink-subtle dark:border-slate-700 dark:bg-slate-800/60">
+                            Lade Fragen-Review für alle Runden…
                           </p>
+                        ) : fullReviewError && !activeFullReview ? (
+                          <p className="rounded-xl border border-red-200 bg-wrong-soft px-3.5 py-3 text-xs text-wrong">
+                            {fullReviewError}
+                          </p>
+                        ) : activeFullReview && activeFullReview.rounds.length > 0 ? (
+                          activeFullReview.rounds.map((round) => {
+                            const roundCorrect = round.items.filter((x) => x.is_correct).length;
+                            const roundPts = round.items.reduce(
+                              (sum, x) => sum + x.points_earned,
+                              0
+                            );
+                            return (
+                              <div key={round.round_number} className="space-y-2">
+                                <div className="flex items-center justify-between gap-2 px-0.5 text-[11px] font-bold uppercase tracking-wide text-ink-subtle">
+                                  <span className="truncate">
+                                    Runde {round.round_number} • {round.topic_name}
+                                  </span>
+                                  <span className="shrink-0 tabular-nums text-brand-dark">
+                                    {roundCorrect}/{round.items.length} • +{roundPts} P.
+                                  </span>
+                                </div>
+                                {round.items.map((item) => (
+                                  <div
+                                    key={`${round.round_number}-${item.question_id}-${item.index}`}
+                                    className={`rounded-xl border p-3 text-xs ${
+                                      item.is_correct
+                                        ? 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-950/20'
+                                        : 'border-rose-200/80 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-950/20'
+                                    }`}
+                                  >
+                                    <div className="flex items-start justify-between gap-2">
+                                      <div className="flex items-start gap-2 font-semibold text-ink">
+                                        {item.is_correct ? (
+                                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-correct" />
+                                        ) : (
+                                          <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-wrong" />
+                                        )}
+                                        <span>
+                                          {item.index}. {item.question_text}
+                                        </span>
+                                      </div>
+                                      <span className="shrink-0 font-bold tabular-nums text-ink">
+                                        +{item.points_earned} P.
+                                      </span>
+                                    </div>
+                                    <div className="mt-2 space-y-1 pl-6">
+                                      {!item.is_correct && (
+                                        <div className="text-wrong">
+                                          Deine Antwort:{' '}
+                                          {formatOptText(item, item.selected_option)}
+                                        </div>
+                                      )}
+                                      <div className="font-semibold text-correct">
+                                        Richtig: {formatOptText(item, item.correct_option)}
+                                      </div>
+                                    </div>
+                                    {item.explanation && (
+                                      <p className="mt-1.5 flex items-start gap-1.5 pl-6 text-ink-muted">
+                                        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                        <span>{item.explanation}</span>
+                                      </p>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            );
+                          })
+                        ) : (
+                          lastRoundResult.results.map((r, i) => {
+                            const q = roundPayload.questions.find(
+                              (item) => item.id === r.question_id
+                            );
+                            const ans = lastRoundAnswers.find(
+                              (a) => a.question_id === r.question_id
+                            );
+                            const selectedOpt =
+                              ans?.selected_option ?? r.selected_option ?? null;
+                            return (
+                              <div
+                                key={r.question_id}
+                                className={`rounded-xl border p-3 text-xs ${
+                                  r.is_correct
+                                    ? 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-950/20'
+                                    : 'border-rose-200/80 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-950/20'
+                                }`}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex items-start gap-2 font-semibold text-ink">
+                                    {r.is_correct ? (
+                                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-correct" />
+                                    ) : (
+                                      <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-wrong" />
+                                    )}
+                                    <span>
+                                      {i + 1}. {q?.question_text ?? `Frage ${i + 1}`}
+                                    </span>
+                                  </div>
+                                  <span className="shrink-0 font-bold tabular-nums text-ink">
+                                    +{r.points_earned} P.
+                                  </span>
+                                </div>
+                                {q && (
+                                  <div className="mt-2 space-y-1 pl-6">
+                                    {!r.is_correct && (
+                                      <div className="text-wrong">
+                                        Deine Antwort: {getDuelOptionLabel(q, selectedOpt)}
+                                      </div>
+                                    )}
+                                    <div className="font-semibold text-correct">
+                                      Richtig: {getDuelOptionLabel(q, r.correct_option)}
+                                    </div>
+                                  </div>
+                                )}
+                                {r.explanation && (
+                                  <p className="mt-1.5 flex items-start gap-1.5 pl-6 text-ink-muted">
+                                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                    <span>{r.explanation}</span>
+                                  </p>
+                                )}
+                              </div>
+                            );
+                          })
                         )}
                       </div>
-                    );
-                  })}
-                </div>
-              )}
+                    )}
+                  </>
+                );
+              })()}
             </div>
           ) : (
             <p className="mt-4 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-ink-muted dark:border-slate-700 dark:bg-slate-800/60">
