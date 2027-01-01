@@ -90,11 +90,11 @@ export const AvatarEditor: React.FC<AvatarEditorProps> = ({
       </div>
 
       {/* Category Tabs */}
-      <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800">
+      <div className="mt-4 grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800">
         <button
           type="button"
           onClick={() => setCategory('animals')}
-          className={`rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+          className={`rounded-lg px-1 py-1.5 text-[11px] font-semibold transition-colors sm:text-xs ${
             category === 'animals'
               ? 'bg-brand text-white shadow-sm'
               : 'text-ink-muted hover:text-ink'
@@ -105,7 +105,7 @@ export const AvatarEditor: React.FC<AvatarEditorProps> = ({
         <button
           type="button"
           onClick={() => setCategory('monsters')}
-          className={`rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+          className={`rounded-lg px-1 py-1.5 text-[11px] font-semibold transition-colors sm:text-xs ${
             category === 'monsters'
               ? 'bg-brand text-white shadow-sm'
               : 'text-ink-muted hover:text-ink'
@@ -116,13 +116,24 @@ export const AvatarEditor: React.FC<AvatarEditorProps> = ({
         <button
           type="button"
           onClick={() => setCategory('smileys')}
-          className={`rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+          className={`rounded-lg px-1 py-1.5 text-[11px] font-semibold transition-colors sm:text-xs ${
             category === 'smileys'
               ? 'bg-brand text-white shadow-sm'
               : 'text-ink-muted hover:text-ink'
           }`}
         >
           Smileys
+        </button>
+        <button
+          type="button"
+          onClick={() => setCategory('dumplings')}
+          className={`rounded-lg px-1 py-1.5 text-[11px] font-semibold transition-colors sm:text-xs ${
+            category === 'dumplings'
+              ? 'bg-brand text-white shadow-sm'
+              : 'text-ink-muted hover:text-ink'
+          }`}
+        >
+          Dumplings
         </button>
       </div>
 

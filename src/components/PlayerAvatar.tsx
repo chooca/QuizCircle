@@ -49,6 +49,72 @@ const CuteEyes: React.FC<{ x1?: number; x2?: number; y?: number; r?: number }> =
   </>
 );
 
+const DumplingBase: React.FC = () => (
+  <g>
+    {/* Main plump bao silhouette */}
+    <path
+      d="M32 51 C19.5 51 11.5 44.8 12.2 35.8 C12.8 29.2 18 24.5 23.2 21.5 C24.6 19.8 24.8 17.6 26.8 16.8 C27.8 16.4 28.6 17.1 29.3 16 C30.1 14.8 31.1 14.3 32 14.3 C32.9 14.3 33.9 14.8 34.7 16 C35.4 17.1 36.2 16.4 37.2 16.8 C39.2 17.6 39.4 19.8 40.8 21.5 C46 24.5 51.2 29.2 51.8 35.8 C52.5 44.8 44.5 51 32 51 Z"
+      fill="#FFF9EE"
+      stroke="#5D3A24"
+      strokeWidth="2.2"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+    {/* Soft warm inner bottom-right crescent shade */}
+    <path
+      d="M15.8 41.2 C20.4 47 26.8 49.4 33.8 49.2 C42.8 48.9 49.2 43.8 50.4 36.4 C51.2 44.2 43.8 49.9 32 49.9 C23.2 49.9 17.6 46.8 14.6 41.8 Z"
+      fill="#F2E0C2"
+    />
+    {/* Top knot pleats */}
+    <g fill="none" stroke="#D5BC96" strokeWidth="1.5" strokeLinecap="round">
+      <path d="M27.4 18.2 C27.2 21.2 25.4 24.4 23.6 26.5" />
+      <path d="M30.4 16.4 C30.1 19.8 29.2 23.4 28.4 26" />
+      <path d="M33.6 16.4 C33.9 19.8 34.8 23.4 35.6 26" />
+      <path d="M36.6 18.2 C36.8 21.2 38.6 24.4 40.4 26.5" />
+    </g>
+    {/* Soft glossy upper-left highlight */}
+    <path
+      d="M21 26.8 C18.2 29.2 16.5 31.8 16.1 34.6"
+      fill="none"
+      stroke="#FFFFFF"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      opacity="0.9"
+    />
+  </g>
+);
+
+const DumplingBlush: React.FC<{ strong?: boolean }> = ({ strong = false }) => (
+  <>
+    <ellipse cx="19.5" cy="40.5" rx={strong ? 4.4 : 3.2} ry={strong ? 2.5 : 1.9} fill="#F99AA8" opacity={strong ? 0.65 : 0.72} />
+    <ellipse cx="44.5" cy="40.5" rx={strong ? 4.4 : 3.2} ry={strong ? 2.5 : 1.9} fill="#F99AA8" opacity={strong ? 0.65 : 0.72} />
+  </>
+);
+
+const DumplingHappyMouth: React.FC<{ wide?: boolean }> = ({ wide = false }) => (
+  <g>
+    <path
+      d={
+        wide
+          ? 'M24.8 39.2 Q32 37.8 39.2 39.2 C39.4 44.5 36.2 46.8 32 46.8 C27.8 46.8 24.6 44.5 24.8 39.2 Z'
+          : 'M27.6 40.4 Q32 39.4 36.4 40.4 C36.4 44.2 34.4 46 32 46 C29.6 46 27.6 44.2 27.6 40.4 Z'
+      }
+      fill="#7A3E36"
+      stroke="#5D3A24"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    />
+    <path
+      d={
+        wide
+          ? 'M27.4 44.6 C28.8 42.8 35.2 42.8 36.6 44.6 C35.3 46.1 33.7 46.7 32 46.7 C30.3 46.7 28.7 46.1 27.4 44.6 Z'
+          : 'M29.2 44.2 C30.2 42.8 33.8 42.8 34.8 44.2 C34 45.3 33.1 45.9 32 45.9 C30.9 45.9 30 45.3 29.2 44.2 Z'
+      }
+      fill="#F28593"
+    />
+  </g>
+);
+
 function renderCharacter(id: AvatarCharacterId): React.ReactNode {
   switch (id) {
     /* -------------------- TIERBABYS -------------------- */
@@ -538,6 +604,244 @@ function renderCharacter(id: AvatarCharacterId): React.ReactNode {
           <path d="M36.5 32.5 Q40 27.5 43.5 32.5" fill="none" stroke="#1E293B" strokeWidth="2.3" strokeLinecap="round" />
           {/* Little cheerful party mouth */}
           <circle cx="32" cy="41.8" r="3.6" fill="#FB7185" stroke="#1E293B" strokeWidth="1.8" />
+        </g>
+      );
+
+    /* -------------------- DUMPLINGS -------------------- */
+    case 'dump_happy':
+      return (
+        <g>
+          <DumplingBase />
+          <DumplingBlush />
+          <path d="M20.5 36.2 Q23.8 31.4 27.2 36.2" fill="none" stroke="#5D3A24" strokeWidth="2.3" strokeLinecap="round" />
+          <path d="M36.8 36.2 Q40.2 31.4 43.5 36.2" fill="none" stroke="#5D3A24" strokeWidth="2.3" strokeLinecap="round" />
+          <DumplingHappyMouth />
+        </g>
+      );
+
+    case 'dump_wink':
+      return (
+        <g>
+          <DumplingBase />
+          <DumplingBlush />
+          {/* Left wink */}
+          <path d="M20.8 33.4 L26.5 35.6 L20.8 37.8" fill="none" stroke="#5D3A24" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Right shiny eye */}
+          <circle cx="40" cy="35.6" r="2.9" fill="#5D3A24" />
+          <circle cx="39.1" cy="34.6" r="1.05" fill="#FFFFFF" />
+          {/* Cute smile */}
+          <path d="M27.6 41.2 Q32 45 36.4 41.2" fill="none" stroke="#5D3A24" strokeWidth="2.1" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'dump_love':
+      return (
+        <g>
+          <DumplingBase />
+          <DumplingBlush />
+          {/* Left tilted heart eye */}
+          <path
+            d="M23.5 39.2 C19.5 36.8 18.2 33.8 19.6 32.1 C20.7 30.8 22.5 31.2 23.5 32.6 C24.5 31.2 26.3 30.8 27.4 32.1 C28.8 33.8 27.5 36.8 23.5 39.2 Z"
+            fill="#F26378"
+            stroke="#5D3A24"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+            transform="rotate(-8 23.5 35)"
+          />
+          <ellipse cx="21.4" cy="33.4" rx="1.1" ry="0.7" fill="#FFFFFF" opacity="0.7" transform="rotate(-25 21.4 33.4)" />
+          {/* Right tilted heart eye */}
+          <path
+            d="M40.5 39.2 C36.5 36.8 35.2 33.8 36.6 32.1 C37.7 30.8 39.5 31.2 40.5 32.6 C41.5 31.2 43.3 30.8 44.4 32.1 C45.8 33.8 44.5 36.8 40.5 39.2 Z"
+            fill="#F26378"
+            stroke="#5D3A24"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+            transform="rotate(8 40.5 35)"
+          />
+          <ellipse cx="38.4" cy="33.4" rx="1.1" ry="0.7" fill="#FFFFFF" opacity="0.7" transform="rotate(-25 38.4 33.4)" />
+          <DumplingHappyMouth />
+        </g>
+      );
+
+    case 'dump_laugh':
+      return (
+        <g>
+          <DumplingBase />
+          <DumplingBlush />
+          {/* Happy squinting arcs */}
+          <path d="M20.2 34.4 Q23.8 29.8 27.4 34.4" fill="none" stroke="#5D3A24" strokeWidth="2.3" strokeLinecap="round" />
+          <path d="M36.6 34.4 Q40.2 29.8 43.8 34.4" fill="none" stroke="#5D3A24" strokeWidth="2.3" strokeLinecap="round" />
+          {/* Joy tears */}
+          <path d="M18.6 35.6 C15.2 37.8 14.4 40.2 15.8 41.4 C17.1 42.5 19.2 41.4 18.6 35.6 Z" fill="#67C8F5" stroke="#3B82A6" strokeWidth="1.1" strokeLinejoin="round" />
+          <path d="M45.4 35.6 C48.8 37.8 49.6 40.2 48.2 41.4 C46.9 42.5 44.8 41.4 45.4 35.6 Z" fill="#67C8F5" stroke="#3B82A6" strokeWidth="1.1" strokeLinejoin="round" />
+          {/* Wide open laugh mouth */}
+          <DumplingHappyMouth wide />
+        </g>
+      );
+
+    case 'dump_shy':
+      return (
+        <g>
+          <DumplingBase />
+          <DumplingBlush strong />
+          {/* Soft tilted brows */}
+          <path d="M20.6 30.8 Q23.2 29.4 25.4 28.4" fill="none" stroke="#5D3A24" strokeWidth="1.7" strokeLinecap="round" />
+          <path d="M43.4 30.8 Q40.8 29.4 38.6 28.4" fill="none" stroke="#5D3A24" strokeWidth="1.7" strokeLinecap="round" />
+          {/* Big pleading eyes */}
+          <circle cx="23.8" cy="36" r="3.4" fill="#5D3A24" />
+          <circle cx="22.8" cy="34.8" r="1.35" fill="#FFFFFF" />
+          <circle cx="25.2" cy="37" r="0.65" fill="#FFFFFF" />
+          <circle cx="40.2" cy="36" r="3.4" fill="#5D3A24" />
+          <circle cx="39.2" cy="34.8" r="1.35" fill="#FFFFFF" />
+          <circle cx="41.6" cy="37" r="0.65" fill="#FFFFFF" />
+          {/* Tiny gentle smile */}
+          <path d="M29 41.4 Q32 43.8 35 41.4" fill="none" stroke="#5D3A24" strokeWidth="1.9" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'dump_peace':
+      return (
+        <g>
+          <DumplingBase />
+          <DumplingBlush />
+          {/* Calm closed downward eyes */}
+          <path d="M20.4 35.6 Q24 39.2 27.6 35.6" fill="none" stroke="#5D3A24" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M36.4 35.6 Q40 39.2 43.6 35.6" fill="none" stroke="#5D3A24" strokeWidth="2.2" strokeLinecap="round" />
+          {/* Gentle tiny smile */}
+          <path d="M28.8 41.8 Q32 43.8 35.2 41.8" fill="none" stroke="#5D3A24" strokeWidth="1.9" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'dump_wow':
+      return (
+        <g>
+          <DumplingBase />
+          <DumplingBlush />
+          {/* Raised brows */}
+          <path d="M20.8 29.8 Q23.8 27.4 26.8 29.4" fill="none" stroke="#5D3A24" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M37.2 29.4 Q40.2 27.4 43.2 29.8" fill="none" stroke="#5D3A24" strokeWidth="1.8" strokeLinecap="round" />
+          {/* Shiny wide eyes */}
+          <circle cx="24" cy="35.6" r="2.9" fill="#5D3A24" />
+          <circle cx="23.1" cy="34.6" r="1.1" fill="#FFFFFF" />
+          <circle cx="40" cy="35.6" r="2.9" fill="#5D3A24" />
+          <circle cx="39.1" cy="34.6" r="1.1" fill="#FFFFFF" />
+          {/* Surprised O mouth */}
+          <ellipse cx="32" cy="42.8" rx="3.2" ry="4.1" fill="#7A3E36" stroke="#5D3A24" strokeWidth="1.6" />
+          <ellipse cx="32" cy="44.8" rx="1.9" ry="1.3" fill="#F28593" />
+        </g>
+      );
+
+    case 'dump_cool':
+      return (
+        <g>
+          <DumplingBase />
+          <DumplingBlush />
+          {/* Dark brown chunky sunglasses */}
+          <path
+            d="M15.2 31.2 H48.8 V34.6 C48.8 39.2 45.2 41 41.2 41 C37.2 41 34.6 38.6 33.6 35.2 H30.4 C29.4 38.6 26.8 41 22.8 41 C18.8 41 15.2 39.2 15.2 34.6 Z"
+            fill="#4B3426"
+          />
+          <line x1="19.8" y1="33" x2="23.6" y2="38.2" stroke="#FFFFFF" strokeWidth="1.7" strokeLinecap="round" opacity="0.38" />
+          <line x1="36.2" y1="33" x2="40" y2="38.2" stroke="#FFFFFF" strokeWidth="1.7" strokeLinecap="round" opacity="0.38" />
+          {/* Cool smirk */}
+          <path d="M27.6 44.2 Q32.6 46.2 36.8 43.2" fill="none" stroke="#5D3A24" strokeWidth="2.0" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'dump_angry':
+      return (
+        <g>
+          <DumplingBase />
+          <DumplingBlush strong />
+          {/* Slanted angry brows */}
+          <path d="M19.8 31.6 L27.2 34.2" fill="none" stroke="#5D3A24" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M44.2 31.6 L36.8 34.2" fill="none" stroke="#5D3A24" strokeWidth="2.2" strokeLinecap="round" />
+          {/* Intense dot eyes */}
+          <circle cx="24" cy="36.8" r="2.6" fill="#5D3A24" />
+          <circle cx="23.3" cy="36" r="0.85" fill="#FFFFFF" />
+          <circle cx="40" cy="36.8" r="2.6" fill="#5D3A24" />
+          <circle cx="39.3" cy="36" r="0.85" fill="#FFFFFF" />
+          {/* Grumpy puffed frown */}
+          <path d="M28.6 44.6 Q32 41.2 35.4 44.6" fill="none" stroke="#5D3A24" strokeWidth="2.0" strokeLinecap="round" />
+          <path d="M27.8 42.6 Q28.8 44 27.6 45.2" fill="none" stroke="#5D3A24" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M36.2 42.6 Q35.2 44 36.4 45.2" fill="none" stroke="#5D3A24" strokeWidth="1.4" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'dump_party':
+      return (
+        <g>
+          {/* Floating confetti */}
+          <circle cx="11.5" cy="24" r="1.7" fill="#F472B6" />
+          <circle cx="52.5" cy="24.5" r="1.6" fill="#38BDF8" />
+          <rect x="8.5" y="34" width="3.8" height="2" rx="0.8" transform="rotate(-24 10.4 35)" fill="#34D399" />
+          <rect x="51.5" y="32" width="3.8" height="2" rx="0.8" transform="rotate(26 53.4 33)" fill="#FBBF24" />
+          <circle cx="17.5" cy="17.5" r="1.5" fill="#FBBF24" />
+          <DumplingBase />
+          {/* Striped party hat */}
+          <g transform="translate(36.5, 11) rotate(22)">
+            <path d="M0 14 L5.5 0 L11 14 Z" fill="#FDE047" stroke="#5D3A24" strokeWidth="1.4" strokeLinejoin="round" />
+            <path d="M2 9.5 H9" stroke="#FB7185" strokeWidth="2.2" />
+            <path d="M3.5 5.5 H7.5" stroke="#2DD4BF" strokeWidth="2.0" />
+            <circle cx="5.5" cy="-0.6" r="2.2" fill="#F59E0B" stroke="#5D3A24" strokeWidth="1.2" />
+          </g>
+          <DumplingBlush />
+          <path d="M20.5 36.2 Q23.8 31.4 27.2 36.2" fill="none" stroke="#5D3A24" strokeWidth="2.3" strokeLinecap="round" />
+          <path d="M36.8 36.2 Q40.2 31.4 43.5 36.2" fill="none" stroke="#5D3A24" strokeWidth="2.3" strokeLinecap="round" />
+          <DumplingHappyMouth />
+        </g>
+      );
+
+    case 'dump_think':
+      return (
+        <g>
+          <DumplingBase />
+          <DumplingBlush />
+          {/* Raised left brow & flat right brow */}
+          <path d="M20 30.8 Q23 28.4 26.2 30.6" fill="none" stroke="#5D3A24" strokeWidth="1.9" strokeLinecap="round" />
+          <path d="M37.4 31.2 Q40.2 30.2 43.2 31.2" fill="none" stroke="#5D3A24" strokeWidth="1.9" strokeLinecap="round" />
+          {/* Eyes looking slightly right/up */}
+          <circle cx="24.4" cy="35.8" r="2.7" fill="#5D3A24" />
+          <circle cx="23.6" cy="34.9" r="0.95" fill="#FFFFFF" />
+          <circle cx="40.4" cy="35.2" r="2.9" fill="#5D3A24" />
+          <circle cx="39.5" cy="34.2" r="1.05" fill="#FFFFFF" />
+          {/* Slight skeptical mouth */}
+          <path d="M28.6 42.6 Q32 41.4 35.4 42.4" fill="none" stroke="#5D3A24" strokeWidth="1.9" strokeLinecap="round" />
+          {/* Cute little dumpling hand thinking at chin */}
+          <path
+            d="M25 46.8 C25 44.8 27.2 44.2 28.6 45.2 C29.8 44 31.4 44.6 31.2 46.4 C30.8 49.4 28.4 51.6 25.4 51.4 C23.2 51.2 22.8 49.2 24 47.8 Z"
+            fill="#FFF9EE"
+            stroke="#5D3A24"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        </g>
+      );
+
+    case 'dump_star':
+      return (
+        <g>
+          <DumplingBase />
+          <DumplingBlush />
+          {/* Sparkling golden 4-point star eyes */}
+          <path
+            d="M23.5 29.5 L25.1 33.8 L29.4 35.4 L25.1 37 L23.5 41.3 L21.9 37 L17.6 35.4 L21.9 33.8 Z"
+            fill="#FCD34D"
+            stroke="#5D3A24"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M40.5 29.5 L42.1 33.8 L46.4 35.4 L42.1 37 L40.5 41.3 L38.9 37 L34.6 35.4 L38.9 33.8 Z"
+            fill="#FCD34D"
+            stroke="#5D3A24"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+          {/* Tiny extra sparkles */}
+          <circle cx="17.8" cy="28.6" r="1.1" fill="#FDE047" />
+          <circle cx="46.4" cy="28.4" r="1.2" fill="#FDE047" />
+          <DumplingHappyMouth />
         </g>
       );
   }

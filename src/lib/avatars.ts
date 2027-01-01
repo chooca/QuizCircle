@@ -1,4 +1,4 @@
-export type AvatarCategory = 'animals' | 'monsters' | 'smileys';
+export type AvatarCategory = 'animals' | 'monsters' | 'smileys' | 'dumplings';
 
 export type AvatarCharacterId =
   | 'cat'
@@ -24,7 +24,19 @@ export type AvatarCharacterId =
   | 'sleepy'
   | 'blush'
   | 'cool'
-  | 'party_face';
+  | 'party_face'
+  | 'dump_happy'
+  | 'dump_wink'
+  | 'dump_love'
+  | 'dump_laugh'
+  | 'dump_shy'
+  | 'dump_peace'
+  | 'dump_wow'
+  | 'dump_cool'
+  | 'dump_angry'
+  | 'dump_party'
+  | 'dump_think'
+  | 'dump_star';
 
 export type AvatarBgId =
   | 'teal'
@@ -101,6 +113,19 @@ export const AVATAR_CHARACTERS: AvatarCharacterMeta[] = [
   { id: 'blush', label: 'Schüchtern', category: 'smileys' },
   { id: 'cool', label: 'Coolie', category: 'smileys' },
   { id: 'party_face', label: 'Jubel', category: 'smileys' },
+  // Dumplings
+  { id: 'dump_happy', label: 'Fröhlich', category: 'dumplings' },
+  { id: 'dump_wink', label: 'Zwinki', category: 'dumplings' },
+  { id: 'dump_love', label: 'Verliebt', category: 'dumplings' },
+  { id: 'dump_laugh', label: 'Lachflash', category: 'dumplings' },
+  { id: 'dump_shy', label: 'Treuherz', category: 'dumplings' },
+  { id: 'dump_peace', label: 'Zufrieden', category: 'dumplings' },
+  { id: 'dump_wow', label: 'Erstaunt', category: 'dumplings' },
+  { id: 'dump_cool', label: 'Cool', category: 'dumplings' },
+  { id: 'dump_angry', label: 'Grummelig', category: 'dumplings' },
+  { id: 'dump_party', label: 'Party', category: 'dumplings' },
+  { id: 'dump_think', label: 'Grübel', category: 'dumplings' },
+  { id: 'dump_star', label: 'Funkel', category: 'dumplings' },
 ];
 
 export const AVATAR_BACKGROUNDS: AvatarBgMeta[] = [
