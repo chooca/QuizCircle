@@ -24,12 +24,14 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { ChampionCrown } from '../components/ChampionCrown';
 import { useAvatars } from '../lib/avatarStore';
 import { ActivityFeedCard } from '../components/ActivityFeedCard';
+import { AppNewsCard } from '../components/AppNewsCard';
 import { PollListCard } from '../components/PollCard';
 import { OpenChallengesCard } from '../components/OpenChallengesCard';
 import { CreateOpenChallengeModal } from '../components/CreateOpenChallengeModal';
 import type {
   ActivityFeedItem,
   ActivityFeedMeta,
+  AppNewsItem,
   DailyChallengeStatus,
   DifficultyKey,
   Duel,
@@ -65,6 +67,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [dailyStatus, setDailyStatus] = useState<DailyChallengeStatus | null>(null);
   const [feedItems, setFeedItems] = useState<ActivityFeedItem[]>([]);
   const [feedMeta, setFeedMeta] = useState<ActivityFeedMeta | null>(null);
+  const [newsItems, setNewsItems] = useState<AppNewsItem[]>([]);
   const [polls, setPolls] = useState<PollItem[]>([]);
   const [busyPollId, setBusyPollId] = useState<string | null>(null);
   const [openChallenges, setOpenChallenges] = useState<OpenChallengeItem[]>([]);
@@ -79,13 +82,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
     let active = true;
     const load = async () => {
       try {
-        const [duelList, board, topicList, daily, feed, meta, activePolls, openList] = await Promise.all([
+        const [duelList, board, topicList, daily, feed, meta, appNews, activePolls, openList] = await Promise.all([
           api.listUserDuels(player.id),
           api.getLeaderboard('daily'),
           api.getTopics().catch(() => null),
           api.getDailyChallengeStatus(player.id).catch(() => null),
           api.getActivityFeed(player.id, 10).catch(() => []),
           api.getActivityFeedMeta(player.id).catch(() => null),
+          api.getAppNews(15).catch(() => [] as AppNewsItem[]),
           api.getActivePolls(player.id).catch(() => [] as PollItem[]),
           api.listOpenChallenges(player.id).catch(() => [] as OpenChallengeItem[]),
         ]);
@@ -96,6 +100,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         if (daily) setDailyStatus(daily);
         setFeedItems(feed);
         if (meta) setFeedMeta(meta);
+        setNewsItems(appNews);
         setPolls(activePolls);
         setOpenChallenges(openList);
         const turns = duelList.filter((d) => {
@@ -254,6 +259,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
           Bereit für eine schnelle Solo-Runde oder ein neues Duell?
         </p>
       </div>
+
+      {/* QuizCircle News */}
+      <AppNewsCard
+        playerId={player.id}
+        items={newsItems}
+        loading={loading}
+      />
 
       {/* Highlights-Pinnwand */}
       <ActivityFeedCard

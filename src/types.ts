@@ -591,6 +591,18 @@ export interface ActivityFeedMeta {
   my_is_public: boolean;
 }
 
+export type AppNewsSource = 'manual' | 'feature' | 'new_topic' | 'topic_expanded';
+
+export interface AppNewsItem {
+  id: string;
+  item_key: string;
+  source: AppNewsSource;
+  title: string;
+  body: string | null;
+  created_at: string;
+  is_auto: boolean;
+}
+
 export interface PollItem {
   id: string;
   question: string;

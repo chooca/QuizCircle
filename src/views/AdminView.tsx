@@ -27,10 +27,12 @@ import {
   BarChart3,
   Activity,
   Vote,
+  Newspaper,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { AdminStatsPanel } from '../components/AdminStatsPanel';
 import { AdminPollsPanel } from '../components/AdminPollsPanel';
+import { AdminNewsPanel } from '../components/AdminNewsPanel';
 import {
   downloadOptInUsersCsv,
   downloadQuestionsCsvBackup,
@@ -47,6 +49,7 @@ import type {
   AdminStats,
   AdminUser,
   AnswerOption,
+  AppNewsItem,
   DifficultyKey,
   FeedbackCategory,
   FeedbackItem,
@@ -57,7 +60,7 @@ import type {
   SeasonInfo,
 } from '../types';
 
-type AdminTab = 'questions' | 'import' | 'settings' | 'users' | 'feedback' | 'polls' | 'stats';
+type AdminTab = 'questions' | 'import' | 'settings' | 'users' | 'feedback' | 'news' | 'polls' | 'stats';
 
 const ALL_ACTIVITY_FEED_KINDS: {
   key: ActivityFeedKind;
@@ -93,16 +96,6 @@ const ALL_ACTIVITY_FEED_KINDS: {
     key: 'milestone',
     label: 'Meilensteine & Serien',
     description: 'Serien ab 5 bzw. 10 richtigen Antworten in Folge und geheime Erfolge.',
-  },
-  {
-    key: 'new_topic',
-    label: 'Neue Themen',
-    description: 'Hinweis auf neu hinzugefügte Kategorien der letzten 14 Tage.',
-  },
-  {
-    key: 'topic_expanded',
-    label: 'Aufgestockte Kategorien',
-    description: 'Hinweis, wenn eine bestehende Kategorie mit neuen Fragen erweitert wurde.',
   },
 ];
 
@@ -265,6 +258,51 @@ export const AdminView: React.FC = () => {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Umfrage konnte nicht gelöscht werden.');
     }
+  };
+
+  // QuizCircle News
+  const [newsItems, setNewsItems] = useState<AppNewsItem[]>([]);
+  const [newsLoaded, setNewsLoaded] = useState(false);
+  const [newsLoading, setNewsLoading] = useState(false);
+
+  const loadNews = useCallback(async (pw: string) => {
+    setNewsLoading(true);
+    setError(null);
+    try {
+      const list = await api.adminListAppNews(pw);
+      setNewsItems(list);
+      setNewsLoaded(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'QuizCircle News konnten nicht geladen werden.');
+    } finally {
+      setNewsLoading(false);
+    }
+  }, []);
+
+  const handleCreateNews = async (payload: {
+    title: string;
+    body: string | null;
+    source: 'manual' | 'feature';
+  }) => {
+    setError(null);
+    setNotice(null);
+    const created = await api.adminCreateAppNews(
+      adminPassword,
+      payload.title,
+      payload.body,
+      payload.source
+    );
+    setNewsItems((prev) => [created, ...prev]);
+    setNewsLoaded(true);
+    setNotice('QuizCircle News veröffentlicht.');
+  };
+
+  const handleDeleteNews = async (itemKey: string) => {
+    setError(null);
+    setNotice(null);
+    await api.adminDeleteAppNews(adminPassword, itemKey);
+    setNewsItems((prev) => prev.filter((item) => item.item_key !== itemKey));
+    setNotice('News-Eintrag entfernt.');
   };
 
   const loadQuestions = useCallback(async (pw: string): Promise<AdminQuestion[]> => {
@@ -962,6 +1000,7 @@ export const AdminView: React.FC = () => {
             label: `Wünsche (${feedbackItems.filter((f) => f.status === 'open').length})`,
             icon: MessageSquarePlus,
           },
+          { id: 'news', label: 'News', icon: Newspaper },
           { id: 'polls', label: 'Umfragen', icon: Vote },
           { id: 'stats', label: 'Statistik', icon: BarChart3 },
         ].map(({ id, label, icon: Icon }) => (
@@ -973,6 +1012,9 @@ export const AdminView: React.FC = () => {
               setTab(nextTab);
               setError(null);
               setNotice(null);
+              if (nextTab === 'news' && !newsLoaded && adminPassword) {
+                void loadNews(adminPassword);
+              }
               if (nextTab === 'polls' && !pollsLoaded && adminPassword) {
                 void loadPolls(adminPassword);
               }
@@ -1498,12 +1540,14 @@ export const AdminView: React.FC = () => {
                 </h2>
               </div>
               <span className="rounded-full border border-borderline bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
-                {feedKinds.length} / {ALL_ACTIVITY_FEED_KINDS.length} aktiv
+                {feedKinds.filter((k) => ALL_ACTIVITY_FEED_KINDS.some((o) => o.key === k)).length} / {ALL_ACTIVITY_FEED_KINDS.length} aktiv
               </span>
             </div>
             <p className="text-xs leading-relaxed text-ink-muted">
               Lege fest, welche Highlight-Arten auf der Startseite angezeigt werden. Spieler
               können ihre eigenen Highlights zusätzlich im Profil unter „Highlights teilen“ steuern.
+              Neue Themen &amp; Themenaufstockungen erscheinen jetzt im Bereich{' '}
+              <strong>QuizCircle News</strong> (Tab <em>News</em>).
             </p>
             <div className="space-y-2">
               {ALL_ACTIVITY_FEED_KINDS.map((opt) => {
@@ -2240,6 +2284,16 @@ export const AdminView: React.FC = () => {
           </div>
         );
       })()}
+
+      {tab === 'news' && (
+        <AdminNewsPanel
+          items={newsItems}
+          loading={newsLoading}
+          onRefresh={() => loadNews(adminPassword)}
+          onCreate={handleCreateNews}
+          onDelete={handleDeleteNews}
+        />
+      )}
 
       {tab === 'polls' && (
         <AdminPollsPanel

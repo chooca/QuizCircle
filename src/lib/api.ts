@@ -4,6 +4,8 @@ import type {
   ActivityFeedItem,
   ActivityFeedKind,
   ActivityFeedMeta,
+  AppNewsItem,
+  AppNewsSource,
   AdminQuestion,
   AdminSettings,
   AdminStats,
@@ -1358,6 +1360,48 @@ export const api = {
     });
     if (error) handleError(error, 'Aktivitätsfeed-Einstellungen konnten nicht gespeichert werden.');
     return (data ?? []) as ActivityFeedKind[];
+  },
+
+  // --- 📰 QuizCircle News ---
+  async getAppNews(limit = 15): Promise<AppNewsItem[]> {
+    const { data, error } = await getSupabaseClient().rpc('get_app_news', {
+      p_limit: limit,
+    });
+    if (error) handleError(error, 'QuizCircle News konnten nicht geladen werden.');
+    return (data ?? []) as AppNewsItem[];
+  },
+
+  async adminListAppNews(password: string): Promise<AppNewsItem[]> {
+    const { data, error } = await getSupabaseClient().rpc('admin_list_app_news', {
+      p_admin_password: password,
+    });
+    if (error) handleError(error, 'QuizCircle News konnten nicht geladen werden.');
+    return (data ?? []) as AppNewsItem[];
+  },
+
+  async adminCreateAppNews(
+    password: string,
+    title: string,
+    body: string | null,
+    source: Extract<AppNewsSource, 'manual' | 'feature'> = 'manual'
+  ): Promise<AppNewsItem> {
+    const { data, error } = await getSupabaseClient().rpc('admin_create_app_news', {
+      p_admin_password: password,
+      p_title: title,
+      p_body: body,
+      p_source: source,
+    });
+    if (error) handleError(error, 'News-Eintrag konnte nicht angelegt werden.');
+    return data as AppNewsItem;
+  },
+
+  async adminDeleteAppNews(password: string, itemKey: string): Promise<boolean> {
+    const { data, error } = await getSupabaseClient().rpc('admin_delete_app_news', {
+      p_admin_password: password,
+      p_item_key: itemKey,
+    });
+    if (error) handleError(error, 'News-Eintrag konnte nicht gelöscht werden.');
+    return Boolean(data);
   },
 
   // --- 📊 Umfragen / Voting ---
