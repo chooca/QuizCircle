@@ -8,6 +8,7 @@ import {
   ChevronUp,
   FolderPlus,
 } from 'lucide-react';
+import { renderNewsText } from '../lib/newsFormat';
 import type { AppNewsItem, AppNewsSource } from '../types';
 
 interface AppNewsCardProps {
@@ -212,10 +213,12 @@ export const AppNewsCard: React.FC<AppNewsCardProps> = ({
                     >
                       {meta.label}
                     </span>
-                    <span className="font-bold text-ink">{item.title}</span>
+                    <span className="font-bold text-ink">{renderNewsText(item.title)}</span>
                   </div>
                   {item.body && (
-                    <p className="mt-0.5 break-words text-[11px] text-ink-muted">{item.body}</p>
+                    <p className="mt-0.5 whitespace-pre-line break-words text-[11px] text-ink-muted">
+                      {renderNewsText(item.body)}
+                    </p>
                   )}
                 </div>
                 <span className="mt-0.5 shrink-0 whitespace-nowrap text-[10px] text-ink-subtle">

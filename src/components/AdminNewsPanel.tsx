@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Newspaper,
   Plus,
@@ -11,8 +11,13 @@ import {
   PlusCircle,
   Megaphone,
   RefreshCw,
+  Bold,
+  Italic,
+  Smile,
+  Eye,
 } from 'lucide-react';
 import { formatGermanDate } from '../lib/scoring';
+import { NEWS_EMOJIS, renderNewsText } from '../lib/newsFormat';
 import type { AppNewsItem, AppNewsSource } from '../types';
 
 interface AdminNewsPanelProps {
@@ -75,6 +80,136 @@ function getSourceBadge(source: AppNewsSource) {
   }
 }
 
+interface NewsFormatToolbarProps {
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
+  value: string;
+  onChange: (next: string) => void;
+  showPreview: boolean;
+  onTogglePreview: () => void;
+  emojiOpen: boolean;
+  onToggleEmoji: () => void;
+  onCloseEmoji: () => void;
+}
+
+const NewsFormatToolbar: React.FC<NewsFormatToolbarProps> = ({
+  textareaRef,
+  value,
+  onChange,
+  showPreview,
+  onTogglePreview,
+  emojiOpen,
+  onToggleEmoji,
+  onCloseEmoji,
+}) => {
+  const wrapSelection = (marker: string, placeholder: string) => {
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? value.length;
+    const selected = value.slice(start, end);
+    const inner = selected || placeholder;
+    const insertion = `${marker}${inner}${marker}`;
+    const next = `${value.slice(0, start)}${insertion}${value.slice(end)}`;
+    if (next.length > 600) return;
+    onChange(next);
+    requestAnimationFrame(() => {
+      if (!el) return;
+      el.focus();
+      const selStart = start + marker.length;
+      const selEnd = selStart + inner.length;
+      el.setSelectionRange(selStart, selEnd);
+    });
+  };
+
+  const insertEmoji = (emoji: string) => {
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? value.length;
+    const next = `${value.slice(0, start)}${emoji}${value.slice(end)}`;
+    if (next.length > 600) return;
+    onChange(next);
+    onCloseEmoji();
+    requestAnimationFrame(() => {
+      if (!el) return;
+      el.focus();
+      const pos = start + emoji.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
+
+  return (
+    <div className="relative mb-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-1">
+        <button
+          type="button"
+          onClick={() => wrapSelection('**', 'fett')}
+          title="Fett (**Text**)"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-borderline bg-white text-ink-muted transition-colors hover:border-brand/40 hover:bg-brand-soft/40 hover:text-ink dark:bg-slate-900"
+        >
+          <Bold className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => wrapSelection('*', 'kursiv')}
+          title="Kursiv (*Text*)"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-borderline bg-white text-ink-muted transition-colors hover:border-brand/40 hover:bg-brand-soft/40 hover:text-ink dark:bg-slate-900"
+        >
+          <Italic className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={onToggleEmoji}
+          title="Emoji einfügen"
+          aria-expanded={emojiOpen}
+          className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors ${
+            emojiOpen
+              ? 'border-brand/50 bg-brand-soft/60 text-brand-dark'
+              : 'border-borderline bg-white text-ink-muted hover:border-brand/40 hover:bg-brand-soft/40 hover:text-ink dark:bg-slate-900'
+          }`}
+        >
+          <Smile className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Emoji</span>
+        </button>
+        <span className="ml-1 hidden text-[10px] text-ink-subtle sm:inline">
+          **fett** · *kursiv*
+        </span>
+      </div>
+
+      <button
+        type="button"
+        onClick={onTogglePreview}
+        aria-pressed={showPreview}
+        className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors ${
+          showPreview
+            ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-950/50 dark:text-indigo-300'
+            : 'border-borderline bg-white text-ink-muted hover:bg-slate-50 hover:text-ink dark:bg-slate-900'
+        }`}
+      >
+        <Eye className="h-3.5 w-3.5" />
+        <span>Vorschau</span>
+      </button>
+
+      {emojiOpen && (
+        <div
+          className="absolute left-0 top-8 z-20 grid w-64 grid-cols-6 gap-1 rounded-xl border border-borderline bg-white p-2 shadow-lg dark:bg-slate-900"
+          role="menu"
+          aria-label="Emojis auswählen"
+        >
+          {NEWS_EMOJIS.map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              onClick={() => insertEmoji(emoji)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-base transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
   items,
   loading,
@@ -89,18 +224,26 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [createEmojiOpen, setCreateEmojiOpen] = useState(false);
+  const [createPreview, setCreatePreview] = useState(false);
+  const createBodyRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editBody, setEditBody] = useState('');
   const [editSource, setEditSource] = useState<'manual' | 'quizcircle' | 'feature'>('manual');
   const [savingEdit, setSavingEdit] = useState(false);
+  const [editEmojiOpen, setEditEmojiOpen] = useState(false);
+  const [editPreview, setEditPreview] = useState(false);
+  const editBodyRef = useRef<HTMLTextAreaElement | null>(null);
 
   const startEdit = (item: AppNewsItem) => {
     setLocalError(null);
     setEditingKey(item.item_key);
     setEditTitle(item.title);
     setEditBody(item.body ?? '');
+    setEditEmojiOpen(false);
+    setEditPreview(false);
     setEditSource(
       item.source === 'feature'
         ? 'feature'
@@ -112,6 +255,8 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
 
   const cancelEdit = () => {
     setEditingKey(null);
+    setEditEmojiOpen(false);
+    setEditPreview(false);
     setLocalError(null);
   };
 
@@ -158,6 +303,8 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
       setTitle('');
       setBody('');
       setSource('manual');
+      setCreateEmojiOpen(false);
+      setCreatePreview(false);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : 'News konnte nicht angelegt werden.');
     } finally {
@@ -239,15 +386,36 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
           <label htmlFor="news-body" className="label-text">
             Beschreibung (optional)
           </label>
-          <textarea
-            id="news-body"
-            rows={2}
-            maxLength={600}
+          <NewsFormatToolbar
+            textareaRef={createBodyRef}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="Kurze Erklärung zu dem Update oder Hinweis…"
-            className="input-field resize-none text-sm"
+            onChange={setBody}
+            showPreview={createPreview}
+            onTogglePreview={() => setCreatePreview((prev) => !prev)}
+            emojiOpen={createEmojiOpen}
+            onToggleEmoji={() => setCreateEmojiOpen((prev) => !prev)}
+            onCloseEmoji={() => setCreateEmojiOpen(false)}
           />
+          {createPreview ? (
+            <div className="min-h-[68px] rounded-xl border border-indigo-200/80 bg-indigo-50/40 px-3 py-2 text-sm text-ink-muted whitespace-pre-line break-words dark:border-indigo-500/30 dark:bg-indigo-950/30">
+              {body.trim() ? (
+                renderNewsText(body)
+              ) : (
+                <span className="italic text-ink-subtle">Noch kein Text zur Vorschau…</span>
+              )}
+            </div>
+          ) : (
+            <textarea
+              ref={createBodyRef}
+              id="news-body"
+              rows={3}
+              maxLength={600}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="Kurze Erklärung zu dem Update oder Hinweis… (**fett**, *kursiv*, Emojis)"
+              className="input-field resize-y text-sm"
+            />
+          )}
           <div className="mt-1 text-right text-[10px] tabular-nums text-ink-subtle">
             {body.length}/600
           </div>
@@ -355,14 +523,42 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
                         )}
                       </div>
 
-                      <textarea
-                        rows={2}
-                        maxLength={600}
-                        value={editBody}
-                        onChange={(e) => setEditBody(e.target.value)}
-                        placeholder="Beschreibung (optional)…"
-                        className="input-field resize-none py-2 text-sm"
-                      />
+                      <div>
+                        <NewsFormatToolbar
+                          textareaRef={editBodyRef}
+                          value={editBody}
+                          onChange={setEditBody}
+                          showPreview={editPreview}
+                          onTogglePreview={() => setEditPreview((prev) => !prev)}
+                          emojiOpen={editEmojiOpen}
+                          onToggleEmoji={() => setEditEmojiOpen((prev) => !prev)}
+                          onCloseEmoji={() => setEditEmojiOpen(false)}
+                        />
+                        {editPreview ? (
+                          <div className="min-h-[60px] rounded-xl border border-indigo-200/80 bg-indigo-50/40 px-3 py-2 text-sm text-ink-muted whitespace-pre-line break-words dark:border-indigo-500/30 dark:bg-indigo-950/30">
+                            {editBody.trim() ? (
+                              renderNewsText(editBody)
+                            ) : (
+                              <span className="italic text-ink-subtle">
+                                Noch kein Text zur Vorschau…
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <textarea
+                            ref={editBodyRef}
+                            rows={3}
+                            maxLength={600}
+                            value={editBody}
+                            onChange={(e) => setEditBody(e.target.value)}
+                            placeholder="Beschreibung (optional)… (**fett**, *kursiv*, Emojis)"
+                            className="input-field resize-y py-2 text-sm"
+                          />
+                        )}
+                        <div className="mt-1 text-right text-[10px] tabular-nums text-ink-subtle">
+                          {editBody.length}/600
+                        </div>
+                      </div>
 
                       <div className="flex items-center justify-end gap-2">
                         <button
@@ -398,9 +594,13 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
                             {formatGermanDate(item.created_at)}
                           </span>
                         </div>
-                        <div className="mt-1 text-sm font-semibold text-ink">{item.title}</div>
+                        <div className="mt-1 text-sm font-semibold text-ink">
+                          {renderNewsText(item.title)}
+                        </div>
                         {item.body && (
-                          <p className="mt-0.5 text-xs text-ink-muted">{item.body}</p>
+                          <p className="mt-0.5 whitespace-pre-line break-words text-xs text-ink-muted">
+                            {renderNewsText(item.body)}
+                          </p>
                         )}
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">
