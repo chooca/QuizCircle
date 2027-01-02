@@ -8,7 +8,7 @@ import { AvatarEditor } from './AvatarEditor';
 import { PlayerAvatar } from './PlayerAvatar';
 import { BotBadge, isBotName } from './BotBadge';
 import { ChampionCrown } from './ChampionCrown';
-import type { ActivityFeedKind, DailyChallengeStats, DuelStats, HeartsSummary, PeriodWinsStats, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, PointsHistoryItem, PointsHistorySummary, StreakInfo, TimeJokerInfo } from '../types';
+import type { ActivityFeedKind, BonusQuestionStats, DailyChallengeStats, DuelStats, HeartsSummary, PeriodWinsStats, PlayerDifficultyStats, PlayerProfile, PlayerProfileInsights, PointsHistoryItem, PointsHistorySummary, StreakInfo, TimeJokerInfo } from '../types';
 
 const PLAYER_ACTIVITY_FEED_KINDS: {
   key: ActivityFeedKind;
@@ -90,6 +90,11 @@ function describePointsItem(item: PointsHistoryItem): {
         title: 'Streak-Bonus',
         detail: 'Mixed-Serie belohnt',
       };
+    case 'bonus_question':
+      return {
+        title: 'Bonus-Frage',
+        detail: 'Tägliche Bonus-Frage gemeistert',
+      };
     case 'solo_single':
       return {
         title: item.topic_name ? `Solo • ${item.topic_name}` : 'Solo-Quiz',
@@ -138,6 +143,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [showRecoveryCode, setShowRecoveryCode] = useState(false);
   const [localHearts, setLocalHearts] = useState<HeartsSummary | null>(heartsSummary ?? null);
   const [streakInfo, setStreakInfo] = useState<StreakInfo | null>(null);
+  const [bonusStats, setBonusStats] = useState<BonusQuestionStats | null>(null);
   const [duelStats, setDuelStats] = useState<DuelStats | null>(null);
   const [difficultyStats, setDifficultyStats] = useState<PlayerDifficultyStats | null>(null);
   const [insights, setInsights] = useState<PlayerProfileInsights | null>(null);
@@ -161,9 +167,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     let active = true;
     const syncProfileData = async () => {
       try {
-        const [fresh, streak, stats, diffStats, profInsights, dcStats, jokerInfo, winsStats, myFeedKinds, historyData] = await Promise.all([
+        const [fresh, streak, bonus, stats, diffStats, profInsights, dcStats, jokerInfo, winsStats, myFeedKinds, historyData] = await Promise.all([
           api.getMyHearts(player.id),
           api.getMyStreak(player.id).catch(() => null),
+          api.getMyBonusQuestionStats(player.id).catch(() => null),
           api.getMyDuelStats(player.id).catch(() => null),
           api.getMyDifficultyStats(player.id).catch(() => null),
           api.getMyProfileInsights(player.id).catch(() => null),
@@ -175,6 +182,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         ]);
         if (!active) return;
         if (streak) setStreakInfo(streak);
+        if (bonus) setBonusStats(bonus);
         if (stats) setDuelStats(stats);
         if (diffStats) setDifficultyStats(diffStats);
         if (profInsights) setInsights(profInsights);
@@ -1040,6 +1048,39 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
         </div>
 
+        {/* ⭐ Bonus-Frage */}
+        <div className="mt-3 rounded-xl border border-amber-300/70 bg-amber-50/50 p-4 dark:border-amber-500/35 dark:bg-amber-950/30">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+              <span>Bonus-Frage</span>
+            </div>
+            <span className="text-[11px] font-semibold text-amber-800/80 dark:text-amber-200/80">
+              {bonusStats?.played_today ? 'Heute gespielt' : 'Heute verfügbar'}
+            </span>
+          </div>
+          <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg border border-amber-200/80 bg-white/90 px-2 py-2 dark:border-amber-500/30 dark:bg-slate-900/60">
+              <div className="text-lg font-extrabold tabular-nums text-ink">
+                {bonusStats?.total ?? 0}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">Gesamt</div>
+            </div>
+            <div className="rounded-lg border border-amber-200/80 bg-white/90 px-2 py-2 dark:border-amber-500/30 dark:bg-slate-900/60">
+              <div className="text-lg font-extrabold tabular-nums text-correct">
+                {bonusStats?.correct ?? 0}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">Richtig</div>
+            </div>
+            <div className="rounded-lg border border-amber-200/80 bg-white/90 px-2 py-2 dark:border-amber-500/30 dark:bg-slate-900/60">
+              <div className="text-lg font-extrabold tabular-nums text-wrong">
+                {bonusStats?.wrong ?? 0}
+              </div>
+              <div className="text-[10px] font-medium text-ink-subtle">Falsch</div>
+            </div>
+          </div>
+        </div>
+
         {/* ⚔️ Duell-Bilanz */}
         <div className="mt-3 rounded-xl border border-brand/25 bg-brand-soft/40 p-4 dark:border-brand/35 dark:bg-slate-800/50">
           <div className="flex items-center justify-between gap-2">
@@ -1372,9 +1413,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                               ? Trophy
                               : item.kind === 'streak_bonus'
                               ? Flame
+                              : item.kind === 'bonus_question'
+                              ? Sparkles
                               : Zap;
                           const iconTint =
-                            item.kind === 'duel_bonus' || item.kind === 'daily_bonus'
+                            item.kind === 'duel_bonus' || item.kind === 'daily_bonus' || item.kind === 'bonus_question'
                               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
                               : item.kind === 'streak_bonus'
                               ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300'

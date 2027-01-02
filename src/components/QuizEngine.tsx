@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Ban,
   Sparkles,
+  Star,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { DIFFICULTY_META } from '../lib/scoring';
@@ -42,6 +43,8 @@ interface QuizEngineProps {
   /** If true, enables cross-round Solo Mixed streak tracking (+25% bonus every 5 correct in a row). */
   isStreakEligible?: boolean;
   initialStreak?: StreakInfo | null;
+  /** Question ID designated as today's daily Bonus-Frage (Solo only, +60 flat extra points). */
+  bonusQuestionId?: string | null;
   onComplete: (answers: RecordedAnswer[], results?: AnswerSubmissionResult[]) => Promise<void> | void;
   onCancel?: () => void;
 }
@@ -60,6 +63,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   recordServerTimeOnTap = false,
   isStreakEligible = false,
   initialStreak = null,
+  bonusQuestionId = null,
   onComplete,
   onCancel,
 }) => {
@@ -78,6 +82,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   const [liveStreakCurrent, setLiveStreakCurrent] = useState<number>(
     initialStreak?.current_streak ?? 0
   );
+  const [activeBonusQuestionId, setActiveBonusQuestionId] = useState<string | null>(bonusQuestionId);
   const [jokerInfo, setJokerInfo] = useState<TimeJokerInfo | null>(null);
   const [regularJokerUsedInQuiz, setRegularJokerUsedInQuiz] = useState(false);
   const [timeJokerUsedForQuestion, setTimeJokerUsedForQuestion] = useState(false);
@@ -90,6 +95,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   const lockedRef = useRef<boolean>(false);
   const issuedPromiseRef = useRef<Promise<void> | null>(null);
   const skipNextIssueRef = useRef<boolean>(false);
+  const claimedBonusRef = useRef<string | null>(null);
   const baseTotalTimeMs = APP_CONFIG.questionTimeLimitSec * 1000;
   const totalTimeMsRef = useRef<number>(baseTotalTimeMs);
 
@@ -97,7 +103,14 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     setLocalQuestions(questions);
   }, [questions]);
 
+  useEffect(() => {
+    setActiveBonusQuestionId(bonusQuestionId);
+  }, [bonusQuestionId]);
+
   const currentQuestion = localQuestions[index];
+  const isCurrentBonus = Boolean(
+    !duelId && submitPerQuestion && activeBonusQuestionId && currentQuestion?.id === activeBonusQuestionId
+  );
   const totalTimeMs = totalTimeMsRef.current;
   const elapsedMsNow = Math.max(0, totalTimeMs - timeLeftMs);
   const secondsLeft = Math.ceil(timeLeftMs / 1000);
@@ -140,9 +153,18 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       skipNextIssueRef.current = false;
       issuedPromiseRef.current = null;
     } else if (currentQuestion?.id) {
-      issuedPromiseRef.current = api
+      const issuePromise = api
         .markQuestionIssued(userId, currentQuestion.id, duelId, mode)
         .catch(() => {});
+      if (isCurrentBonus && claimedBonusRef.current !== currentQuestion.id) {
+        claimedBonusRef.current = currentQuestion.id;
+        const claimPromise = api
+          .claimDailyBonusQuestion(userId, currentQuestion.id)
+          .catch(() => {});
+        issuedPromiseRef.current = Promise.all([issuePromise, claimPromise]).then(() => {});
+      } else {
+        issuedPromiseRef.current = issuePromise;
+      }
     } else {
       issuedPromiseRef.current = null;
     }
@@ -235,6 +257,9 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         prev.map((q, i) => (i === index ? res.question : q))
       );
       setJokerInfo((prev) => (prev ? { ...prev, swap_jokers: res.swap_jokers_left } : prev));
+      if (res.bonus_forfeited) {
+        setActiveBonusQuestionId(null);
+      }
       setSwapJokerUsedForQuestion(true);
       setRegularJokerUsedInQuiz(true);
     } catch (err) {
@@ -578,7 +603,24 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       )}
 
       {/* Countdown Bar + Question + Answers */}
-      <div className="card p-3 sm:p-5">
+      <div
+        className={`card p-3 sm:p-5 transition-colors ${
+          isCurrentBonus
+            ? 'border-amber-400/80 ring-1 ring-amber-300/60 dark:border-amber-400/60 dark:ring-amber-500/35'
+            : ''
+        }`}
+      >
+        {isCurrentBonus && (
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/80 bg-gradient-to-r from-amber-50 via-yellow-50/80 to-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-900 dark:border-amber-500/45 dark:from-amber-950/60 dark:via-amber-900/40 dark:to-amber-950/60 dark:text-amber-200">
+            <span className="inline-flex items-center gap-1.5">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+              <span>Bonus-Frage des Tages</span>
+            </span>
+            <span className="rounded-full bg-amber-200/70 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 dark:bg-amber-500/25 dark:text-amber-200">
+              +60 Extra-Punkte
+            </span>
+          </div>
+        )}
         <div className="mb-2.5 sm:mb-3.5 flex items-center gap-2.5">
           <div
             className={`flex items-center gap-1 text-xs font-bold tabular-nums ${
@@ -678,6 +720,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                       ? 'Ausschlussjoker bereits aktiv — erst tauschen, dann ausschließen.'
                       : regularJokerUsedInQuiz
                       ? 'Pro Quiz ist regulär nur 1 Joker einsetzbar.'
+                      : isCurrentBonus
+                      ? `Tauschjoker: Achtung – beim Tauschen verfallen die +60 Bonus-Punkte! (${swapJokersLeft} verfügbar)`
                       : `Tauschjoker: Neue Frage aus Standardthemen bei gleicher Schwierigkeit (${swapJokersLeft} verfügbar)`
                   }
                 >
@@ -882,6 +926,15 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                 <Flame className="h-4 w-4 shrink-0 text-amber-500" />
                 <span>
                   Streak geschafft ({currentResult.streak_current} in Folge)! +{currentResult.streak_bonus} Extrapunkte (+25 % auf die 5er-Serie)
+                </span>
+              </div>
+            )}
+
+            {currentResult.is_bonus_question && (currentResult.bonus_question_points ?? 0) > 0 && (
+              <div className="flex items-center gap-2 rounded-xl border border-amber-400/80 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 px-3 py-2 text-xs font-bold text-amber-900 dark:border-amber-500/50 dark:from-amber-950/65 dark:via-amber-900/50 dark:to-amber-950/65 dark:text-amber-200 animate-pb-pop">
+                <Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-500" />
+                <span>
+                  Bonus-Frage gemeistert: +{currentResult.bonus_question_points} Pkt.!
                 </span>
               </div>
             )}

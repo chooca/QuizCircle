@@ -194,6 +194,17 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                     <strong>+25 % Extrapunkte</strong> auf die 5er-Serie!
                   </span>
                 </div>
+                <div className="mt-2 flex items-start gap-2 rounded-lg border border-amber-400/70 bg-amber-50/80 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/45 dark:bg-amber-950/50 dark:text-amber-200">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                  <span>
+                    <strong>Tägliche Bonus-Frage:</strong> Im <strong>ersten Solo des Tages</strong>{' '}
+                    wird genau 1 zufällige Frage (Zufallsthema &amp; -schwierigkeit) zur{' '}
+                    <strong>Bonus-Frage</strong> und bringt bei richtiger Antwort{' '}
+                    <strong>+60 Extra-Punkte</strong>. Sie ist gold-bernsteinfarben umrahmt und
+                    wird direkt beim Anzeigen gezählt. Achtung: Mit dem{' '}
+                    <strong>Tauschjoker</strong> verfallen die +60 Extra-Punkte!
+                  </span>
+                </div>
               </div>
             )}
           </section>
@@ -453,7 +464,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                   <BarChart3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
                   <span>
                     Im <strong>Profil</strong> unter <strong>„DEINE STATISTIK“</strong>{' '}
-                    (aufklappbar): Mixed-Streak, Duell-Bilanz, Schwierigkeiten, Antwortzeiten,
+                    (aufklappbar): Mixed-Streak, Bonus-Frage, Duell-Bilanz, Schwierigkeiten, Antwortzeiten,
                     Stärken &amp; Schwächen sowie deine Tägliche Challenge.
                   </span>
                 </li>

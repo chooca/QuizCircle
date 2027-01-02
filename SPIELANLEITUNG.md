@@ -40,6 +40,13 @@ Willkommen bei **QuizCircle**! Spiele alleine, meistere die **Tägliche Quiz-Cha
 - **5 richtige Antworten in Folge** (auch rundenübergreifend) ergeben einen **Streak** und bringen **+25 % Extrapunkte** auf die 5er-Serie!
 - In Duellen wird der Streak-Bonus separat für die Highscore-Wertung gutgeschrieben (der Duell-Endstand bleibt damit fair).
 
+### ⭐ Tägliche Bonus-Frage (1× / Tag im ersten Solo)
+
+- Im **ersten Solo des Tages** wird genau **eine zufällige Frage** (Zufallsthema und -schwierigkeit) zur **Bonus-Frage** – erkennbar am gold-bernsteinfarbenen Rahmen und Badge.
+- Bei richtiger Antwort gibt es **+60 Extra-Punkte** (unabhängig vom Schwierigkeitsgrad).
+- **Tauschjoker:** Die Bonus-Markierung bleibt an der ursprünglichen Frage – wird sie getauscht, verfallen die +60 Extra-Punkte.
+- **Fairness-Schutz:** Die Bonus-Frage gilt direkt beim Anzeigen als ausgespielt (ein Abbruch bringt keine zweite Chance am selben Tag).
+
 ### ⚔️ Duell (1:1)
 
 Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die Schwierigkeit und deinen Gegner (🟢 **grüner Punkt** = gerade online, ⚪ **grauer Punkt** = offline):
@@ -109,6 +116,7 @@ Deinen aktuellen Vorrat findest du jederzeit im **Spielerprofil** unter **„Dei
 - **📊 DEINE STATISTIK (im Profil aufklappbar):**
   - **Siege:** Anzahl deiner Periodensiege nach **Tag / Woche / Monat / Jahr** (inkl. Gesamtzahl)
   - **Mixed-Streak (Solo & Duell):** Aktuell, Bestwert, 5er-Streaks
+  - **Bonus-Frage:** Gesamtanzahl, davon richtig & davon falsch
   - **Duell-Bilanz:** Gespielt, Gewonnen, Unentschieden, Verloren & Siegquote
   - **Fragen nach Schwierigkeit:** Leicht / Mittel / Schwer inkl. Trefferquote
   - **Antworten:** Schnellste richtige Antwort & Durchschnittszeit

@@ -12,6 +12,7 @@ import {
   Info,
   FileDown,
   Sparkles,
+  Star,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
@@ -64,6 +65,7 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
   const [topics, setTopics] = useState<Topic[]>([]);
   const [streakInfo, setStreakInfo] = useState<StreakInfo | null>(null);
   const [personalBest, setPersonalBest] = useState<PersonalBestResult | null>(null);
+  const [bonusQuestionId, setBonusQuestionId] = useState<string | null>(null);
   const [roundSeed, setRoundSeed] = useState(0);
   const [loadingTopics, setLoadingTopics] = useState(true);
   const [phase, setPhase] = useState<SoloPhase>('pick');
@@ -100,6 +102,24 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
     void load();
   }, [player.id]);
 
+  const injectDailyBonus = async (baseQuestions: QuizQuestion[]) => {
+    try {
+      const candidate = await api.getDailyBonusCandidate(
+        player.id,
+        baseQuestions.map((q) => q.id)
+      );
+      if (candidate.available && candidate.question && baseQuestions.length > 0) {
+        const nextQuestions = [...baseQuestions];
+        const bonusIdx = Math.floor(Math.random() * nextQuestions.length);
+        nextQuestions[bonusIdx] = candidate.question;
+        return { nextQuestions, bonusId: candidate.question.id };
+      }
+    } catch {
+      // Bonus question is optional; do not block the Solo round
+    }
+    return { nextQuestions: baseQuestions, bonusId: null };
+  };
+
   const startRound = async (topicId: string | null, topicName: string) => {
     setError(null);
     setLoadingRound(true);
@@ -125,11 +145,13 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
         );
         return;
       }
+      const { nextQuestions, bonusId } = await injectDailyBonus(pool.questions);
       setSelectedTopicId(topicId);
       setSelectedTopicIds(null);
       setSelectedTopicLabel(topicName);
       setMode(topicId === null ? 'mixed' : 'single');
-      setQuestions(pool.questions);
+      setQuestions(nextQuestions);
+      setBonusQuestionId(bonusId);
       setPoolReset(pool.pool_reset);
       setPhase('playing');
     } catch (err) {
@@ -156,11 +178,13 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
         );
         return;
       }
+      const { nextQuestions, bonusId } = await injectDailyBonus(pool.questions);
       setSelectedTopicId(null);
       setSelectedTopicIds(topicIds);
       setSelectedTopicLabel(label);
       setMode('mixed_8');
-      setQuestions(pool.questions);
+      setQuestions(nextQuestions);
+      setBonusQuestionId(bonusId);
       setPoolReset(pool.pool_reset);
       setPhase('playing');
     } catch (err) {
@@ -177,10 +201,14 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
     const safeResults = results ?? [];
     const totalPts = safeResults.reduce((s, r) => s + r.points_earned, 0);
     const streakPts = safeResults.reduce((s, r) => s + (r.streak_bonus ?? 0), 0);
-    setPersonalBest(evaluatePersonalBest(player.id, `solo_${mode}`, totalPts + streakPts));
+    const bonusPts = safeResults.reduce((s, r) => s + (r.bonus_question_points ?? 0), 0);
+    setPersonalBest(
+      evaluatePersonalBest(player.id, `solo_${mode}`, totalPts + streakPts + bonusPts)
+    );
     setRoundSeed((prev) => prev + 1 + safeResults.length);
     setSummaryAnswers(answers);
     setSummaryResults(safeResults);
+    setBonusQuestionId(null);
     setReviewOpen(false);
     void api.getMyStreak(player.id).then(setStreakInfo).catch(() => undefined);
     setPhase('summary');
@@ -199,8 +227,12 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
         submitPerQuestion={true}
         isStreakEligible={isStreakEligible}
         initialStreak={streakInfo}
+        bonusQuestionId={bonusQuestionId}
         onComplete={handleComplete}
-        onCancel={() => setPhase('pick')}
+        onCancel={() => {
+          setBonusQuestionId(null);
+          setPhase('pick');
+        }}
       />
     );
   }
@@ -210,6 +242,10 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
     const correctCount = summaryResults.filter((r) => r.is_correct).length;
     const speedBonusTotal = summaryResults.reduce((s, r) => s + r.speed_bonus, 0);
     const streakBonusTotal = summaryResults.reduce((s, r) => s + (r.streak_bonus ?? 0), 0);
+    const bonusQuestionPoints = summaryResults.reduce(
+      (s, r) => s + (r.bonus_question_points ?? 0),
+      0
+    );
     const isNewBest = Boolean(personalBest?.isNewBest);
     const feedback = getRoundFeedback({
       correct: correctCount,
@@ -254,7 +290,7 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
           <div className="mt-6 grid grid-cols-3 gap-3">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
               <div className="text-2xl font-extrabold tabular-nums text-brand">
-                {formatGermanNumber(totalPoints + streakBonusTotal)}
+                {formatGermanNumber(totalPoints + streakBonusTotal + bonusQuestionPoints)}
               </div>
               <div className="mt-0.5 text-[11px] font-medium text-ink-subtle">Punkte</div>
             </div>
@@ -271,6 +307,13 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
               <div className="mt-0.5 text-[11px] font-medium text-ink-subtle">Speed-Bonus</div>
             </div>
           </div>
+
+          {bonusQuestionPoints > 0 && (
+            <div className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-amber-400/80 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-900 dark:border-amber-500/50 dark:from-amber-950/65 dark:via-amber-900/50 dark:to-amber-950/65 dark:text-amber-200 animate-pb-pop">
+              <Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-500" />
+              <span>Bonus-Frage gemeistert: +{formatGermanNumber(bonusQuestionPoints)} Pkt.</span>
+            </div>
+          )}
 
           {streakBonusTotal > 0 && (
             <div className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-amber-300/70 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-800 dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-200">

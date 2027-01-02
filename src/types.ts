@@ -57,12 +57,22 @@ export interface AnswerSubmissionResult {
   speed_bonus: number;
   points_earned: number;
   double_joker_used?: boolean;
+  is_bonus_question?: boolean;
+  bonus_question_points?: number;
   streak_current?: number;
   streak_progress?: number;
   streak_bonus?: number;
   streak_triggered?: boolean;
   streak_best?: number;
   streak_count?: number;
+}
+
+export interface BonusQuestionStats {
+  total: number;
+  correct: number;
+  wrong: number;
+  swapped: number;
+  played_today: boolean;
 }
 
 export interface StreakInfo {
@@ -422,6 +432,7 @@ export interface UseSwapJokerResult {
   success: boolean;
   swap_jokers_left: number;
   max_swap_jokers: number;
+  bonus_forfeited?: boolean;
   question: QuizQuestion;
 }
 
@@ -460,6 +471,10 @@ export interface AdminStatsOverview {
   double_jokers_used?: number;
   eliminate_jokers_used?: number;
   yearly_champions_count?: number;
+  bonus_questions_total?: number;
+  bonus_questions_correct?: number;
+  bonus_questions_wrong?: number;
+  bonus_questions_swapped?: number;
 }
 
 export interface AdminStatsModeBreakdown {
@@ -669,6 +684,7 @@ export type PointsHistoryKind =
   | 'daily'
   | 'daily_bonus'
   | 'streak_bonus'
+  | 'bonus_question'
   | 'solo_single'
   | 'solo_mixed'
   | 'solo_mixed_8'

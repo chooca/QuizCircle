@@ -41,6 +41,7 @@ import type {
   QuizQuestion,
   ReferralPlayer,
   StreakInfo,
+  BonusQuestionStats,
   DuelStats,
   PlayerDifficultyStats,
   PlayerProfileInsights,
@@ -895,7 +896,63 @@ export const api = {
       success: Boolean(payload.success),
       swap_jokers_left: Number(payload.swap_jokers_left ?? 0),
       max_swap_jokers: Number(payload.max_swap_jokers ?? 3),
+      bonus_forfeited: Boolean(payload.bonus_forfeited),
       question: payload.question,
+    };
+  },
+
+  async getDailyBonusCandidate(
+    userId: string,
+    excludeIds: string[] = []
+  ): Promise<{ available: boolean; question: QuizQuestion | null }> {
+    const { data, error } = await getSupabaseClient().rpc('get_daily_bonus_candidate', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_exclude_ids: excludeIds,
+    });
+    if (error) handleError(error, 'Bonus-Frage konnte nicht geladen werden.');
+    const payload = (data ?? {}) as { available?: boolean; question?: QuizQuestion | null };
+    return {
+      available: Boolean(payload.available),
+      question: payload.question ?? null,
+    };
+  },
+
+  async claimDailyBonusQuestion(
+    userId: string,
+    questionId: string
+  ): Promise<{ claimed: boolean; already_claimed: boolean; status: string }> {
+    const { data, error } = await getSupabaseClient().rpc('claim_daily_bonus_question', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_question_id: questionId,
+    });
+    if (error) handleError(error, 'Bonus-Frage konnte nicht registriert werden.');
+    const payload = (data ?? {}) as {
+      claimed?: boolean;
+      already_claimed?: boolean;
+      status?: string;
+    };
+    return {
+      claimed: Boolean(payload.claimed),
+      already_claimed: Boolean(payload.already_claimed),
+      status: payload.status ?? 'shown',
+    };
+  },
+
+  async getMyBonusQuestionStats(userId: string): Promise<BonusQuestionStats> {
+    const { data, error } = await getSupabaseClient().rpc('get_my_bonus_question_stats', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Bonus-Statistik konnte nicht geladen werden.');
+    const payload = (data ?? {}) as Partial<BonusQuestionStats>;
+    return {
+      total: Number(payload.total ?? 0),
+      correct: Number(payload.correct ?? 0),
+      wrong: Number(payload.wrong ?? 0),
+      swapped: Number(payload.swapped ?? 0),
+      played_today: Boolean(payload.played_today),
     };
   },
 

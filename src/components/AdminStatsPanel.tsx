@@ -194,6 +194,28 @@ export const AdminStatsPanel: React.FC<AdminStatsPanelProps> = ({
             {ov.yearly_champions_count ?? 0}/{ov.eliminate_jokers_used ?? 0}
           </div>
         </div>
+
+        <div className="card border-amber-200/80 bg-amber-50/40 p-3.5 dark:border-amber-500/35 dark:bg-amber-950/25">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+            <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+            <span>Bonus-Frage</span>
+          </div>
+          <div className="mt-1 text-xl font-extrabold text-ink tabular-nums">
+            {formatGermanNumber(ov.bonus_questions_total ?? 0)}
+          </div>
+          <div className="text-[10px] text-ink-muted">
+            gesamt gespielt
+          </div>
+          <div className="mt-1 text-[10px] font-semibold tabular-nums text-ink-subtle">
+            <span className="text-correct">
+              {formatGermanNumber(ov.bonus_questions_correct ?? 0)} richtig
+            </span>
+            {' · '}
+            <span className="text-wrong">
+              {formatGermanNumber(ov.bonus_questions_wrong ?? 0)} falsch
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Top 3 Primary Grid */}
