@@ -64,7 +64,7 @@ export const Layout: React.FC<LayoutProps> = ({
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-borderline bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-2 px-3 sm:px-4 md:h-16">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             <AppLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
             <div className="min-w-0 leading-tight">
               <div className="truncate text-[15px] font-bold tracking-tight text-ink sm:text-base">
@@ -104,11 +104,11 @@ export const Layout: React.FC<LayoutProps> = ({
           </nav>
 
           {/* Subtle Utility Icons & Player Chip */}
-          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          <div className="flex shrink-0 items-center gap-0">
             <NavLink
               to="/admin"
               className={({ isActive }) =>
-                `inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors sm:h-9 sm:w-9 sm:rounded-xl ${
+                `inline-flex h-8 w-6 items-center justify-center rounded-lg transition-colors sm:h-9 sm:w-[26px] sm:rounded-xl ${
                   isActive
                     ? 'bg-surface text-brand-dark'
                     : 'text-ink-muted hover:bg-surface/80 hover:text-ink'
@@ -124,7 +124,7 @@ export const Layout: React.FC<LayoutProps> = ({
               <button
                 type="button"
                 onClick={onToggleTheme}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface/80 hover:text-ink sm:h-9 sm:w-9 sm:rounded-xl"
+                className="inline-flex h-8 w-6 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface/80 hover:text-ink sm:h-9 sm:w-[26px] sm:rounded-xl"
                 title={isDark ? 'Zu hellem Modus wechseln' : 'Zu dunklem Modus wechseln'}
                 aria-label={isDark ? 'Hellen Modus aktivieren' : 'Dunklen Modus aktivieren'}
               >
@@ -140,7 +140,7 @@ export const Layout: React.FC<LayoutProps> = ({
               <button
                 type="button"
                 onClick={onOpenHelp}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface/80 hover:text-ink sm:h-9 sm:w-9 sm:rounded-xl"
+                className="inline-flex h-8 w-6 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface/80 hover:text-ink sm:h-9 sm:w-[26px] sm:rounded-xl"
                 title="Spielanleitung"
                 aria-label="Spielanleitung öffnen"
               >
@@ -148,7 +148,7 @@ export const Layout: React.FC<LayoutProps> = ({
               </button>
             )}
 
-            <span className="mx-1 h-5 w-px bg-borderline sm:mx-1.5" aria-hidden="true" />
+            <span className="ml-[3px] mr-1.5 h-5 w-px bg-borderline sm:ml-1 sm:mr-2" aria-hidden="true" />
 
             <button
               type="button"
