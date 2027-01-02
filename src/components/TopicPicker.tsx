@@ -44,6 +44,7 @@ const SPECIAL_TOPIC_NAMES = [
   'Deep-Lore',
   'Der Orden des Wissens',
   'Deutschstunde',
+  'Disney Quiz',
   'Englischtest',
   'Filmklassiker',
   'Filmkunst & Awards',
