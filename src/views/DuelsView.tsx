@@ -1581,7 +1581,9 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
 
   const forfeitIsChallenger = forfeitTarget?.challenger_id === player.id;
   const forfeitOpponentName = forfeitTarget
-    ? forfeitIsChallenger
+    ? forfeitIsChallenger && !forfeitTarget.opponent_id
+      ? 'Offene Herausforderung'
+      : forfeitIsChallenger
       ? forfeitTarget.opponent_name
       : forfeitTarget.challenger_name
     : '';

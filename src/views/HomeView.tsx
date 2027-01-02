@@ -554,7 +554,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="grid grid-cols-1 gap-2.5">
             {myTurns.slice(0, 3).map((duel) => {
               const isChallenger = duel.challenger_id === player.id;
-              const opponentName = isChallenger ? duel.opponent_name : duel.challenger_name;
+              const isOpenWaiting = isChallenger && !duel.opponent_id;
+              const opponentName = isOpenWaiting
+                ? 'Offen für alle'
+                : isChallenger
+                ? duel.opponent_name
+                : duel.challenger_name;
               const myScore = isChallenger ? duel.challenger_score : duel.opponent_score;
               const oppScore = isChallenger ? duel.opponent_score : duel.challenger_score;
 
@@ -570,16 +575,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-ink">
-                        <span>gegen {opponentName}</span>
-                        <ChampionCrown
-                          userId={isChallenger ? duel.opponent_id : duel.challenger_id}
-                          name={opponentName}
-                          compact
-                        />
-                        {isBotName(opponentName) && <BotBadge />}
+                        <span>
+                          {isOpenWaiting ? 'Offene Herausforderung' : `gegen ${opponentName}`}
+                        </span>
+                        {!isOpenWaiting && (
+                          <ChampionCrown
+                            userId={isChallenger ? duel.opponent_id : duel.challenger_id}
+                            name={opponentName}
+                            compact
+                          />
+                        )}
+                        {!isOpenWaiting && isBotName(opponentName) && <BotBadge />}
                       </div>
                       <div className="text-xs text-ink-muted">
-                        Runde {duel.current_round} von {duel.total_rounds ?? 4} • Stand {myScore} : {oppScore}
+                        Runde {duel.current_round} von {duel.total_rounds ?? 4} •{' '}
+                        {isOpenWaiting
+                          ? 'Wartet auf Gegner'
+                          : `Stand ${myScore} : ${oppScore}`}
                       </div>
                     </div>
                   </div>
