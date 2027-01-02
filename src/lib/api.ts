@@ -709,6 +709,12 @@ export const api = {
     opponent_score: number;
     next_round: number | null;
     opponent_done: boolean;
+    streak_eligible?: boolean;
+    streak_bonus_total?: number;
+    streak_current?: number;
+    streak_progress?: number;
+    streak_best?: number;
+    streak_count?: number;
   }> {
     const { data, error } = await getSupabaseClient().rpc('submit_duel_round', {
       p_duel_id: duelId,
@@ -727,6 +733,12 @@ export const api = {
       opponent_score: number;
       next_round: number | null;
       opponent_done: boolean;
+      streak_eligible?: boolean;
+      streak_bonus_total?: number;
+      streak_current?: number;
+      streak_progress?: number;
+      streak_best?: number;
+      streak_count?: number;
     };
   },
 

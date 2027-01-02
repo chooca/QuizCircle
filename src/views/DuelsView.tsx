@@ -28,6 +28,7 @@ import {
   RotateCcw,
   FileDown,
   Users,
+  Flame,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
@@ -60,6 +61,7 @@ import type {
   PublicPlayer,
   QuizQuestion,
   RecordedAnswer,
+  StreakInfo,
   Topic,
 } from '../types';
 
@@ -105,7 +107,7 @@ const DUEL_MODES: {
     key: 'random',
     label: 'Rundreise',
     shortDesc: '3 Runden à 5 Fragen',
-    detail: 'Zufallsthemen (Standardthemen)',
+    detail: 'Alle Standardthemen gemischt · Streak bei gem. Schwierigkeit',
     rounds: 3,
     questionsPerRound: 5,
     badge: '1.5× Punkte',
@@ -229,7 +231,9 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     opponentScore: number;
     nextRound: number | null;
     opponentDone: boolean;
+    streakBonusTotal?: number;
   } | null>(null);
+  const [streakInfo, setStreakInfo] = useState<StreakInfo | null>(null);
   const [lastRoundAnswers, setLastRoundAnswers] = useState<RecordedAnswer[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [fullReview, setFullReview] = useState<DuelFullReview | null>(null);
@@ -242,14 +246,16 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     setLoading(true);
     setError(null);
     try {
-      const [duelList, playerList, topicList] = await Promise.all([
+      const [duelList, playerList, topicList, myStreak] = await Promise.all([
         api.listUserDuels(player.id),
         api.listPlayersPublic(),
         api.getTopics(),
+        api.getMyStreak(player.id).catch(() => null),
       ]);
       setDuels(duelList);
       setPlayers(playerList.filter((p) => p.id !== player.id));
       setTopics(topicList);
+      if (myStreak) setStreakInfo(myStreak);
       const finishedIds = duelList
         .filter((d) => d.status === 'completed' || d.status === 'aborted')
         .map((d) => d.id);
@@ -675,7 +681,11 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       opponentScore: res.opponent_score,
       nextRound: res.next_round,
       opponentDone: res.opponent_done,
+      streakBonusTotal: res.streak_bonus_total ?? 0,
     });
+    if (res.streak_eligible) {
+      void api.getMyStreak(player.id).then(setStreakInfo).catch(() => undefined);
+    }
     setMode('round_summary');
 
     // Refresh duels list silently and sync activeDuel + lastRoundResult with the latest server state
@@ -823,6 +833,11 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
 
   if (mode === 'playing' && roundPayload) {
     const totalR = activeDuel ? getDuelTotalRounds(activeDuel) : 4;
+    const isDuelStreakEligible =
+      activeDuel !== null &&
+      (activeDuel.difficulty ?? null) === null &&
+      roundPayload.mode === 'mixed' &&
+      roundPayload.topic_id === null;
     return (
       <QuizEngine
         userId={player.id}
@@ -833,6 +848,8 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
         poolReset={roundPayload.pool_reset}
         submitPerQuestion={false}
         duelId={activeDuel?.id ?? null}
+        isStreakEligible={isDuelStreakEligible}
+        initialStreak={streakInfo}
         onComplete={handleRoundComplete}
         onCancel={() => {
           setRoundPayload(null);
@@ -852,6 +869,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       !isCompleted &&
       activeDuel.challenger_id === player.id &&
       activeDuel.opponent_id === null;
+    const streakBonusTotal = lastRoundResult.streakBonusTotal ?? 0;
 
     return (
       <div className="mx-auto max-w-lg space-y-4 animate-fade-in">
@@ -889,6 +907,15 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
               </span>
             )}
           </p>
+
+          {streakBonusTotal > 0 && (
+            <div className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-amber-300/70 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-800 dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-200">
+              <Flame className="h-4 w-4 shrink-0 text-amber-500" />
+              <span>
+                Streak-Bonus: +{formatGermanNumber(streakBonusTotal)} P. (+25 % für die Highscore-Wertung)
+              </span>
+            </div>
+          )}
 
           <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">

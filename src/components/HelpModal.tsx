@@ -188,8 +188,10 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                   <Flame className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
                   <span>
                     <strong>Streak-Modus:</strong> Bei{' '}
-                    <em>Gemischte Schwierigkeit + Alle Standardthemen</em> geben 5 Richtige in Folge
-                    (rundenübergreifend) <strong>+25 % Extrapunkte</strong> auf die 5er-Serie!
+                    <em>Gemischte Schwierigkeit + Alle Standardthemen</em> (Solo) sowie bei{' '}
+                    <em>Rundreise + Gemischte Schwierigkeit</em> (Duelle &amp; offene
+                    Herausforderungen) geben 5 Richtige in Folge (rundenübergreifend){' '}
+                    <strong>+25 % Extrapunkte</strong> auf die 5er-Serie!
                   </span>
                 </div>
               </div>
@@ -221,8 +223,8 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                     <strong>Individuell:</strong> 3 Runden à 5 Fragen (Themen wählbar)
                   </li>
                   <li>
-                    <strong>Rundreise:</strong> 3 Runden à 5 Fragen (Zufall aus Standardthemen,{' '}
-                    <strong>1.5×</strong>)
+                    <strong>Rundreise:</strong> 3 Runden à 5 Fragen (alle Standardthemen gemischt,{' '}
+                    <strong>1.5×</strong>, bei gem. Schwierigkeit mit <strong>Streak-Bonus</strong>)
                   </li>
                   <li>
                     <strong>Blitz-Duell:</strong> 1 Runde à 8 Fragen (1 Thema)

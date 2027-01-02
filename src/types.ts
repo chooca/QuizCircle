@@ -209,6 +209,8 @@ export interface DuelRoundAnswer {
   explanation?: string | null;
   points_earned: number;
   speed_bonus: number;
+  streak_bonus?: number;
+  streak_triggered?: boolean;
 }
 
 export interface DuelFullReviewItem {

@@ -27,7 +27,7 @@ const MODES: {
 }[] = [
   { key: 'blitz', label: 'Blitz (1×8)', desc: '1 Runde · 8 Fragen', icon: Zap },
   { key: 'custom', label: 'Themenwahl (3×5)', desc: '3 Runden · 5 Fragen', icon: SlidersHorizontal },
-  { key: 'random', label: 'Zufall (3×5)', desc: 'Standardthemen gemischt', icon: Shuffle },
+  { key: 'random', label: 'Rundreise (3×5)', desc: 'Standardthemen gemischt · Streak', icon: Shuffle },
 ];
 
 export const CreateOpenChallengeModal: React.FC<CreateOpenChallengeModalProps> = ({

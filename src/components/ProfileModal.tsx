@@ -1012,7 +1012,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
               <Flame className="h-3.5 w-3.5 text-amber-500" />
-              <span>Mixed-Streak (Solo)</span>
+              <span>Mixed-Streak (Solo &amp; Duell)</span>
             </div>
             <span className="text-[11px] font-semibold text-amber-800/80 dark:text-amber-200/80 tabular-nums">
               {streakInfo?.progress_in_block ?? 0}/5 zum Bonus

@@ -11,7 +11,7 @@ function getModeLabel(mode: DuelModeKey): string {
     case 'blitz':
       return 'Blitz';
     case 'random':
-      return 'Zufall';
+      return 'Rundreise';
     case 'custom':
       return 'Themenwahl';
     default:
