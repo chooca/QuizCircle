@@ -42,6 +42,7 @@ import type {
   ReferralPlayer,
   StreakInfo,
   BonusQuestionStats,
+  UnseenPeriodAward,
   DuelStats,
   PlayerDifficultyStats,
   PlayerProfileInsights,
@@ -812,6 +813,28 @@ export const api = {
       yearly_wins: yearlyWins,
       total_wins: Number(payload.total_wins ?? dailyWins + weeklyWins + monthlyWins + yearlyWins),
     };
+  },
+
+  async getUnseenPeriodAwards(userId: string): Promise<UnseenPeriodAward[]> {
+    const { data, error } = await getSupabaseClient().rpc('get_unseen_period_awards', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+    });
+    if (error) handleError(error, 'Auszeichnungen konnten nicht geladen werden.');
+    return Array.isArray(data) ? (data as UnseenPeriodAward[]) : [];
+  },
+
+  async markPeriodAwardsSeen(
+    userId: string,
+    awards: Pick<UnseenPeriodAward, 'kind' | 'period_key'>[]
+  ): Promise<void> {
+    if (awards.length === 0) return;
+    const { error } = await getSupabaseClient().rpc('mark_period_awards_seen', {
+      p_user_id: userId,
+      p_recovery_code: getAuthRecoveryCode(userId),
+      p_awards: awards.map((a) => ({ kind: a.kind, period_key: a.period_key })),
+    });
+    if (error) handleError(error, 'Auszeichnung konnte nicht bestätigt werden.');
   },
 
   async getMyPointsHistory(userId: string, days = 7): Promise<PointsHistorySummary> {

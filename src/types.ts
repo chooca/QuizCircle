@@ -706,3 +706,12 @@ export interface PointsHistorySummary {
   total_points: number;
   items: PointsHistoryItem[];
 }
+
+export type PeriodAwardKind = 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+export interface UnseenPeriodAward {
+  kind: PeriodAwardKind;
+  period_key: string;
+  points: number;
+  awarded_at: string;
+}
