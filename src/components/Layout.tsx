@@ -64,7 +64,7 @@ export const Layout: React.FC<LayoutProps> = ({
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-borderline bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-2 px-3 sm:px-4 md:h-16">
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
             <AppLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
             <div className="min-w-0 leading-tight">
               <div className="truncate text-[15px] font-bold tracking-tight text-ink sm:text-base">
