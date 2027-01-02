@@ -207,13 +207,13 @@ export const AppNewsCard: React.FC<AppNewsCardProps> = ({
                   <Icon className="h-3.5 w-3.5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  <div className="flex flex-col items-start gap-1">
                     <span
                       className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${meta.badgeClass}`}
                     >
                       {meta.label}
                     </span>
-                    <span className="font-bold text-ink">{renderNewsText(item.title)}</span>
+                    <div className="font-bold text-ink">{renderNewsText(item.title)}</div>
                   </div>
                   {item.body && (
                     <p className="mt-0.5 whitespace-pre-line break-words text-[11px] text-ink-muted">
