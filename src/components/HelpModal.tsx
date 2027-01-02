@@ -355,7 +355,8 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                     <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-purple-600 dark:text-purple-400" />
                     <span>
                       <strong>Doppelnjoker (Monatssieg, max. {APP_CONFIG.maxDoubleJokers}):</strong>{' '}
-                      Verdoppelt die Punkte für die aktuelle Frage bei richtiger Antwort.
+                      Verdoppelt bei richtiger Antwort nur die regulären Basispunkte – Extra-Punkte
+                      (Multiplikator &amp; Speed-Bonus) kommen danach obendrauf.
                     </span>
                   </li>
                   <li className="flex items-start gap-2">

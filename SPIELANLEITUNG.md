@@ -83,7 +83,7 @@ Joker können in **jedem Quiz** (Solo, Duell & Tägliche Challenge) eingesetzt w
 ### Übersicht der Joker & abgestufte Limits
 - **⏱️ Zeitjoker (Tagessieg) – max. 5:** Schenkt dir **+20 Sekunden** zusätzliche Bedenkzeit für die aktuelle Frage (der Speed-Bonus bleibt erhalten).
 - **🔁 Tauschjoker (Wochensieg) – max. 3:** Tauscht die aktuelle Frage gegen eine neue zufällige Frage aus den **Standardthemen** – bei **gleichem Schwierigkeitsgrad**.
-- **✨ Doppelnjoker (Monatssieg) – max. 2:** Verdoppelt die Punkte für die aktuelle Frage **bei richtiger Antwort**.
+- **✨ Doppelnjoker (Monatssieg) – max. 2:** Verdoppelt bei richtiger Antwort nur die **regulären Basispunkte** – Extra-Punkte (Multiplikator & Speed-Bonus) kommen danach obendrauf.
 - **🚫 Ausschlussjoker / Jahresjoker (Jahressieg, Champion-Bonus) – max. 1:** Blendet eine falsche Antwortmöglichkeit aus (wird inaktiv).
 
 ### Besonderheit: Der Jahresjoker (Champion-Bonus)

@@ -710,10 +710,10 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                   }`}
                   title={
                     doubleJokerUsedForQuestion
-                      ? 'Doppelnjoker aktiv (2× Punkte bei richtiger Antwort)'
+                      ? 'Doppelnjoker aktiv (2× Basispunkte, Extras danach obendrauf)'
                       : regularJokerUsedInQuiz
                       ? 'Pro Quiz ist regulär nur 1 Joker einsetzbar.'
-                      : `Doppelnjoker: 2× Punkte bei richtiger Antwort (${doubleJokersLeft} verfügbar)`
+                      : `Doppelnjoker: verdoppelt nur die regulären Basispunkte – Extras kommen danach obendrauf (${doubleJokersLeft} verfügbar)`
                   }
                 >
                   <Sparkles className="h-3 w-3" />
