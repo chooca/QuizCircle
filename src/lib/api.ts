@@ -1463,6 +1463,14 @@ export const api = {
     return (data ?? []) as AppNewsItem[];
   },
 
+  async getAppNewsArchive(limit = 200): Promise<AppNewsItem[]> {
+    const { data, error } = await getSupabaseClient().rpc('get_app_news_archive', {
+      p_limit: limit,
+    });
+    if (error) handleError(error, 'News-Archiv konnte nicht geladen werden.');
+    return (data ?? []) as AppNewsItem[];
+  },
+
   async adminListAppNews(password: string): Promise<AppNewsItem[]> {
     const { data, error } = await getSupabaseClient().rpc('admin_list_app_news', {
       p_admin_password: password,

@@ -7,7 +7,10 @@ import {
   ChevronDown,
   ChevronUp,
   FolderPlus,
+  Archive,
+  X,
 } from 'lucide-react';
+import { api } from '../lib/api';
 import { renderNewsText } from '../lib/newsFormat';
 import type { AppNewsItem, AppNewsSource } from '../types';
 
@@ -98,6 +101,24 @@ function getSourceMeta(source: AppNewsSource): {
   }
 }
 
+function formatArchiveDate(iso: string): string {
+  return new Intl.DateTimeFormat('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'Europe/Berlin',
+  }).format(new Date(iso));
+}
+
+const ARCHIVE_FILTERS: { key: 'all' | AppNewsSource; label: string }[] = [
+  { key: 'all', label: 'Alle' },
+  { key: 'quizcircle', label: 'QuizCircle' },
+  { key: 'feature', label: 'Features' },
+  { key: 'new_topic', label: 'Neue Themen' },
+  { key: 'topic_expanded', label: 'Aufstockung' },
+  { key: 'manual', label: 'App-News' },
+];
+
 export const AppNewsCard: React.FC<AppNewsCardProps> = ({
   playerId,
   items,
@@ -105,7 +126,32 @@ export const AppNewsCard: React.FC<AppNewsCardProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [lastSeenAt, setLastSeenAt] = useState<string | null>(null);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archiveItems, setArchiveItems] = useState<AppNewsItem[]>([]);
+  const [archiveLoading, setArchiveLoading] = useState(false);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
+  const [archiveFilter, setArchiveFilter] = useState<'all' | AppNewsSource>('all');
   const storageKey = playerId ? `qc_news_last_seen_at_${playerId}` : 'qc_news_last_seen_at';
+
+  const handleOpenArchive = async () => {
+    setArchiveOpen(true);
+    setArchiveError(null);
+    if (archiveItems.length > 0) return;
+    setArchiveLoading(true);
+    try {
+      const all = await api.getAppNewsArchive(200);
+      setArchiveItems(all);
+    } catch (err) {
+      setArchiveError(err instanceof Error ? err.message : 'Archiv konnte nicht geladen werden.');
+    } finally {
+      setArchiveLoading(false);
+    }
+  };
+
+  const filteredArchiveItems = useMemo(() => {
+    if (archiveFilter === 'all') return archiveItems;
+    return archiveItems.filter((item) => item.source === archiveFilter);
+  }, [archiveItems, archiveFilter]);
 
   useEffect(() => {
     try {
@@ -192,42 +238,167 @@ export const AppNewsCard: React.FC<AppNewsCardProps> = ({
       </div>
 
       {open && (
-        <ul className="mt-2.5 max-h-80 space-y-1.5 overflow-y-auto pr-0.5">
-          {items.map((item) => {
-            const meta = getSourceMeta(item.source);
-            const Icon = meta.icon;
-            return (
-              <li
-                key={item.item_key || item.id}
-                className="flex items-start gap-2.5 rounded-xl border border-indigo-100/90 bg-white/90 px-2.5 py-2 text-[11px] leading-snug dark:border-indigo-500/20 dark:bg-slate-900/65"
-              >
-                <span
-                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${meta.iconWrapClass}`}
+        <>
+          <ul className="mt-2.5 max-h-80 space-y-1.5 overflow-y-auto pr-0.5">
+            {items.map((item) => {
+              const meta = getSourceMeta(item.source);
+              const Icon = meta.icon;
+              return (
+                <li
+                  key={item.item_key || item.id}
+                  className="flex items-start gap-2.5 rounded-xl border border-indigo-100/90 bg-white/90 px-2.5 py-2 text-[11px] leading-snug dark:border-indigo-500/20 dark:bg-slate-900/65"
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-col items-start gap-1">
-                    <span
-                      className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${meta.badgeClass}`}
-                    >
-                      {meta.label}
-                    </span>
-                    <div className="font-bold text-ink">{renderNewsText(item.title)}</div>
+                  <span
+                    className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${meta.iconWrapClass}`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-col items-start gap-1">
+                      <span
+                        className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${meta.badgeClass}`}
+                      >
+                        {meta.label}
+                      </span>
+                      <div className="font-bold text-ink">{renderNewsText(item.title)}</div>
+                    </div>
+                    {item.body && (
+                      <p className="mt-0.5 whitespace-pre-line break-words text-[11px] text-ink-muted">
+                        {renderNewsText(item.body)}
+                      </p>
+                    )}
                   </div>
-                  {item.body && (
-                    <p className="mt-0.5 whitespace-pre-line break-words text-[11px] text-ink-muted">
-                      {renderNewsText(item.body)}
-                    </p>
-                  )}
+                  <span className="mt-0.5 shrink-0 whitespace-nowrap text-[10px] text-ink-subtle">
+                    {formatNewsDate(item.created_at)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-2 flex justify-end">
+            <button
+              type="button"
+              onClick={() => void handleOpenArchive()}
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-semibold text-indigo-700 transition-colors hover:bg-indigo-100/70 hover:text-indigo-900 dark:text-indigo-300 dark:hover:bg-indigo-900/50 dark:hover:text-indigo-100"
+            >
+              <Archive className="h-3.5 w-3.5" />
+              <span>Alle Meldungen im Archiv anzeigen</span>
+            </button>
+          </div>
+        </>
+      )}
+
+      {archiveOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="news-archive-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setArchiveOpen(false);
+          }}
+        >
+          <div className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-borderline bg-white shadow-xl animate-fade-in dark:bg-slate-900">
+            <div className="flex items-center justify-between gap-3 border-b border-borderline px-4 py-3.5">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">
+                  <Archive className="h-4 w-4" />
                 </div>
-                <span className="mt-0.5 shrink-0 whitespace-nowrap text-[10px] text-ink-subtle">
-                  {formatNewsDate(item.created_at)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+                <div>
+                  <h2 id="news-archive-title" className="text-sm font-extrabold text-ink">
+                    News-Archiv
+                  </h2>
+                  <p className="text-[11px] text-ink-subtle">
+                    {archiveLoading
+                      ? 'Lade alle Meldungen…'
+                      : `${filteredArchiveItems.length} ${
+                          filteredArchiveItems.length === 1 ? 'Meldung' : 'Meldungen'
+                        }`}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setArchiveOpen(false)}
+                className="rounded-lg p-1.5 text-ink-subtle hover:bg-slate-100 hover:text-ink dark:hover:bg-slate-800"
+                aria-label="Archiv schließen"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 border-b border-borderline px-4 py-2.5">
+              {ARCHIVE_FILTERS.map((f) => {
+                const active = archiveFilter === f.key;
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    onClick={() => setArchiveFilter(f.key)}
+                    className={`rounded-full border px-2.5 py-1 text-[10px] font-bold transition-colors ${
+                      active
+                        ? 'border-indigo-400 bg-indigo-600 text-white dark:border-indigo-400 dark:bg-indigo-500'
+                        : 'border-borderline bg-canvas text-ink-muted hover:bg-slate-100 hover:text-ink dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-4 py-3">
+              {archiveLoading ? (
+                <p className="py-8 text-center text-xs text-ink-subtle">Lade News-Archiv…</p>
+              ) : archiveError ? (
+                <div className="rounded-xl border border-red-200 bg-wrong-soft px-3 py-2 text-xs text-wrong">
+                  {archiveError}
+                </div>
+              ) : filteredArchiveItems.length === 0 ? (
+                <p className="py-8 text-center text-xs text-ink-muted">
+                  Keine Meldungen in dieser Kategorie gefunden.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {filteredArchiveItems.map((item) => {
+                    const meta = getSourceMeta(item.source);
+                    const Icon = meta.icon;
+                    return (
+                      <li
+                        key={item.item_key || item.id}
+                        className="flex items-start gap-2.5 rounded-xl border border-borderline bg-canvas/60 px-3 py-2.5 text-[11px] leading-snug"
+                      >
+                        <span
+                          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${meta.iconWrapClass}`}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-col items-start gap-1">
+                            <span
+                              className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${meta.badgeClass}`}
+                            >
+                              {meta.label}
+                            </span>
+                            <div className="font-bold text-ink">{renderNewsText(item.title)}</div>
+                          </div>
+                          {item.body && (
+                            <p className="mt-0.5 whitespace-pre-line break-words text-[11px] text-ink-muted">
+                              {renderNewsText(item.body)}
+                            </p>
+                          )}
+                        </div>
+                        <span className="mt-0.5 shrink-0 whitespace-nowrap text-[10px] tabular-nums text-ink-subtle">
+                          {formatArchiveDate(item.created_at)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );
