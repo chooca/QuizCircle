@@ -32,17 +32,20 @@ Willkommen bei **QuizCircle**! Spiele alleine, meistere die **Tägliche Quiz-Cha
   - **Mix aus 10 Themen** → `1.2×` Punkte
   - **Gemischte Fragen (Alle Standardthemen)** → `1.5×` Punkte
 
-### 🔥 Streak-Modus (nur im Solo)
+### 🔥 Streak-Modus (Solo, Duell & Offene Herausforderungen)
 
-- Automatisch aktiv bei **„Gemischte Schwierigkeit“ + „Alle Standardthemen“**.
+- Automatisch aktiv bei:
+  - **Solo:** *Gemischte Schwierigkeit + Alle Standardthemen*
+  - **Duelle & offene Herausforderungen:** *Rundreise + Gemischte Schwierigkeit* (sowie in *Individuell* bei Runden mit *Gemischte Fragen (Standard)* + *Gemischte Schwierigkeit*)
 - **5 richtige Antworten in Folge** (auch rundenübergreifend) ergeben einen **Streak** und bringen **+25 % Extrapunkte** auf die 5er-Serie!
+- In Duellen wird der Streak-Bonus separat für die Highscore-Wertung gutgeschrieben (der Duell-Endstand bleibt damit fair).
 
 ### ⚔️ Duell (1:1)
 
 Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die Schwierigkeit und deinen Gegner (🟢 **grüner Punkt** = gerade online, ⚪ **grauer Punkt** = offline):
 
 - **Individuell:** 3 Runden à 5 Fragen – mehrere Themen frei wählbar (`1.0×` bzw. `1.2×` beim 10er-Mix)
-- **Rundreise:** 3 Runden à 5 Fragen – Zufallsthemen aus allen Standardthemen (`1.5×` Punkte)
+- **Rundreise:** 3 Runden à 5 Fragen – alle Standardthemen gemischt (`1.5×` Punkte, bei gemischter Schwierigkeit mit **Streak-Bonus**)
 - **Blitz-Duell:** 1 Runde à 8 Fragen – 1 Thema auswählen & sofort entscheiden
 
 **Ablauf eines Duells:**
@@ -53,7 +56,7 @@ Wähle beim Klick auf **„Neues Duell“** den gewünschten Modus, optional die
 4. **Aufgabe & 48-Stunden-Regel:** Hat dein Gegner 48 Stunden nicht abgeschlossen, kannst du den **Abschluss ankündigen**. Dein Gegner hat dann noch **24 Stunden**, um seine Runden nachzuholen. Bei **Aufgabe oder langer Inaktivität** wird das Duell beendet und **die im Duell erspielten Punkte des aufgebenden bzw. inaktiven Spielers gehen verloren**.
 5. Der **Duell-Sieger** erhält zusätzlich **+25 Bonus-Punkte** für die Highscore-Wertung.
 6. **Revanche:** Auf abgeschlossenen Duellen siehst du **Modus & Schwierigkeit** als Badges und kannst per Klick auf **Revanche** sofort ein Rückspiel in denselben Einstellungen starten. *(Leere 0:0-Aufgaben ohne Punkte werden automatisch gelöscht.)*
-7. **🌐 Herausforderungen an alle (Offene Herausforderungen):** Auf der Startseite kannst du über **„Alle herausfordern“** ein Duell mit vorausgewähltem Modus (*Blitz 1×8*, *Themenwahl 3×5* oder *Zufall 3×5*), Schwierigkeit und Thema erstellen. Du **startest sofort** und kannst bereits vorlegen – der erste Spieler, der annimmt, spielt gegen dich (max. **2 offene Herausforderungen** gleichzeitig pro Spieler, **24 Std.** gültig, vorher jederzeit zurückziehbar).
+7. **🌐 Herausforderungen an alle (Offene Herausforderungen):** Auf der Startseite kannst du über **„Alle herausfordern“** ein Duell mit vorausgewähltem Modus (*Blitz 1×8*, *Themenwahl 3×5* oder *Rundreise 3×5*), Schwierigkeit und Thema erstellen. Du kannst **sofort starten oder später unter Duelle loslegen** – der erste Spieler, der annimmt, spielt gegen dich (max. **2 offene Herausforderungen** gleichzeitig pro Spieler, **24 Std.** gültig, vorher jederzeit zurückziehbar). Bei *Rundreise + Gemischte Schwierigkeit* ist auch hier der **Streak-Modus** aktiv!
 8. **🤖 Qu·Ci (QuizCircle-Bot):** Du kannst **`Qu·Ci`** jederzeit und so oft du möchtest zum Duell herausfordern – das Duell startet **sofort** und `Qu·Ci` spielt jede Runde direkt und locker-ausgewogen mit (leicht ~75 %, mittel ~58 %, schwer ~40 %). Von sich aus startet `Qu·Ci` **max. 1 Duell pro Tag pro Spieler** (serverseitig abgesichert) und schickt aktiven Spielern gelegentlich ein freundliches **Herz** (**max. 1× pro Woche** pro Spieler). Ist `Qu·Ci` im Admin-Panel pausiert, sendet sie **keine neuen automatischen Duelle oder Herzen** – bereits laufende Duelle sowie manuelle Herausforderungen durch Spieler funktionieren aber ganz regulär weiter. Unbeantwortete `Qu·Ci`-Einladungen werden nach **72 Std.** automatisch gelöscht; aktive Duelle gegen `Qu·Ci` werden bei **72 Std. Inaktivität** **ohne Punktverlust** abgebrochen (bereits erspielte Rundenpunkte bleiben erhalten). Aus Fairnessgründen taucht `Qu·Ci` **nicht** in der Rangliste auf und vergibt/gewinnt keine **Zeitjoker**.
 
 ---
@@ -105,7 +108,7 @@ Deinen aktuellen Vorrat findest du jederzeit im **Spielerprofil** unter **„Dei
 
 - **📊 DEINE STATISTIK (im Profil aufklappbar):**
   - **Siege:** Anzahl deiner Periodensiege nach **Tag / Woche / Monat / Jahr** (inkl. Gesamtzahl)
-  - **Mixed-Streak (Solo):** Aktuell, Bestwert, 5er-Streaks
+  - **Mixed-Streak (Solo & Duell):** Aktuell, Bestwert, 5er-Streaks
   - **Duell-Bilanz:** Gespielt, Gewonnen, Unentschieden, Verloren & Siegquote
   - **Fragen nach Schwierigkeit:** Leicht / Mittel / Schwer inkl. Trefferquote
   - **Antworten:** Schnellste richtige Antwort & Durchschnittszeit
