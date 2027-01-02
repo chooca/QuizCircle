@@ -186,6 +186,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     duelMode: Exclude<DuelModeKey, 'classic'>;
     difficulty: DifficultyKey | null;
     topicId: string | null;
+    startNow: boolean;
   }) => {
     setCreateOpenBusy(true);
     setCreateOpenError(null);
@@ -197,12 +198,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
         payload.topicId
       );
       setCreateOpenModal(false);
-      navigate('/duels', {
-        state: {
-          autoStartDuelId: created.id,
-          autoTopicId: payload.topicId,
-        },
-      });
+      if (payload.startNow) {
+        navigate('/duels', {
+          state: {
+            autoStartDuelId: created.id,
+            autoTopicId: payload.topicId,
+          },
+        });
+        return;
+      }
+      const [refreshedOpen, refreshedDuels] = await Promise.all([
+        api.listOpenChallenges(player.id).catch(() => null),
+        api.listUserDuels(player.id).catch(() => null),
+      ]);
+      if (refreshedOpen) setOpenChallenges(refreshedOpen);
+      if (refreshedDuels) {
+        setDuels(refreshedDuels);
+        const turns = refreshedDuels.filter((d) => {
+          if (d.status === 'pending' && d.opponent_id === player.id) return true;
+          if (d.status === 'active') {
+            if (d.my_next_round !== null && d.my_next_round !== undefined) return true;
+            if (d.close_deadline_at && d.close_announced_by !== player.id) return true;
+          }
+          return false;
+        }).length;
+        onDuelsChanged?.(turns);
+      }
     } catch (err) {
       setCreateOpenError(
         err instanceof Error ? err.message : 'Offene Herausforderung konnte nicht erstellt werden.'

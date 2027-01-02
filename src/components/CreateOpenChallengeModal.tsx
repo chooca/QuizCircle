@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Users, Zap, SlidersHorizontal, Shuffle, Play } from 'lucide-react';
+import { X, Users, Zap, SlidersHorizontal, Shuffle, Plus, Play } from 'lucide-react';
 import {
   DifficultyPicker,
   type DifficultyChoice,
@@ -16,6 +16,7 @@ interface CreateOpenChallengeModalProps {
     duelMode: Exclude<DuelModeKey, 'classic'>;
     difficulty: DifficultyChoice;
     topicId: string | null;
+    startNow: boolean;
   }) => Promise<void>;
 }
 
@@ -53,13 +54,21 @@ export const CreateOpenChallengeModal: React.FC<CreateOpenChallengeModalProps> =
 
   const showTopicSelect = duelMode !== 'random';
 
-  const handleFormSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const [submitAction, setSubmitAction] = useState<'later' | 'now' | null>(null);
+
+  const triggerSubmit = (startNow: boolean) => {
+    setSubmitAction(startNow ? 'now' : 'later');
     void onSubmit({
       duelMode,
       difficulty,
       topicId: showTopicSelect && topicId ? topicId : null,
+      startNow,
     });
+  };
+
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    triggerSubmit(true);
   };
 
   return (
@@ -86,7 +95,8 @@ export const CreateOpenChallengeModal: React.FC<CreateOpenChallengeModalProps> =
                 Alle herausfordern
               </h2>
               <p className="text-xs text-ink-muted">
-                Du startest sofort – der Erste, der annimmt, spielt gegen dich.
+                Starte sofort oder erstelle sie für später – der Erste, der annimmt, spielt gegen
+                dich.
               </p>
             </div>
           </div>
@@ -190,18 +200,27 @@ export const CreateOpenChallengeModal: React.FC<CreateOpenChallengeModalProps> =
           </div>
         )}
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
           <button
             type="button"
             disabled={busy}
             onClick={onClose}
-            className="btn-secondary"
+            className="btn-ghost px-3 py-2 text-xs sm:mr-auto"
           >
             Abbrechen
           </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => triggerSubmit(false)}
+            className="btn-secondary"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{busy && submitAction === 'later' ? 'Erstelle…' : 'Nur erstellen'}</span>
+          </button>
           <button type="submit" disabled={busy} className="btn-primary">
             <Play className="h-4 w-4" />
-            <span>{busy ? 'Starte…' : 'Erstellen & sofort starten'}</span>
+            <span>{busy && submitAction === 'now' ? 'Starte…' : 'Erstellen & starten'}</span>
           </button>
         </div>
       </form>

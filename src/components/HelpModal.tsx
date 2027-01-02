@@ -246,9 +246,9 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                   <span>
                     <strong>Herausforderungen an alle:</strong> Über{' '}
                     <strong>„Alle herausfordern“</strong> auf der Startseite erstellst du ein
-                    offenes Duell mit vorausgewähltem Modus, Schwierigkeit und Thema. Du{' '}
-                    <strong>startest sofort</strong> und kannst vorlegen – der Erste, der annimmt,
-                    spielt gegen dich (max. <strong>2 offene Herausforderungen</strong>{' '}
+                    offenes Duell mit vorausgewähltem Modus, Schwierigkeit und Thema. Du kannst{' '}
+                    <strong>sofort starten oder später unter Duelle loslegen</strong> – der Erste,
+                    der annimmt, spielt gegen dich (max. <strong>2 offene Herausforderungen</strong>{' '}
                     gleichzeitig, <strong>24 Std.</strong> gültig, jederzeit zurückziehbar).
                   </span>
                 </p>
