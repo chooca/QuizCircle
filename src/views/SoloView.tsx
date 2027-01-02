@@ -11,11 +11,17 @@ import {
   ChevronUp,
   Info,
   FileDown,
+  Sparkles,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
 import { downloadReviewPdf } from '../lib/reviewPdf';
 import { DIFFICULTY_META, formatGermanNumber } from '../lib/scoring';
+import {
+  evaluatePersonalBest,
+  getRoundFeedback,
+  type PersonalBestResult,
+} from '../lib/microFeedback';
 import { TopicPicker, isSpecialTopic } from '../components/TopicPicker';
 import {
   DifficultyPicker,
@@ -57,6 +63,8 @@ type SoloPhase = 'pick' | 'playing' | 'summary';
 export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
   const [topics, setTopics] = useState<Topic[]>([]);
   const [streakInfo, setStreakInfo] = useState<StreakInfo | null>(null);
+  const [personalBest, setPersonalBest] = useState<PersonalBestResult | null>(null);
+  const [roundSeed, setRoundSeed] = useState(0);
   const [loadingTopics, setLoadingTopics] = useState(true);
   const [phase, setPhase] = useState<SoloPhase>('pick');
 
@@ -166,8 +174,13 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
     answers: RecordedAnswer[],
     results?: AnswerSubmissionResult[]
   ) => {
+    const safeResults = results ?? [];
+    const totalPts = safeResults.reduce((s, r) => s + r.points_earned, 0);
+    const streakPts = safeResults.reduce((s, r) => s + (r.streak_bonus ?? 0), 0);
+    setPersonalBest(evaluatePersonalBest(player.id, `solo_${mode}`, totalPts + streakPts));
+    setRoundSeed((prev) => prev + 1 + safeResults.length);
     setSummaryAnswers(answers);
-    setSummaryResults(results ?? []);
+    setSummaryResults(safeResults);
     setReviewOpen(false);
     void api.getMyStreak(player.id).then(setStreakInfo).catch(() => undefined);
     setPhase('summary');
@@ -197,15 +210,39 @@ export const SoloView: React.FC<SoloViewProps> = ({ player }) => {
     const correctCount = summaryResults.filter((r) => r.is_correct).length;
     const speedBonusTotal = summaryResults.reduce((s, r) => s + r.speed_bonus, 0);
     const streakBonusTotal = summaryResults.reduce((s, r) => s + (r.streak_bonus ?? 0), 0);
+    const isNewBest = Boolean(personalBest?.isNewBest);
+    const feedback = getRoundFeedback({
+      correct: correctCount,
+      total: summaryResults.length,
+      seed: roundSeed,
+    });
 
     return (
       <div className="mx-auto max-w-lg animate-fade-in">
         <div className="card p-6 text-center sm:p-8">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-correct-soft text-correct">
-            <CheckCircle2 className="h-7 w-7" />
+          <div
+            className={`mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl ${
+              isNewBest
+                ? 'bg-amber-100 text-amber-600 ring-2 ring-amber-300/70 animate-pb-pop dark:bg-amber-900/50 dark:text-amber-300 dark:ring-amber-500/40'
+                : 'bg-correct-soft text-correct'
+            }`}
+          >
+            {isNewBest ? <Trophy className="h-7 w-7" /> : <CheckCircle2 className="h-7 w-7" />}
           </div>
-          <h1 className="text-2xl font-extrabold text-ink">Runde abgeschlossen!</h1>
-          <p className="mt-1 text-sm text-ink-muted">
+          {isNewBest && (
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 px-3 py-1 text-[11px] font-extrabold text-amber-800 shadow-sm animate-pb-pop animate-pb-shimmer dark:border-amber-500/50 dark:from-amber-950/70 dark:via-amber-900/60 dark:to-amber-950/70 dark:text-amber-200">
+              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+              <span>
+                Neue persönliche Bestleistung!
+                {personalBest?.previousBest !== null && personalBest?.previousBest !== undefined
+                  ? ` (bisher ${formatGermanNumber(personalBest.previousBest)} P.)`
+                  : ''}
+              </span>
+            </div>
+          )}
+          <h1 className="text-2xl font-extrabold text-ink">{feedback.headline}</h1>
+          <p className="mt-1 text-sm font-medium text-ink-muted">{feedback.message}</p>
+          <p className="mt-1 text-xs text-ink-subtle">
             {selectedTopicLabel} • {getDifficultyFilterLabel(selectedDifficulty)}
             {mode === 'mixed'
               ? ' • 1.5× Multiplikator'

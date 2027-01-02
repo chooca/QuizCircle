@@ -303,3 +303,44 @@
 .animate-fade-in {
   animation: fadeSlideUp 0.22s ease-out backwards;
 }
+
+@keyframes pbPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pbShimmer {
+  0% {
+    background-position: -150% 0;
+  }
+  100% {
+    background-position: 150% 0;
+  }
+}
+
+.animate-pb-pop {
+  animation: pbPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-pb-shimmer {
+  background-size: 220% 100%;
+  animation: pbShimmer 1.8s ease-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-pb-pop,
+  .animate-pb-shimmer {
+    animation: none !important;
+  }
+}

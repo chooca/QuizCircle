@@ -13,10 +13,16 @@ import {
   Users,
   XCircle,
   FileDown,
+  Sparkles,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { downloadReviewPdf } from '../lib/reviewPdf';
 import { DIFFICULTY_META, formatGermanNumber } from '../lib/scoring';
+import {
+  evaluatePersonalBest,
+  getRoundFeedback,
+  type PersonalBestResult,
+} from '../lib/microFeedback';
 import { QuizEngine } from '../components/QuizEngine';
 import type {
   AnswerOption,
@@ -52,6 +58,7 @@ export const DailyChallengeView: React.FC<DailyChallengeViewProps> = ({ player }
   const [status, setStatus] = useState<DailyChallengeStatus | null>(null);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [submitResult, setSubmitResult] = useState<DailyChallengeSubmitResult | null>(null);
+  const [personalBest, setPersonalBest] = useState<PersonalBestResult | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +125,7 @@ export const DailyChallengeView: React.FC<DailyChallengeViewProps> = ({ player }
       today_bonus: res.bonus_awarded,
       today_streak_day: res.streak_day,
     });
+    setPersonalBest(evaluatePersonalBest(player.id, 'daily', res.points_earned));
     setPhase('summary');
   };
 
@@ -178,24 +186,52 @@ export const DailyChallengeView: React.FC<DailyChallengeViewProps> = ({ player }
 
   if (phase === 'summary' && submitResult) {
     const bonusHit = submitResult.bonus_awarded > 0;
+    const isNewBest = Boolean(personalBest?.isNewBest);
+    const feedback = getRoundFeedback({
+      correct: submitResult.correct_count,
+      total: submitResult.total_questions,
+      seed: submitResult.points_earned,
+    });
     return (
       <div className="mx-auto max-w-lg animate-fade-in">
         <div className="card p-6 text-center sm:p-8">
           <div
             className={`mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl ${
-              bonusHit ? 'bg-amber-100 text-amber-600' : 'bg-correct-soft text-correct'
+              bonusHit || isNewBest
+                ? 'bg-amber-100 text-amber-600 ring-2 ring-amber-300/70 animate-pb-pop dark:bg-amber-900/50 dark:text-amber-300 dark:ring-amber-500/40'
+                : 'bg-correct-soft text-correct'
             }`}
           >
-            {bonusHit ? <Trophy className="h-7 w-7" /> : <CheckCircle2 className="h-7 w-7" />}
+            {bonusHit || isNewBest ? (
+              <Trophy className="h-7 w-7" />
+            ) : (
+              <CheckCircle2 className="h-7 w-7" />
+            )}
           </div>
+          {isNewBest && (
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 px-3 py-1 text-[11px] font-extrabold text-amber-800 shadow-sm animate-pb-pop animate-pb-shimmer dark:border-amber-500/50 dark:from-amber-950/70 dark:via-amber-900/60 dark:to-amber-950/70 dark:text-amber-200">
+              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+              <span>
+                Neue Tageschallenge-Bestleistung!
+                {personalBest?.previousBest !== null && personalBest?.previousBest !== undefined
+                  ? ` (bisher ${formatGermanNumber(personalBest.previousBest)} P.)`
+                  : ''}
+              </span>
+            </div>
+          )}
           <h1 className="text-2xl font-extrabold text-ink">
-            {bonusHit ? '3-Tage-Streak geschafft! 🎉' : 'Challenge abgeschlossen!'}
+            {bonusHit ? '3-Tage-Streak geschafft! 🎉' : feedback.headline}
           </h1>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-sm font-medium text-ink-muted">
             {bonusHit
               ? 'Du warst 3 Tage in Folge dabei und hast +200 Bonuspunkte erhalten! Morgen startet die nächste Serie wieder bei Tag 1.'
-              : `Tag ${submitResult.streak_day} von 3 geschafft – bleib dran für +200 Bonuspunkte!`}
+              : feedback.message}
           </p>
+          {!bonusHit && (
+            <p className="mt-1 text-xs text-ink-subtle">
+              Tag {submitResult.streak_day} von 3 geschafft – bleib dran für +200 Bonuspunkte!
+            </p>
+          )}
 
           {renderStreakPills(submitResult.streak_day)}
 

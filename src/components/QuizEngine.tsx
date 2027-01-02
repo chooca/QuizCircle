@@ -542,6 +542,41 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
         </div>
       </div>
 
+      {/* Segmented Question Progress Bar */}
+      {questions.length > 1 && (
+        <div
+          className="flex items-center gap-1"
+          role="progressbar"
+          aria-valuenow={Math.min(index + (currentResult ? 1 : 0), questions.length)}
+          aria-valuemin={0}
+          aria-valuemax={questions.length}
+          aria-label={`Fortschritt: Frage ${index + 1} von ${questions.length}`}
+        >
+          {questions.map((q, i) => {
+            const recorded = recordedAnswers[i];
+            const isCurrent = i === index;
+            let barClass = 'bg-slate-200/80 dark:bg-slate-700/70';
+
+            if (recorded) {
+              if (submitPerQuestion && recorded.result) {
+                barClass = recorded.result.is_correct ? 'bg-correct' : 'bg-wrong/75';
+              } else {
+                barClass = 'bg-brand';
+              }
+            } else if (isCurrent) {
+              barClass = 'bg-brand/60 ring-1 ring-brand/30';
+            }
+
+            return (
+              <span
+                key={q.id || i}
+                className={`h-1.5 flex-1 rounded-full transition-all duration-300 ease-out ${barClass}`}
+              />
+            );
+          })}
+        </div>
+      )}
+
       {/* Countdown Bar + Question + Answers */}
       <div className="card p-3 sm:p-5">
         <div className="mb-2.5 sm:mb-3.5 flex items-center gap-2.5">
@@ -843,7 +878,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             </div>
 
             {currentResult.streak_triggered && (currentResult.streak_bonus ?? 0) > 0 && (
-              <div className="flex items-center gap-2 rounded-xl border border-amber-300/80 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 dark:border-amber-500/45 dark:bg-amber-950/60 dark:text-amber-200 animate-fade-in">
+              <div className="flex items-center gap-2 rounded-xl border border-amber-300/80 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 dark:border-amber-500/45 dark:bg-amber-950/60 dark:text-amber-200 animate-pb-pop">
                 <Flame className="h-4 w-4 shrink-0 text-amber-500" />
                 <span>
                   Streak geschafft ({currentResult.streak_current} in Folge)! +{currentResult.streak_bonus} Extrapunkte (+25 % auf die 5er-Serie)

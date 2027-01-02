@@ -29,11 +29,17 @@ import {
   FileDown,
   Users,
   Flame,
+  Sparkles,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config';
 import { api } from '../lib/api';
 import { downloadReviewPdf } from '../lib/reviewPdf';
 import { DIFFICULTY_META, formatGermanDate, formatGermanNumber } from '../lib/scoring';
+import {
+  evaluatePersonalBest,
+  getRoundFeedback,
+  type PersonalBestResult,
+} from '../lib/microFeedback';
 import { TopicPicker } from '../components/TopicPicker';
 import {
   DifficultyPicker,
@@ -232,6 +238,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     nextRound: number | null;
     opponentDone: boolean;
     streakBonusTotal?: number;
+    personalBest?: PersonalBestResult;
   } | null>(null);
   const [streakInfo, setStreakInfo] = useState<StreakInfo | null>(null);
   const [lastRoundAnswers, setLastRoundAnswers] = useState<RecordedAnswer[]>([]);
@@ -672,6 +679,11 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
     setReviewOpen(false);
     setFullReview(null);
     setFullReviewError(null);
+    const pb = evaluatePersonalBest(
+      player.id,
+      `duel_${activeDuel.duel_mode ?? 'classic'}`,
+      res.round_points
+    );
     setLastRoundResult({
       roundPoints: res.round_points,
       results: res.results,
@@ -682,6 +694,7 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       nextRound: res.next_round,
       opponentDone: res.opponent_done,
       streakBonusTotal: res.streak_bonus_total ?? 0,
+      personalBest: pb,
     });
     if (res.streak_eligible) {
       void api.getMyStreak(player.id).then(setStreakInfo).catch(() => undefined);
@@ -870,19 +883,42 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
       activeDuel.challenger_id === player.id &&
       activeDuel.opponent_id === null;
     const streakBonusTotal = lastRoundResult.streakBonusTotal ?? 0;
+    const isNewBest = Boolean(lastRoundResult.personalBest?.isNewBest);
+    const roundCorrect = lastRoundResult.results.filter((r) => r.is_correct).length;
+    const roundFeedback = getRoundFeedback({
+      correct: roundCorrect,
+      total: lastRoundResult.results.length,
+      seed: lastRoundResult.roundPoints + roundPayload.round_number,
+    });
 
     return (
       <div className="mx-auto max-w-lg space-y-4 animate-fade-in">
         <div className="card p-6 text-center">
           <div
             className={`mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl ${
-              isCompleted && isWinner
-                ? 'bg-amber-100 text-amber-700'
+              (isCompleted && isWinner) || isNewBest
+                ? 'bg-amber-100 text-amber-700 ring-2 ring-amber-300/70 animate-pb-pop dark:bg-amber-900/50 dark:text-amber-300 dark:ring-amber-500/40'
                 : 'bg-brand-soft text-brand-dark'
             }`}
           >
-            {isCompleted ? <Trophy className="h-7 w-7" /> : <CheckCircle2 className="h-7 w-7" />}
+            {isCompleted || isNewBest ? (
+              <Trophy className="h-7 w-7" />
+            ) : (
+              <CheckCircle2 className="h-7 w-7" />
+            )}
           </div>
+          {isNewBest && (
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 px-3 py-1 text-[11px] font-extrabold text-amber-800 shadow-sm animate-pb-pop animate-pb-shimmer dark:border-amber-500/50 dark:from-amber-950/70 dark:via-amber-900/60 dark:to-amber-950/70 dark:text-amber-200">
+              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+              <span>
+                Neue Runden-Bestleistung!
+                {lastRoundResult.personalBest?.previousBest !== null &&
+                lastRoundResult.personalBest?.previousBest !== undefined
+                  ? ` (bisher ${formatGermanNumber(lastRoundResult.personalBest.previousBest)} P.)`
+                  : ''}
+              </span>
+            </div>
+          )}
           <h1 className="text-xl font-extrabold text-ink">
             {isCompleted
               ? isWinner
@@ -896,9 +932,11 @@ export const DuelsView: React.FC<DuelsViewProps> = ({ player, onDuelsChanged }) 
               ? 'Deine Blitz-Runde ist abgeschlossen!'
               : `Du hast alle ${totalR} Runden abgeschlossen!`}
           </h1>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-sm font-medium text-ink-muted">{roundFeedback.message}</p>
+          <p className="mt-1 text-xs text-ink-subtle">
             Du hast in dieser Runde{' '}
-            <strong className="text-ink">+{lastRoundResult.roundPoints} Punkte</strong> geholt.
+            <strong className="text-ink">+{lastRoundResult.roundPoints} Punkte</strong> ({roundCorrect}/
+            {lastRoundResult.results.length} richtig) geholt.
             {!isCompleted && !canContinue && (
               <span className="mt-1 block text-xs">
                 {isOpenWaiting
